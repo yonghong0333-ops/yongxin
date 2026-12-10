@@ -182,6 +182,21 @@
   .bdrow.roc select{flex:1;min-width:0;padding:9px 6px;margin:0;color:var(--ink)}
   .bdrow.roc select#rocY{flex:1.4}
   .bdrow.roc select.empty{color:#9aa1bb}
+  /* ---------- 打卡 ---------- */
+  .pwrap{max-width:460px;margin:0 auto;padding:18px 12px 48px}
+  .pcard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:var(--shadow);margin-bottom:14px}
+  .pcard h2,.pcard h3{margin:0 0 12px}
+  .pcard h3{font-size:16px;color:var(--navy)}
+  .clock{text-align:center;font-size:44px;font-weight:700;color:var(--navy);font-variant-numeric:tabular-nums}
+  .cdate{text-align:center;color:var(--sub);margin-bottom:16px}
+  .pbtns{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .pbtns button{padding:22px 0;font-size:18px;font-weight:600}
+  .plist{list-style:none;margin:0;padding:0}
+  .plist li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+  .plist li:last-child{border-bottom:0}
+  .plist small{color:var(--sub);display:block}
+  .prowf{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+  .prowf input{flex:1;min-width:140px;width:auto}
   .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1b2140;color:#fff;padding:11px 20px;border-radius:12px;display:none;z-index:50;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 
   @media(max-width:700px){
@@ -240,6 +255,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
         <input id="q" placeholder="搜尋車主、牌照、車身號碼、電話…">
       </div>
+      <button id="punchBtn">打卡管理</button>
       <button id="statsBtn">統計</button>
       <button id="exportBtn">匯出 CSV</button>
       <button class="pri" id="addBtn">＋ 新增記錄</button>
@@ -260,6 +276,60 @@
       <div><button id="prev">上一頁</button><span id="pageNo"></span><button id="next">下一頁</button></div>
     </div>
   </main>
+</div>
+
+<div id="punchApp" style="display:none">
+  <header>
+    <div class="mark">永</div>
+    <h1>員工打卡</h1>
+    <button type="button" id="punchBack" style="display:none">返回後台</button>
+    <button type="button" id="punchLogout">登出</button>
+  </header>
+  <div class="pwrap">
+    <div class="pcard">
+      <h2 id="pName" style="text-align:center"></h2>
+      <div class="clock" id="pClock"></div>
+      <div class="cdate" id="pDate"></div>
+      <div class="pbtns">
+        <button type="button" class="pri" data-punch="in">上班打卡</button>
+        <button type="button" data-punch="out">下班打卡</button>
+      </div>
+      <div class="msg" id="pMsg" role="status"></div>
+      <div class="note" style="margin-top:4px">需連上店內 WiFi，並允許瀏覽器使用定位</div>
+    </div>
+    <div class="pcard"><h3>今天的紀錄</h3><ul class="plist" id="pToday"></ul></div>
+  </div>
+</div>
+
+<div class="overlay" id="punchAdmin">
+  <div class="backbar vbar">
+    <button type="button" id="paBack">← 返回列表</button>
+    <button type="button" id="paSelf">我要打卡</button>
+  </div>
+  <div class="pcard">
+    <h3>打卡紀錄</h3>
+    <input type="date" id="paDay" aria-label="日期">
+    <ul class="plist" id="paList"></ul>
+  </div>
+  <div class="pcard">
+    <h3>員工名單</h3>
+    <ul class="plist" id="empList"></ul>
+    <form class="prowf" id="empForm">
+      <input id="empName" placeholder="姓名" required>
+      <input id="empEmail" type="email" placeholder="Google 帳號 (Gmail)" required>
+      <button class="pri" type="submit">新增</button>
+    </form>
+  </div>
+  <div class="pcard">
+    <h3>店面位置與網路</h3>
+    <div id="setInfo"></div>
+    <div class="note" style="text-align:left">請人在店裡、手機連著店內 WiFi 時按下面的按鈕。店裡 IP 變動導致大家打不了卡時，重新設定一次即可。</div>
+    <div class="prowf">
+      <button type="button" class="pri" id="setHere">用目前位置和網路設定</button>
+      <button type="button" id="addNet">只新增目前網路</button>
+    </div>
+    <div class="prowf">可打卡範圍（公尺）<input id="setRadius" type="number" min="30" max="2000" inputmode="numeric"><button type="button" id="saveRadius">儲存範圍</button></div>
+  </div>
 </div>
 
 <div class="overlay" id="overlay">
@@ -413,15 +483,24 @@ function setChoice(name, list, val){
 
 /* ---------- auth (Google only) ---------- */
 async function showApp(session){
-  if(session && !ALLOWED.includes((session.user.email||"").toLowerCase())){
-    await sb.auth.signOut();
-    $("loginMsg").textContent = "此 Google 帳號沒有使用權限：" + session.user.email;
-    session = null;
+  const email = session ? (session.user.email||"").toLowerCase() : "";
+  const admin = ALLOWED.includes(email);
+  let staffName = null;
+  if(session && !admin){
+    // 不是管理者：看是否在打卡員工名單內
+    const {data,error} = await sb.rpc("punch_me");
+    staffName = data && data.name;
+    if(!staffName){
+      await sb.auth.signOut();
+      $("loginMsg").textContent = error ? "無法確認使用權限，請稍後再試" : "此 Google 帳號沒有使用權限：" + session.user.email;
+      session = null;
+    }
   }
   $("login").style.display = session ? "none" : "";
-  $("app").style.display = session ? "" : "none";
-  if(session){ $("who").textContent = session.user.email; load(); route(); }
-  else hideForm();
+  $("app").style.display = session && admin ? "" : "none";
+  $("punchApp").style.display = "none";
+  if(session && admin){ $("who").textContent = session.user.email; load(); route(); }
+  else{ hideForm(); if(session) showPunch(staffName, false); }
 }
 sb.auth.getSession().then(({data})=>showApp(data.session));
 sb.auth.onAuthStateChange((_e,s)=>{ if(!s) showApp(null); });
@@ -697,10 +776,12 @@ function leaveList(){
   if(mn.style.display !== "none") listY = window.scrollY;   // 記住列表捲動位置
   mn.style.display = "none";
   $("statsPage").classList.remove("show");
+  $("punchAdmin").classList.remove("show");
 }
 function hideForm(){
-  const was = ["overlay","viewer","statsPage"].some(id=>$(id).classList.contains("show"));
-  ["overlay","viewer","statsPage"].forEach(id=>$(id).classList.remove("show"));
+  const pages = ["overlay","viewer","statsPage","punchAdmin"];
+  const was = pages.some(id=>$(id).classList.contains("show"));
+  pages.forEach(id=>$(id).classList.remove("show"));
   const mn = document.querySelector("main");
   mn.style.display = "";
   if(was){
@@ -837,6 +918,7 @@ async function route(){
   const h = location.hash, m = h.match(/^#\/edit\/(.+)$/), v = h.match(/^#\/view\/(.+)$/);
   if(h === "#/new"){ showForm(null); }
   else if(h === "#/stats"){ showStats(); }
+  else if(h === "#/punch"){ showPunchAdmin(); }
   else if(m || v){
     const id = decodeURIComponent((m||v)[1]);
     const cached = v && window._rows && window._rows[id];
@@ -993,6 +1075,153 @@ f.addEventListener("submit", async e=>{
   }
   location.hash = "#/view/" + res.data.id; toast("已儲存"); load();
 });
+
+/* ---------- 打卡 ---------- */
+const tpe = (d, o) => new Intl.DateTimeFormat("zh-TW", {timeZone:"Asia/Taipei", ...o}).format(d);
+const hhmm = d => tpe(new Date(d), {hour:"2-digit", minute:"2-digit", hourCycle:"h23"});
+const todayTpe = () => new Intl.DateTimeFormat("en-CA", {timeZone:"Asia/Taipei"}).format(new Date());
+const kindText = k => k === "in" ? "上班" : "下班";
+const dayRange = day => { const from = new Date(day + "T00:00:00+08:00"); return [from.toISOString(), new Date(+from + 86400000).toISOString()]; };
+function getPos(){
+  return new Promise((res, rej)=>{
+    if(!navigator.geolocation) return rej(new Error("這個瀏覽器不支援定位"));
+    navigator.geolocation.getCurrentPosition(p=>res(p.coords),
+      e=>rej(new Error(e.code === 1 ? "請允許瀏覽器使用定位後再試" : "抓不到定位，請稍後再試")),
+      {enableHighAccuracy:true, timeout:15000, maximumAge:0});
+  });
+}
+
+/* 員工打卡頁 */
+let clockTimer = null;
+function tick(){
+  const n = new Date();
+  $("pClock").textContent = tpe(n, {hour:"2-digit", minute:"2-digit", second:"2-digit", hourCycle:"h23"});
+  $("pDate").textContent = tpe(n, {year:"numeric", month:"long", day:"numeric", weekday:"long"});
+}
+function showPunch(name, fromAdmin){
+  $("pName").textContent = name; $("pMsg").textContent = "";
+  $("punchBack").style.display = fromAdmin ? "" : "none";
+  $("punchApp").style.display = "";
+  tick(); clearInterval(clockTimer); clockTimer = setInterval(tick, 1000);
+  loadToday();
+}
+async function loadToday(){
+  const {data:{session}} = await sb.auth.getSession();
+  if(!session) return;
+  const [from, to] = dayRange(todayTpe());
+  const {data,error} = await sb.from("punches").select("kind,punched_at")
+    .eq("email", session.user.email.toLowerCase())   // 管理者讀得到全部，這裡只顯示自己的
+    .gte("punched_at", from).lt("punched_at", to).order("punched_at");
+  $("pToday").innerHTML = error ? `<li>讀取失敗</li>`
+    : data.length ? data.map(p=>`<li><span>${kindText(p.kind)}</span><b>${hhmm(p.punched_at)}</b></li>`).join("")
+    : `<li><small>還沒有打卡</small></li>`;
+}
+document.querySelectorAll("[data-punch]").forEach(btn => btn.onclick = async ()=>{
+  const all = document.querySelectorAll("[data-punch]"), msg = $("pMsg");
+  all.forEach(b=>b.disabled = true);
+  msg.style.color = "var(--sub)"; msg.textContent = "定位中…";
+  try{
+    const c = await getPos();
+    const {data,error} = await sb.rpc("clock_punch", {p_kind:btn.dataset.punch, p_lat:c.latitude, p_lng:c.longitude, p_accuracy:c.accuracy});
+    if(error) throw new Error(error.message);
+    msg.style.color = "#1d7a46";
+    msg.textContent = `${kindText(data.kind)}打卡成功 ${hhmm(data.punched_at)}`;
+    loadToday();
+  }catch(e){
+    msg.style.color = "var(--danger)"; msg.textContent = e.message;
+  }finally{
+    all.forEach(b=>b.disabled = false);
+  }
+});
+$("punchLogout").onclick = ()=>$("logout").click();
+$("punchBack").onclick = ()=>{ $("punchApp").style.display = "none"; $("app").style.display = ""; route(); };
+
+/* 管理者：打卡管理頁 */
+let settings = null;
+function showPunchAdmin(){
+  leaveList();
+  ["overlay","viewer"].forEach(id=>$(id).classList.remove("show"));
+  $("punchAdmin").classList.add("show");
+  window.scrollTo(0,0);
+  if(!$("paDay").value) $("paDay").value = todayTpe();
+  loadDay(); loadEmployees(); loadSettings();
+}
+async function loadDay(){
+  if(!$("paDay").value) return;
+  const [from, to] = dayRange($("paDay").value);
+  const {data,error} = await sb.from("punches").select("*").gte("punched_at", from).lt("punched_at", to).order("punched_at");
+  $("paList").innerHTML = error ? `<li>讀取失敗：${esc(error.message)}</li>`
+    : data.length ? data.map(p=>`<li><span>${esc(p.name)}<small>距店面 ${esc(p.distance_m)} 公尺</small></span><b>${kindText(p.kind)} ${hhmm(p.punched_at)}</b></li>`).join("")
+    : `<li><small>這天沒有打卡紀錄</small></li>`;
+}
+async function loadEmployees(){
+  const {data,error} = await sb.from("punch_employees").select("*").order("created_at");
+  $("empList").innerHTML = error ? `<li>讀取失敗：${esc(error.message)}</li>`
+    : data.length ? data.map(e=>`<li><span>${esc(e.name)}${e.active ? "" : "（已停用）"}<small>${esc(e.email)}</small></span>
+        <button type="button" data-emp="${esc(e.email)}" data-on="${e.active ? 1 : 0}">${e.active ? "停用" : "啟用"}</button></li>`).join("")
+    : `<li><small>還沒有員工</small></li>`;
+}
+$("empList").addEventListener("click", async e=>{
+  const email = e.target.dataset.emp; if(!email) return;
+  const {error} = await sb.from("punch_employees").update({active: e.target.dataset.on !== "1"}).eq("email", email);
+  if(error) return toast("更新失敗：" + error.message);
+  loadEmployees();
+});
+$("empForm").addEventListener("submit", async e=>{
+  e.preventDefault();
+  const {error} = await sb.from("punch_employees").insert({name:$("empName").value.trim(), email:$("empEmail").value.trim().toLowerCase()});
+  if(error) return toast(error.code === "23505" ? "這個帳號已經在名單內" : "新增失敗：" + error.message);
+  e.target.reset(); loadEmployees(); toast("已新增");
+});
+async function loadSettings(){
+  const {data,error} = await sb.from("punch_settings").select("*").eq("id",1).single();
+  if(error){ $("setInfo").textContent = "讀取失敗，請確認已在 Supabase 執行 supabase/punch.sql"; return; }
+  settings = data;
+  $("setRadius").value = data.radius_m;
+  $("setInfo").innerHTML = data.lat === null || !data.networks.length
+    ? `<b style="color:var(--danger)">尚未設定，員工目前無法打卡</b>`
+    : `位置：${data.lat.toFixed(5)}, ${data.lng.toFixed(5)}<br>允許的網路：${data.networks.map(esc).join("、")}`;
+}
+async function saveSettings(patch){
+  const {error} = await sb.from("punch_settings").update(patch).eq("id",1);
+  if(error) return toast("儲存失敗：" + error.message);
+  toast("已儲存"); loadSettings();
+}
+async function currentNet(){
+  const {data,error} = await sb.rpc("client_network");
+  if(error || !data) throw new Error("抓不到目前網路");
+  return data;
+}
+async function withBusy(btn, fn){
+  btn.disabled = true;
+  try{ await fn(); }catch(e){ toast(e.message); }finally{ btn.disabled = false; }
+}
+$("setHere").onclick = e => withBusy(e.target, async ()=>{
+  const c = await getPos(), net = await currentNet();
+  if(c.accuracy > 100) throw new Error(`定位誤差約 ${Math.round(c.accuracy)} 公尺，請用手機在店門口再設定`);
+  if(!confirm(`確定把目前位置和網路（${net}）設為店面？原本的設定會被取代。`)) return;
+  await saveSettings({lat:c.latitude, lng:c.longitude, networks:[net]});
+});
+$("addNet").onclick = e => withBusy(e.target, async ()=>{
+  const net = await currentNet(), list = (settings && settings.networks) || [];
+  if(list.includes(net)) return toast("目前網路已在名單內");
+  if(!confirm(`新增允許打卡的網路：${net}？請確認現在連的是店內 WiFi。`)) return;
+  await saveSettings({networks:[...list, net]});
+});
+$("saveRadius").onclick = ()=>{
+  const n = parseInt($("setRadius").value, 10);
+  if(!(n >= 30 && n <= 2000)) return toast("範圍請填 30–2000 公尺");
+  saveSettings({radius_m:n});
+};
+$("paDay").onchange = loadDay;
+$("paBack").onclick = goList;
+$("punchBtn").onclick = ()=>{ location.hash = "#/punch"; };
+$("paSelf").onclick = async ()=>{
+  const {data,error} = await sb.rpc("punch_me");
+  if(error) return toast("請先在 Supabase 執行 supabase/punch.sql");
+  if(!data.name) return toast("請先把自己的 Google 帳號加到員工名單");
+  $("app").style.display = "none"; hideForm(); showPunch(data.name, true);
+};
 
 /* ---------- CSV export (all matching rows) ---------- */
 const CSV_COLS = [
