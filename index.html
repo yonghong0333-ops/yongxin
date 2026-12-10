@@ -126,6 +126,8 @@
   .pdfmode .g112 .pc:nth-child(3){grid-column:1/-1;border-top:1px solid #666;border-right:0}
   .pfoot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;margin-top:10px;font-size:12px;color:#555}
   .pfoot span:last-child{margin-left:auto}
+  .selbox{margin-top:5px}
+  .selbox .otherbox{margin-top:8px}
   .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1b2140;color:#fff;padding:11px 20px;border-radius:12px;display:none;z-index:50;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 
   @media(max-width:700px){
@@ -237,18 +239,18 @@
 
         <div class="c6">
           <label>廠牌款式 <b>*</b></label>
-          <div class="opts" id="brandOpts"></div>
+          <div class="selbox" id="brandOpts"></div>
         </div>
-        <label class="c6">牌照號碼<input name="plate_number" style="text-transform:uppercase"></label>
+        <label class="c6">牌照號碼<input name="plate_number" data-code="7" maxlength="7" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="英數字，最多 7 碼" style="text-transform:uppercase"></label>
 
-        <label class="c6">車身號碼<input name="vin" style="text-transform:uppercase"></label>
-        <label class="c6">引擎號碼<input name="engine_number" style="text-transform:uppercase"></label>
+        <label class="c6">車身號碼<input name="vin" data-code="17" maxlength="17" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="英數字 17 碼" style="text-transform:uppercase"></label>
+        <label class="c6">引擎號碼<input name="engine_number" data-code="12" maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="英數字 7–12 碼，須含數字" style="text-transform:uppercase"></label>
 
         <label class="c3">發照日期<input type="date" name="issue_date"></label>
-        <label class="c3">排氣量 (cc)<input type="number" name="displacement" min="0" step="1"></label>
+        <label class="c3">排氣量 (cc)<input name="displacement" data-digits="5" maxlength="5" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="只能輸入數字"></label>
         <div class="c6">
           <label>經銷商</label>
-          <div class="opts" id="dealerOpts"></div>
+          <div class="selbox" id="dealerOpts"></div>
         </div>
 
         <div class="sec">備註</div>
@@ -298,30 +300,39 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";setTimeout(()=>e.style.display="none",2200)}
 
-/* ---------- radio groups with "其他" ---------- */
-function buildOpts(box, name, list){
-  box.innerHTML = list.map(v=>`<label><input type="radio" name="${name}" value="${v}"> ${v}</label>`).join("")
-    + `<label><input type="radio" name="${name}" value="__other"> 其他：<input class="other" data-other="${name}"></label>`;
+/* ---------- dropdowns with "其他" text box ---------- */
+function buildOpts(box, name, list, placeholder, required){
+  box.innerHTML = `<select name="${name}" data-sel="${name}"${required?" required":""}>
+      <option value=""${required?" disabled":""} selected>${placeholder}</option>
+      ${list.map(v=>`<option value="${v}">${v}</option>`).join("")}
+      <option value="__other">其他</option>
+    </select>
+    <input class="otherbox" data-other="${name}" placeholder="請輸入其他" style="display:none">`;
+  const sel = box.querySelector("select"), other = box.querySelector(".otherbox");
+  sel.addEventListener("change", ()=>{
+    const on = sel.value === "__other";
+    other.style.display = on ? "" : "none";
+    other.required = on && required;
+    if(on) other.focus(); else other.value = "";
+  });
 }
-buildOpts($("brandOpts"), "brand", BRANDS);
-buildOpts($("dealerOpts"), "dealer", DEALERS);
+buildOpts($("brandOpts"),  "brand",  BRANDS,  "請選擇廠牌款式", true);
+buildOpts($("dealerOpts"), "dealer", DEALERS, "請選擇經銷商",   false);
 
 function getChoice(name){
-  const r = document.querySelector(`input[name=${name}]:checked`);
-  if(!r) return null;
-  if(r.value==="__other"){ return document.querySelector(`[data-other=${name}]`).value.trim() || null; }
-  return r.value;
+  const sel = document.querySelector(`select[data-sel=${name}]`);
+  if(!sel || !sel.value) return null;
+  if(sel.value === "__other") return document.querySelector(`[data-other=${name}]`).value.trim() || null;
+  return sel.value;
 }
 function setChoice(name, list, val){
-  document.querySelectorAll(`input[name=${name}]`).forEach(r=>r.checked=false);
-  const other = document.querySelector(`[data-other=${name}]`); other.value="";
+  const sel = document.querySelector(`select[data-sel=${name}]`);
+  const other = document.querySelector(`[data-other=${name}]`);
+  sel.value = ""; other.value = ""; other.style.display = "none"; other.required = false;
   if(!val) return;
-  if(list.includes(val)){ document.querySelector(`input[name=${name}][value="${val}"]`).checked = true; }
-  else { document.querySelector(`input[name=${name}][value="__other"]`).checked = true; other.value = val; }
+  if(list.includes(val)){ sel.value = val; }
+  else{ sel.value = "__other"; other.value = val; other.style.display = ""; other.required = sel.required; }
 }
-document.querySelectorAll(".other").forEach(o=>o.addEventListener("focus",()=>{
-  document.querySelector(`input[name=${o.dataset.other}][value="__other"]`).checked = true;
-}));
 
 /* ---------- auth (Google only) ---------- */
 async function showApp(session){
@@ -461,6 +472,27 @@ const TEXT_FIELDS = ["owner_name","national_id","phone","addr_city","addr_distri
 const DATE_FIELDS = ["record_date","birth_date","issue_date"];
 const INT_FIELDS  = ["displacement","subsidy_amount"];
 const f = $("form");
+
+/* ---------- 英數字/數字欄位：即時過濾 ---------- */
+// 全形英數字轉半形（Ａ→A、１→1）
+const toHalf = s => s.replace(/[０-９Ａ-Ｚａ-ｚ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+const cleanCode   = (s, max) => toHalf(String(s ?? "")).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, max);
+const cleanDigits = (s, max) => toHalf(String(s ?? "")).replace(/[^0-9]/g, "").slice(0, max);
+function bindFilter(el, fn){
+  const run = () => {
+    const old = el.value, pos = el.selectionStart ?? old.length;
+    const nv = fn(old);
+    if(nv === old) return;
+    const keep = fn(old.slice(0, pos)).length;   // 游標前保留的字數
+    el.value = nv;
+    try{ el.setSelectionRange(keep, keep); }catch(_){}
+  };
+  el.addEventListener("input", e => { if(!e.isComposing) run(); });
+  el.addEventListener("compositionend", run);    // 中文輸入法結束後再過濾
+  el.addEventListener("blur", run);
+}
+f.querySelectorAll("[data-code]").forEach(el => { const n = +el.dataset.code; bindFilter(el, s => cleanCode(s, n)); });
+f.querySelectorAll("[data-digits]").forEach(el => { const n = +el.dataset.digits; bindFilter(el, s => cleanDigits(s, n)); });
 
 function showForm(r){
   editingId = r ? r.id : null;
@@ -642,15 +674,18 @@ f.addEventListener("submit", async e=>{
   DATE_FIELDS.forEach(k=>{ row[k]= f.elements[k].value || null; });
   INT_FIELDS.forEach(k=>{ const s=f.elements[k].value; row[k]= s===""?null:parseInt(s,10); });
   if(row.national_id) row.national_id = row.national_id.toUpperCase();
-  if(row.plate_number) row.plate_number = row.plate_number.toUpperCase();
-  if(row.vin) row.vin = row.vin.toUpperCase();
-  if(row.engine_number) row.engine_number = row.engine_number.toUpperCase();
+  row.plate_number  = cleanCode(row.plate_number, 7)   || null;
+  row.vin           = cleanCode(row.vin, 17)           || null;
+  row.engine_number = cleanCode(row.engine_number, 12) || null;
+  row.displacement  = (()=>{ const d = cleanDigits(f.elements.displacement.value, 5); return d ? parseInt(d,10) : null; })();
   row.brand  = getChoice("brand");
   row.dealer = getChoice("dealer");
   row.has_old_car = f.querySelector("input[name=has_old_car]:checked").value === "true";
 
   if(!row.brand){ $("formMsg").textContent = "請選擇廠牌款式（選「其他」請填寫內容）"; return; }
   if(!/^[A-Z][0-9]{9}$/.test(row.national_id||"")){ $("formMsg").textContent = "身分證字號格式不正確（例：A123456789）"; return; }
+  if(row.vin && row.vin.length !== 17){ $("formMsg").textContent = `車身號碼必須是 17 碼英數字（目前 ${row.vin.length} 碼）`; return; }
+  if(row.engine_number && (row.engine_number.length < 7 || !/[0-9]/.test(row.engine_number))){ $("formMsg").textContent = "引擎號碼必須是 7–12 碼英數字，且至少含一個數字"; return; }
 
   $("saveBtn").disabled = true;
   const res = editingId
