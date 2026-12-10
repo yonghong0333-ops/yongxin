@@ -216,11 +216,11 @@
         <label class="c3">身分證字號 <b>*</b><input name="national_id" required maxlength="10" style="text-transform:uppercase"></label>
 
         <div class="sec">通訊地址</div>
-        <label class="c3">縣市
-          <select name="addr_city" id="addr_city"></select>
+        <label class="c3">縣市 <b>*</b>
+          <select name="addr_city" id="addr_city" required></select>
         </label>
-        <label class="c3">鄉鎮市區
-          <select name="addr_district" id="addr_district"></select>
+        <label class="c3">鄉鎮市區 <b>*</b>
+          <select name="addr_district" id="addr_district" required></select>
         </label>
         <label class="c3">村里<input name="addr_village"></label>
         <label class="c3">路街<input name="addr_street"></label>
@@ -426,36 +426,34 @@ const TW_ADDR = {
   "連江縣":["南竿鄉","北竿鄉","莒光鄉","東引鄉"]
 };
 
-const DEFAULT_CITY = "高雄市", DEFAULT_DISTRICT = "鳳山區";   // 預設縣市／鄉鎮市區，可自行修改
+const CITY_PH = "請選擇縣市", DIST_PH = "請選擇鄉鎮市區";
+function mkOpt(text, value, placeholder){
+  const o = document.createElement("option");
+  o.value = value; o.textContent = text;
+  if(placeholder){ o.disabled = true; o.defaultSelected = true; o.selected = true; }
+  return o;
+}
+function fillDistricts(city){
+  const ds = document.getElementById("addr_district");
+  ds.innerHTML = "";
+  ds.appendChild(mkOpt(DIST_PH, "", true));
+  (TW_ADDR[city] || []).forEach(d=> ds.appendChild(mkOpt(d, d, false)));
+  ds.disabled = !TW_ADDR[city];
+}
 function setAddr(city, district){
   const cs = document.getElementById("addr_city"), ds = document.getElementById("addr_district");
-  if(!TW_ADDR[city]){ city = DEFAULT_CITY; district = DEFAULT_DISTRICT; }
-  cs.value = city;
-  cs.dispatchEvent(new Event("change"));
-  ds.value = TW_ADDR[city].includes(district) ? district
-           : (city === DEFAULT_CITY && TW_ADDR[city].includes(DEFAULT_DISTRICT) ? DEFAULT_DISTRICT : TW_ADDR[city][0]);
+  cs.value = TW_ADDR[city] ? city : "";
+  fillDistricts(cs.value);
+  if(cs.value && TW_ADDR[cs.value].includes(district)) ds.value = district;
 }
 (function initAddrSelects(){
-  const citySelect = document.getElementById("addr_city");
-  const districtSelect = document.getElementById("addr_district");
-  if(!citySelect || !districtSelect) return;
-  Object.keys(TW_ADDR).forEach(city=>{
-    const opt = document.createElement("option");
-    opt.value = city; opt.textContent = city;
-    citySelect.appendChild(opt);
-  });
-  citySelect.addEventListener("change", ()=>{
-    const city = citySelect.value;
-    districtSelect.innerHTML = "";
-    if(city && TW_ADDR[city]){
-      TW_ADDR[city].forEach(d=>{
-        const opt = document.createElement("option");
-        opt.value = d; opt.textContent = d;
-        districtSelect.appendChild(opt);
-      });
-    }
-  });
-  setAddr(DEFAULT_CITY, DEFAULT_DISTRICT);
+  const cs = document.getElementById("addr_city");
+  if(!cs) return;
+  cs.innerHTML = "";
+  cs.appendChild(mkOpt(CITY_PH, "", true));
+  Object.keys(TW_ADDR).forEach(city=> cs.appendChild(mkOpt(city, city, false)));
+  cs.addEventListener("change", ()=>fillDistricts(cs.value));
+  setAddr("", "");
 })();
 
 /* ---------- form ---------- */
