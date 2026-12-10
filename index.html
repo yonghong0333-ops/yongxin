@@ -235,7 +235,7 @@
 
         <div class="sec">車輛資料</div>
         <label class="c6">聯絡電話 <b>*</b><input name="phone" required inputmode="tel"></label>
-        <label class="c6">公司政府補助金額<input type="number" name="subsidy_amount" min="0" step="1"></label>
+        <label class="c6">公司政府補助金額<input name="subsidy_amount" id="moneyInput" inputmode="numeric" pattern="[0-9,]*" autocomplete="off" placeholder="只能輸入數字"></label>
 
         <div class="c6">
           <label>廠牌款式 <b>*</b></label>
@@ -297,6 +297,8 @@ const PAGE = 50;
 let page = 0, total = 0, editingId = null, term = "";
 
 const $ = id => document.getElementById(id);
+// 千分位：12000 → 12,000
+const money = v => { const d = String(v ?? "").replace(/[^0-9]/g, "").replace(/^0+(?=\d)/, ""); return d ? d.replace(/\B(?=(\d{3})+(?!\d))/g, ",") : ""; };
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";setTimeout(()=>e.style.display="none",2200)}
 
@@ -382,7 +384,7 @@ async function load(){
     <td class="m-hide" data-label="發照日期">${esc(r.issue_date)}</td>
     <td class="m-hide" data-label="排氣量">${esc(r.displacement)}</td>
     <td class="m-hide" data-label="經銷商">${esc(r.dealer)}</td>
-    <td class="m-hide" data-label="補助金額">${esc(r.subsidy_amount)}</td>
+    <td class="m-hide" data-label="補助金額">${esc(money(r.subsidy_amount))}</td>
     <td class="m-hide" data-label="舊車">${r.has_old_car?"有":"無"}</td>
     <td class="act"><button data-edit="${r.id}">編輯</button><button class="danger" data-del="${r.id}">刪除</button></td>
   </tr>`).join("");
@@ -521,6 +523,23 @@ function formatPlate(s, auto){
   el.addEventListener("compositionend", () => run(true));
   el.addEventListener("blur", () => { run(true); el.value = el.value.replace(/-$/, ""); });
 })();
+/* 補助金額：只能數字，輸入時自動加千分位 */
+(function bindMoney(){
+  const el = $("moneyInput");
+  const run = () => {
+    const old = el.value, pos = el.selectionStart ?? old.length;
+    const nv = money(toHalf(old).slice(0, 12).replace(/[^0-9,]/g, ""));
+    if(nv === old) return;
+    let n = toHalf(old.slice(0, pos)).replace(/[^0-9]/g, "").length, p = 0;
+    if(/^0+\d/.test(toHalf(old).replace(/[^0-9]/g,""))) n = Math.max(0, n - (toHalf(old).replace(/[^0-9]/g,"").match(/^0+(?=\d)/)[0].length));
+    while(p < nv.length && n > 0){ if(/\d/.test(nv[p])) n--; p++; }
+    el.value = nv;
+    try{ el.setSelectionRange(p, p); }catch(_){}
+  };
+  el.addEventListener("input", e => { if(!e.isComposing) run(); });
+  el.addEventListener("compositionend", run);
+  el.addEventListener("blur", run);
+})();
 f.querySelectorAll("[data-code]").forEach(el => { const n = +el.dataset.code; bindFilter(el, s => cleanCode(s, n)); });
 f.querySelectorAll("[data-digits]").forEach(el => { const n = +el.dataset.digits; bindFilter(el, s => cleanDigits(s, n)); });
 
@@ -533,6 +552,7 @@ function showForm(r){
   const v = r || {record_date:new Date().toISOString().slice(0,10), subsidy_amount:0, has_old_car:false};
   [...TEXT_FIELDS,...DATE_FIELDS,...INT_FIELDS].forEach(k=>{ if(f.elements[k]) f.elements[k].value = v[k] ?? ""; });
   setAddr(v.addr_city, v.addr_district);
+  f.elements.subsidy_amount.value = money(v.subsidy_amount);
   setChoice("brand", BRANDS, v.brand);
   setChoice("dealer", DEALERS, v.dealer);
   const hasOld = f.querySelector(`input[name=has_old_car][value="${v.has_old_car}"]`);
@@ -583,7 +603,7 @@ function renderPaper(r){
     <div class="prow g1"><div class="pc"><div class="pl">通訊地址：</div><div class="pv">${esc(fullAddr(r))}</div></div></div>
     <div class="prow g2">
       <div class="pc"><div class="pl">聯絡電話：</div><div class="pv">${esc(r.phone)}</div></div>
-      <div class="pc"><div class="pl">公司政府補助金額：</div><div class="pv">${esc(r.subsidy_amount)}</div></div>
+      <div class="pc"><div class="pl">公司政府補助金額：</div><div class="pv">${esc(money(r.subsidy_amount))}</div></div>
     </div>
     <div class="prow g2">
       <div class="pc"><div class="pl">廠牌款式：</div><div class="pv">${esc(r.brand)}</div></div>
@@ -702,7 +722,7 @@ f.addEventListener("submit", async e=>{
   const row = {};
   TEXT_FIELDS.forEach(k=>{ const s=f.elements[k].value.trim(); row[k]= s===""?null:s; });
   DATE_FIELDS.forEach(k=>{ row[k]= f.elements[k].value || null; });
-  INT_FIELDS.forEach(k=>{ const s=f.elements[k].value; row[k]= s===""?null:parseInt(s,10); });
+  INT_FIELDS.forEach(k=>{ const s=toHalf(f.elements[k].value).replace(/[^0-9]/g,""); row[k]= s===""?null:parseInt(s,10); });
   if(row.national_id) row.national_id = row.national_id.toUpperCase();
   row.plate_number  = formatPlate(row.plate_number, true).replace(/-$/, "") || null;
   row.vin           = cleanCode(row.vin, 17)           || null;
