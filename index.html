@@ -179,8 +179,9 @@
   .bdrow input[type=date]{flex:1;margin:0}
   .bdtag{flex:none;font-size:12.5px;color:var(--sub);background:var(--head);border-radius:8px;padding:4px 7px}
   .bdrow.roc{gap:3px;font-size:14px;color:var(--sub)}
-  .bdrow.roc input{flex:1;min-width:0;padding:9px 4px;text-align:center;margin:0}
-  .bdrow.roc input#rocY{flex:1.3}
+  .bdrow.roc select{flex:1;min-width:0;padding:9px 6px;margin:0;color:var(--ink)}
+  .bdrow.roc select#rocY{flex:1.4}
+  .bdrow.roc select.empty{color:#9aa1bb}
   .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1b2140;color:#fff;padding:11px 20px;border-radius:12px;display:none;z-index:50;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 
   @media(max-width:700px){
@@ -273,9 +274,9 @@
           <label>出生日期 <b>*</b>（擇一填寫）</label>
           <div class="bdrow"><span class="bdtag">西元</span><input type="date" name="birth_date" id="bdAd" required></div>
           <div class="bdrow roc"><span class="bdtag">民國</span>
-            <input id="rocY" inputmode="numeric" maxlength="3" placeholder="年" autocomplete="off" aria-label="民國年"><span>年</span>
-            <input id="rocM" inputmode="numeric" maxlength="2" placeholder="月" autocomplete="off" aria-label="月"><span>月</span>
-            <input id="rocD" inputmode="numeric" maxlength="2" placeholder="日" autocomplete="off" aria-label="日"><span>日</span>
+            <select id="rocY" aria-label="民國年"></select>
+            <select id="rocM" aria-label="月"></select>
+            <select id="rocD" aria-label="日"></select>
           </div>
         </div>
         <label class="c3">身分證字號 <b>*</b><input name="national_id" required maxlength="10" style="text-transform:uppercase"></label>
@@ -618,22 +619,36 @@ function rocToAd(){
 function rocPartial(){ return rocEls.some(e=>e.value) && !rocToAd(); }
 function rocFromAd(){
   const v = $("bdAd").value;
-  if(!v){ rocEls.forEach(e=>e.value=""); return; }
+  if(!v){ rocEls.forEach(e=>e.value=""); fillRocDays(); markRocEmpty(); return; }
   const [Y,M,D] = v.split("-").map(Number);
-  rocEls[0].value = Y - 1911 > 0 ? Y - 1911 : "";
-  rocEls[1].value = M; rocEls[2].value = D;
+  rocEls[0].value = Y - 1911 > 0 ? String(Y - 1911) : "";
+  rocEls[1].value = String(M); fillRocDays(); rocEls[2].value = String(D);
+  markRocEmpty();
 }
-rocEls.forEach((el,i)=>{
-  const max = i===0 ? 3 : 2;
-  bindFilter(el, s => cleanDigits(s, max));
-  el.addEventListener("input", e=>{
-    if(e.isComposing) return;
-    const v = el.value;
-    // 自動跳下一格：年滿 3 碼；月/日滿 2 碼或第一碼已不可能是十位數
-    if(i < 2 && (v.length === max || (i===1 && v.length===1 && +v > 1))) rocEls[i+1].focus();
-    $("bdAd").value = rocToAd();        // 民國填完整才帶入西元，未完成則清空
-  });
-});
+// 系統選單：年（民國，今年往回 100 年）、月、日
+(function initRoc(){
+  const nowRoc = new Date().getFullYear() - 1911;
+  const [ys, ms] = rocEls;
+  ys.add(new Option("年", ""));
+  for(let y=nowRoc; y>=nowRoc-100 && y>=1; y--) ys.add(new Option(`${y} 年`, y));
+  ms.add(new Option("月", ""));
+  for(let m=1; m<=12; m++) ms.add(new Option(`${m} 月`, m));
+  fillRocDays();
+  rocEls.forEach(el=>el.addEventListener("change", ()=>{
+    if(el !== rocEls[2]) fillRocDays();
+    $("bdAd").value = rocToAd();       // 年月日都選了才帶入西元
+    markRocEmpty();
+  }));
+})();
+function fillRocDays(){
+  const [ys, ms, ds] = rocEls, keep = ds.value;
+  const y = +ys.value || 2000 - 1911, m = +ms.value || 1;  // 未選年時用閏年，2 月可選到 29
+  const n = new Date(y + 1911, m, 0).getDate();
+  ds.innerHTML = ""; ds.add(new Option("日", ""));
+  for(let d=1; d<=n; d++) ds.add(new Option(`${d} 日`, d));
+  ds.value = keep && +keep <= n ? keep : "";
+}
+function markRocEmpty(){ rocEls.forEach(e=>e.classList.toggle("empty", !e.value)); }
 $("bdAd").addEventListener("change", rocFromAd);
 $("bdAd").addEventListener("input", rocFromAd);
 
