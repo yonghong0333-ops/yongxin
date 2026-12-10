@@ -241,7 +241,7 @@
           <label>廠牌款式 <b>*</b></label>
           <div class="selbox" id="brandOpts"></div>
         </div>
-        <label class="c6">牌照號碼<input name="plate_number" data-code="7" maxlength="7" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="英數字，最多 7 碼" style="text-transform:uppercase"></label>
+        <label class="c6">牌照號碼<input name="plate_number" id="plateInput" maxlength="7" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="例：ABC-123（含 - 最多 7 碼）" style="text-transform:uppercase"></label>
 
         <label class="c6">車身號碼<input name="vin" data-code="17" maxlength="17" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="英數字 17 碼" style="text-transform:uppercase"></label>
         <label class="c6">引擎號碼<input name="engine_number" data-code="12" maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="英數字 7–12 碼，須含數字" style="text-transform:uppercase"></label>
@@ -491,6 +491,36 @@ function bindFilter(el, fn){
   el.addEventListener("compositionend", run);    // 中文輸入法結束後再過濾
   el.addEventListener("blur", run);
 }
+/* 牌照號碼：英數字 + 一個「-」，含 - 最多 7 碼；英文、數字交界處自動補「-」 */
+function formatPlate(s, auto){
+  s = toHalf(String(s ?? "")).replace(/[－—–_]/g, "-").toUpperCase().replace(/[^A-Z0-9-]/g, "").replace(/^-+/, "");
+  const i = s.indexOf("-");
+  if(i >= 0) s = s.slice(0, i+1) + s.slice(i+1).replace(/-/g, "");     // 只留一個 -
+  if(auto && i < 0){
+    const m = s.match(/^([A-Z]+)(?=[0-9])|^([0-9]+)(?=[A-Z])/);         // ABC123→ABC-123、123ABC→123-ABC
+    if(m){ const k = m[0].length; s = s.slice(0, k) + "-" + s.slice(k); }
+  }
+  return s.slice(0, 7);
+}
+(function bindPlate(){
+  const el = $("plateInput");
+  const sig = s => s.replace(/[^A-Za-z0-9０-９Ａ-Ｚａ-ｚ]/g, "").length;
+  const run = (auto) => {
+    const old = el.value, pos = el.selectionStart ?? old.length;
+    const nv = formatPlate(old, auto);
+    if(nv === old) return;
+    // 游標放回原本英數字的相對位置
+    let n = sig(old.slice(0, pos)), p = 0;
+    while(p < nv.length && n > 0){ if(/[A-Z0-9]/.test(nv[p])) n--; p++; }
+    if(nv[p] === "-" && old[pos-1] === "-") p++;
+    el.value = nv;
+    try{ el.setSelectionRange(p, p); }catch(_){}
+  };
+  // 刪除時不自動補 -，才刪得掉
+  el.addEventListener("input", e => { if(!e.isComposing) run(!/^delete/.test(e.inputType || "")); });
+  el.addEventListener("compositionend", () => run(true));
+  el.addEventListener("blur", () => { run(true); el.value = el.value.replace(/-$/, ""); });
+})();
 f.querySelectorAll("[data-code]").forEach(el => { const n = +el.dataset.code; bindFilter(el, s => cleanCode(s, n)); });
 f.querySelectorAll("[data-digits]").forEach(el => { const n = +el.dataset.digits; bindFilter(el, s => cleanDigits(s, n)); });
 
@@ -674,7 +704,7 @@ f.addEventListener("submit", async e=>{
   DATE_FIELDS.forEach(k=>{ row[k]= f.elements[k].value || null; });
   INT_FIELDS.forEach(k=>{ const s=f.elements[k].value; row[k]= s===""?null:parseInt(s,10); });
   if(row.national_id) row.national_id = row.national_id.toUpperCase();
-  row.plate_number  = cleanCode(row.plate_number, 7)   || null;
+  row.plate_number  = formatPlate(row.plate_number, true).replace(/-$/, "") || null;
   row.vin           = cleanCode(row.vin, 17)           || null;
   row.engine_number = cleanCode(row.engine_number, 12) || null;
   row.displacement  = (()=>{ const d = cleanDigits(f.elements.displacement.value, 5); return d ? parseInt(d,10) : null; })();
