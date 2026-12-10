@@ -112,6 +112,14 @@
     .g112 .pc:nth-child(3){grid-column:1/-1;border-top:1px solid #666}
   }
   .vact{display:flex;gap:10px;align-items:center}
+  /* ---------- 頁面過渡動畫 ---------- */
+  @keyframes pageIn{from{opacity:0;transform:translateX(36px)}to{opacity:1;transform:none}}
+  @keyframes pageBack{from{opacity:0;transform:translateX(-36px)}to{opacity:1;transform:none}}
+  .overlay.show{animation:pageIn .32s cubic-bezier(.2,.8,.2,1)}
+  main.back{animation:pageBack .32s cubic-bezier(.2,.8,.2,1)}
+  tbody tr[data-id]{transition:transform .12s,background .12s}
+  tbody tr[data-id]:active{transform:scale(.985)}
+  @media (prefers-reduced-motion:reduce){.overlay.show,main.back{animation:none}tbody tr[data-id]:active{transform:none}}
   .vfoot{display:flex;justify-content:flex-end;margin-top:14px}
   .vfoot button{background:#fff}
   .pdfmode{position:absolute;left:-10000px;top:0;width:640px;max-width:none;border:0;border-radius:0;box-shadow:none;background:#fff;padding:28px 32px}
@@ -243,7 +251,7 @@
           <label>廠牌款式 <b>*</b></label>
           <div class="selbox" id="brandOpts"></div>
         </div>
-        <label class="c6">牌照號碼<input name="plate_number" id="plateInput" maxlength="7" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="例：ABC-123（含 - 最多 7 碼）" style="text-transform:uppercase"></label>
+        <label class="c6">牌照號碼<input name="plate_number" id="plateInput" maxlength="8" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="例：ABC-1234（英數字最多 7 碼）" style="text-transform:uppercase"></label>
 
         <label class="c6">車身號碼<input name="vin" data-code="17" maxlength="17" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="英數字 17 碼" style="text-transform:uppercase"></label>
         <label class="c6">引擎號碼<input name="engine_number" data-code="12" maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="英數字 7–12 碼，須含數字" style="text-transform:uppercase"></label>
@@ -496,7 +504,7 @@ function bindFilter(el, fn){
   el.addEventListener("compositionend", run);    // 中文輸入法結束後再過濾
   el.addEventListener("blur", run);
 }
-/* 牌照號碼：英數字 + 一個「-」，含 - 最多 7 碼；英文、數字交界處自動補「-」 */
+/* 牌照號碼：英數字最多 7 碼 + 一個「-」；英文、數字交界處自動補「-」 */
 function formatPlate(s, auto){
   s = toHalf(String(s ?? "")).replace(/[－—–_]/g, "-").toUpperCase().replace(/[^A-Z0-9-]/g, "").replace(/^-+/, "");
   const i = s.indexOf("-");
@@ -505,7 +513,10 @@ function formatPlate(s, auto){
     const m = s.match(/^([A-Z]+)(?=[0-9])|^([0-9]+)(?=[A-Z])/);         // ABC123→ABC-123、123ABC→123-ABC
     if(m){ const k = m[0].length; s = s.slice(0, k) + "-" + s.slice(k); }
   }
-  return s.slice(0, 7);
+  // 英數字最多 7 碼，「-」另外算 1 碼（含 - 最多 8 碼）
+  let out = "", n = 0;
+  for(const c of s){ if(c === "-"){ out += c; continue; } if(n >= 7) break; out += c; n++; }
+  return out;
 }
 (function bindPlate(){
   const el = $("plateInput");
@@ -560,14 +571,27 @@ function showForm(r){
   setChoice("dealer", DEALERS, v.dealer);
   const hasOld = f.querySelector(`input[name=has_old_car][value="${v.has_old_car}"]`);
   if(hasOld) hasOld.checked = true;
-  document.querySelector("main").style.display = "none";
+  leaveList();
   $("overlay").classList.add("show");
   window.scrollTo(0,0);
 }
+let listY = 0;
+function leaveList(){
+  const mn = document.querySelector("main");
+  if(mn.style.display !== "none") listY = window.scrollY;   // 記住列表捲動位置
+  mn.style.display = "none";
+}
 function hideForm(){
+  const was = $("overlay").classList.contains("show") || $("viewer").classList.contains("show");
   $("overlay").classList.remove("show");
   $("viewer").classList.remove("show");
-  document.querySelector("main").style.display = "";
+  const mn = document.querySelector("main");
+  mn.style.display = "";
+  if(was){
+    mn.classList.remove("back"); void mn.offsetWidth; mn.classList.add("back");
+    mn.addEventListener("animationend", ()=>mn.classList.remove("back"), {once:true});
+    window.scrollTo(0, listY);
+  }
 }
 function goList(){ location.hash = "#/"; }
 
@@ -632,7 +656,7 @@ function renderPaper(r){
 function showView(r){
   viewingId = r.id; viewingRec = r; editingId = null;
   $("paper").innerHTML = renderPaper(r);
-  document.querySelector("main").style.display = "none";
+  leaveList();
   $("overlay").classList.remove("show");
   $("viewer").classList.add("show");
   window.scrollTo(0,0);
@@ -698,6 +722,14 @@ async function route(){
   if(h === "#/new"){ showForm(null); }
   else if(m || v){
     const id = decodeURIComponent((m||v)[1]);
+    const cached = v && window._rows && window._rows[id];
+    if(cached){
+      showView(cached);                                   // 先用列表資料立刻顯示，動畫才順
+      const fresh = await getRecord(id);
+      if(!fresh){ toast("找不到這筆記錄"); return goList(); }
+      if(String(viewingId) === String(id) && $("viewer").classList.contains("show")){ viewingRec = fresh; $("paper").innerHTML = renderPaper(fresh); }
+      return;
+    }
     const r = await getRecord(id);
     if(!r){ toast("找不到這筆記錄"); return goList(); }
     if(m) showForm(r); else showView(r);
