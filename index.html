@@ -95,7 +95,7 @@
   .pc:last-child{border-right:0}
   .pl{font-weight:700;font-size:12.5px}
   .pv{margin-top:8px;min-height:22px;font-size:14px;color:var(--navy)}
-  .pv.ymd{font-size:13px;white-space:nowrap}
+  .pv.ymd{font-size:13.5px}
   .agrid{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:6px}
   .ac{text-align:center;min-width:0}
   .av{min-height:21px;font-size:13.5px;color:var(--navy);border-bottom:1px dotted #999;overflow-wrap:anywhere}
@@ -103,6 +103,14 @@
   .cb{display:inline-block;margin:4px 10px 2px 0;white-space:nowrap}
   .ul{display:inline-block;min-width:56px;border-bottom:1px solid #444;padding:0 4px;color:var(--navy)}
   .rm{margin-top:6px;white-space:pre-wrap;min-height:40px;color:var(--navy);font-size:14px}
+  @media(max-width:700px){
+    .g4{grid-template-columns:1fr 1fr}
+    .g4 .pc:nth-child(even){border-right:0}
+    .g4 .pc:nth-child(n+3){border-top:1px solid #666}
+    .g112{grid-template-columns:1fr 1fr}
+    .g112 .pc:nth-child(2){border-right:0}
+    .g112 .pc:nth-child(3){grid-column:1/-1;border-top:1px solid #666}
+  }
   .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1b2140;color:#fff;padding:11px 20px;border-radius:12px;display:none;z-index:50;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 
   @media(max-width:700px){
@@ -466,13 +474,17 @@ let viewingId = null;
 function ymdHtml(d){
   if(!d) return "　　年　　月　　日";
   const [y,m,dd] = String(d).split("-");
-  return `${esc(y)} 年 ${+m} 月 ${+dd} 日`;
+  return `${esc(y)}年${+m}月${+dd}日`;
+}
+const unit = (v,u) => { v = (v||"").trim(); return v ? (v.endsWith(u) ? v : v + u) : ""; };
+function fullAddr(r){
+  return [r.addr_city, r.addr_district, r.addr_village, r.addr_street,
+    unit(r.addr_section,"段"), unit(r.addr_lane,"巷"), unit(r.addr_alley,"弄"),
+    unit(r.addr_number,"號"), unit(r.addr_floor,"樓"), unit(r.addr_room,"室")]
+    .map(x=>(x||"").trim()).join("");
 }
 const cb = (on,t) => `<span class="cb">${on?"☑":"☐"} ${esc(t)}</span>`;
 function renderPaper(r){
-  const brandOther  = r.brand  && !BRANDS.includes(r.brand)   ? r.brand  : "";
-  const dealerOther = r.dealer && !DEALERS.includes(r.dealer) ? r.dealer : "";
-  const addr = list => `<div class="agrid">${list.map(([k,l])=>`<div class="ac"><div class="av">${esc(r[k])}</div><div class="al">${l}</div></div>`).join("")}</div>`;
   return `
   <h2 class="ptitle">永鑫車業新車記錄表</h2>
   <div class="ptable">
@@ -482,20 +494,13 @@ function renderPaper(r){
       <div class="pc"><div class="pl">出生日期：</div><div class="pv ymd">${ymdHtml(r.birth_date)}</div></div>
       <div class="pc"><div class="pl">身分證字號：</div><div class="pv">${esc(r.national_id)}</div></div>
     </div>
-    <div class="prow g1"><div class="pc"><div class="pl">通訊地址：</div>
-      ${addr([["addr_city","縣市"],["addr_district","鄉鎮市區"],["addr_village","村里"],["addr_street","路街"],["addr_section","段"]])}
-    </div></div>
-    <div class="prow g1"><div class="pc">
-      ${addr([["addr_lane","巷"],["addr_alley","弄"],["addr_number","號"],["addr_floor","樓"],["addr_room","室"]])}
-    </div></div>
+    <div class="prow g1"><div class="pc"><div class="pl">通訊地址：</div><div class="pv">${esc(fullAddr(r))}</div></div></div>
     <div class="prow g2">
       <div class="pc"><div class="pl">聯絡電話：</div><div class="pv">${esc(r.phone)}</div></div>
       <div class="pc"><div class="pl">公司政府補助金額：</div><div class="pv">${esc(r.subsidy_amount)}</div></div>
     </div>
     <div class="prow g2">
-      <div class="pc"><div class="pl">廠牌款式：</div>
-        <div>${BRANDS.map(b=>cb(r.brand===b,b)).join("")}${`<span class="cb">${brandOther?"☑":"☐"} 其他：<span class="ul">${esc(brandOther)}</span></span>`}</div>
-      </div>
+      <div class="pc"><div class="pl">廠牌款式：</div><div class="pv">${esc(r.brand)}</div></div>
       <div class="pc"><div class="pl">牌照號碼：</div><div class="pv">${esc(r.plate_number)}</div></div>
     </div>
     <div class="prow g2">
@@ -505,9 +510,7 @@ function renderPaper(r){
     <div class="prow g112">
       <div class="pc"><div class="pl">發照日期：</div><div class="pv ymd">${ymdHtml(r.issue_date)}</div></div>
       <div class="pc"><div class="pl">排氣量：</div><div class="pv">${esc(r.displacement)}</div></div>
-      <div class="pc"><div class="pl">經銷商：</div>
-        <div>${DEALERS.map(d=>cb(r.dealer===d,d)).join("")}${`<span class="cb">${dealerOther?"☑":"☐"} 其他：<span class="ul">${esc(dealerOther)}</span></span>`}</div>
-      </div>
+      <div class="pc"><div class="pl">經銷商：</div><div class="pv">${esc(r.dealer)}</div></div>
     </div>
     <div class="prow g1"><div class="pc">
       <div class="pl">備註：</div>
