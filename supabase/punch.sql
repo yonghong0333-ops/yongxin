@@ -27,15 +27,27 @@ language sql stable security definer set search_path = '' as $$
                where e.email = lower(auth.jwt() ->> 'email') and e.role = 'admin' and e.active)
 $$;
 
--- ---------- 客戶資料只准管理者讀寫 ----------
--- 員工也會用 Google 登入，沒有這段的話，他們可能讀得到新車記錄裡的個資
+-- ---------- 新車記錄的權限 ----------
+-- 技師：查看、新增、修改；刪除只有管理員。待審核、停用、未登入的人完全看不到
+create or replace function public.is_staff() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select public.is_admin()
+    or exists (select 1 from public.punch_employees e
+               where e.email = lower(auth.jwt() ->> 'email') and e.role = 'tech' and e.active)
+$$;
+
 alter table public.vehicle_records enable row level security;
 drop policy if exists vehicle_admin_allow on public.vehicle_records;
-create policy vehicle_admin_allow on public.vehicle_records
-  for all to authenticated using (public.is_admin()) with check (public.is_admin());
 drop policy if exists vehicle_admin_only on public.vehicle_records;
-create policy vehicle_admin_only on public.vehicle_records as restrictive
-  for all to anon, authenticated using (public.is_admin()) with check (public.is_admin());
+drop policy if exists vehicle_staff_allow on public.vehicle_records;
+create policy vehicle_staff_allow on public.vehicle_records
+  for all to authenticated using (public.is_staff()) with check (public.is_staff());
+drop policy if exists vehicle_staff_only on public.vehicle_records;
+create policy vehicle_staff_only on public.vehicle_records as restrictive
+  for all to anon, authenticated using (public.is_staff()) with check (public.is_staff());
+drop policy if exists vehicle_delete_admin on public.vehicle_records;
+create policy vehicle_delete_admin on public.vehicle_records as restrictive
+  for delete to anon, authenticated using (public.is_admin());
 
 -- ---------- 資料表 ----------
 create table if not exists public.punch_settings (
