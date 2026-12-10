@@ -112,16 +112,18 @@
     .g112 .pc:nth-child(3){grid-column:1/-1;border-top:1px solid #666}
   }
   .vact{display:flex;gap:10px;align-items:center}
-  .pdfmode{position:absolute;left:-10000px;top:0;width:794px;max-width:none;border:0;border-radius:0;box-shadow:none;background:#fff;padding:28px 32px}
+  .pdfmode{position:absolute;left:-10000px;top:0;width:640px;max-width:none;border:0;border-radius:0;box-shadow:none;background:#fff;padding:28px 32px}
   .pdfmode .ptable{font-size:15px}
   .pdfmode .pv{font-size:16px}
-  .pdfmode .g4{grid-template-columns:repeat(4,1fr)}
-  .pdfmode .g4 .pc:nth-child(even){border-right:1px solid #666}
-  .pdfmode .g4 .pc:nth-child(n+3){border-top:0}
-  .pdfmode .g4 .pc:last-child{border-right:0}
-  .pdfmode .g112{grid-template-columns:1fr 1fr 2fr}
-  .pdfmode .g112 .pc:nth-child(2){border-right:1px solid #666}
-  .pdfmode .g112 .pc:nth-child(3){grid-column:auto;border-top:0;border-right:0}
+  .pdfmode .g4{grid-template-columns:1fr 1fr}
+  .pdfmode .g4 .pc:nth-child(odd){border-right:1px solid #666}
+  .pdfmode .g4 .pc:nth-child(even){border-right:0}
+  .pdfmode .g4 .pc:nth-child(-n+2){border-top:0}
+  .pdfmode .g4 .pc:nth-child(n+3){border-top:1px solid #666}
+  .pdfmode .g112{grid-template-columns:1fr 1fr}
+  .pdfmode .g112 .pc:nth-child(1){border-right:1px solid #666;border-top:0}
+  .pdfmode .g112 .pc:nth-child(2){border-right:0;border-top:0}
+  .pdfmode .g112 .pc:nth-child(3){grid-column:1/-1;border-top:1px solid #666;border-right:0}
   .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1b2140;color:#fff;padding:11px 20px;border-radius:12px;display:none;z-index:50;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 
   @media(max-width:700px){
@@ -567,7 +569,7 @@ async function exportPdf(){
     document.body.appendChild(host);
     if(document.fonts && document.fonts.ready) await document.fonts.ready;
     const canvas = await window.html2canvas(host, {
-      scale:2, backgroundColor:"#ffffff", useCORS:true, windowWidth:900,
+      scale:3, backgroundColor:"#ffffff", useCORS:true,
       onclone:(doc)=>{ const el = doc.querySelector(".pdfmode"); if(el){ el.style.left="0"; el.style.top="0"; } }
     });
     const { jsPDF } = window.jspdf;
@@ -580,7 +582,7 @@ async function exportPdf(){
     const mobile = /iPhone|iPad|Android/i.test(navigator.userAgent);
     const file = new File([pdf.output("blob")], name, {type:"application/pdf"});
     if(mobile && navigator.canShare && navigator.canShare({files:[file]})){
-      try{ await navigator.share({files:[file], title:name}); }
+      try{ await navigator.share({files:[file]}); }
       catch(e){ if(e && e.name === "AbortError") return; pdf.save(name); }
     }else{
       pdf.save(name);
