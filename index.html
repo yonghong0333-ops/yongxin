@@ -549,7 +549,7 @@ function showForm(r){
   $("viewer").classList.remove("show");
   $("formTitle").textContent = r ? "編輯新車記錄" : "新增新車記錄";
   f.reset(); $("formMsg").textContent = "";
-  const v = r || {record_date:new Date().toISOString().slice(0,10), subsidy_amount:0, has_old_car:false};
+  const v = r || {record_date:new Date().toISOString().slice(0,10), has_old_car:false};
   [...TEXT_FIELDS,...DATE_FIELDS,...INT_FIELDS].forEach(k=>{ if(f.elements[k]) f.elements[k].value = v[k] ?? ""; });
   setAddr(v.addr_city, v.addr_district);
   f.elements.subsidy_amount.value = money(v.subsidy_amount);
