@@ -1,11 +1,30 @@
 -- 永鑫車業 打卡系統
 -- 到 Supabase → SQL Editor 整份貼上執行一次（重複執行也沒問題）
 
--- ---------- 管理者 ----------
--- 要增減管理者請改這裡，並同步修改 index.html 的 ALLOWED
-create or replace function public.is_admin() returns boolean
+-- ---------- 人員名單與角色 ----------
+-- role：pending 待審核 / tech 技師 / admin 管理員
+create table if not exists public.punch_employees (
+  email      text primary key check (email = lower(email)),
+  name       text not null,
+  active     boolean not null default true,
+  created_at timestamptz not null default now()
+);
+alter table public.punch_employees add column if not exists role text not null default 'tech'
+  check (role in ('pending','tech','admin'));
+
+-- 審核者：只有這個帳號能審核、改角色（要換請同步改 index.html 的 OWNER）
+create or replace function public.is_owner() returns boolean
 language sql stable set search_path = '' as $$
-  select coalesce(lower(auth.jwt() ->> 'email') in ('yonghong0333@gmail.com','r81882@gmail.com'), false)
+  select coalesce(lower(auth.jwt() ->> 'email') = 'yonghong0333@gmail.com', false)
+$$;
+
+-- 管理員：固定的兩個帳號，加上審核者指定為「管理員」的人
+create or replace function public.is_admin() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select public.is_owner()
+    or coalesce(lower(auth.jwt() ->> 'email') = 'r81882@gmail.com', false)
+    or exists (select 1 from public.punch_employees e
+               where e.email = lower(auth.jwt() ->> 'email') and e.role = 'admin' and e.active)
 $$;
 
 -- ---------- 客戶資料只准管理者讀寫 ----------
@@ -19,13 +38,6 @@ create policy vehicle_admin_only on public.vehicle_records as restrictive
   for all to anon, authenticated using (public.is_admin()) with check (public.is_admin());
 
 -- ---------- 資料表 ----------
-create table if not exists public.punch_employees (
-  email      text primary key check (email = lower(email)),
-  name       text not null,
-  active     boolean not null default true,
-  created_at timestamptz not null default now()
-);
-
 create table if not exists public.punch_settings (
   id       int primary key default 1 check (id = 1),
   lat      double precision,
@@ -56,7 +68,10 @@ alter table public.punches         enable row level security;
 
 drop policy if exists emp_admin on public.punch_employees;
 create policy emp_admin on public.punch_employees
-  for all to authenticated using (public.is_admin()) with check (public.is_admin());
+  for select to authenticated using (public.is_admin());
+drop policy if exists emp_owner on public.punch_employees;
+create policy emp_owner on public.punch_employees
+  for all to authenticated using (public.is_owner()) with check (public.is_owner());
 
 drop policy if exists settings_admin on public.punch_settings;
 create policy settings_admin on public.punch_settings
@@ -91,9 +106,24 @@ create or replace function public.punch_me() returns json
 language sql stable security definer set search_path = '' as $$
   select json_build_object(
     'is_admin', public.is_admin(),
+    'role',   (select e.role from public.punch_employees e where e.email = lower(auth.jwt() ->> 'email')),
+    'active', (select e.active from public.punch_employees e where e.email = lower(auth.jwt() ->> 'email')),
     'name', (select e.name from public.punch_employees e
-             where e.email = lower(auth.jwt() ->> 'email') and e.active))
+             where e.email = lower(auth.jwt() ->> 'email') and e.active and e.role <> 'pending'))
 $$;
+
+-- ---------- 不認識的帳號登入：自動送出審核申請 ----------
+create or replace function public.request_access() returns json
+language plpgsql security definer set search_path = '' as $$
+declare mail text := lower(auth.jwt() ->> 'email');
+begin
+  if mail is not null and not public.is_admin() then
+    insert into public.punch_employees (email, name, role)
+    values (mail, left(coalesce(nullif(auth.jwt() -> 'user_metadata' ->> 'full_name', ''), mail), 60), 'pending')
+    on conflict (email) do nothing;
+  end if;
+  return public.punch_me();
+end $$;
 
 -- ---------- 打卡（GPS 與店內網路都符合才寫入） ----------
 create or replace function public.clock_punch(p_kind text, p_lat double precision, p_lng double precision, p_accuracy double precision)
@@ -103,7 +133,7 @@ declare
   me public.punch_employees; s public.punch_settings; net text; dist double precision; r public.punches;
 begin
   select * into me from public.punch_employees
-    where email = lower(auth.jwt() ->> 'email') and active
+    where email = lower(auth.jwt() ->> 'email') and active and role <> 'pending'
     for update;   -- 避免連點兩下寫入兩筆
   if not found then raise exception '你不在員工名單內'; end if;
   if p_kind is null or p_kind not in ('in','out') then raise exception '打卡類型不正確'; end if;
@@ -140,6 +170,8 @@ begin
   return r;
 end $$;
 
+revoke execute on function public.request_access() from public, anon;
+grant execute on function public.request_access() to authenticated;
 revoke execute on function public.punch_me(), public.client_network(),
   public.clock_punch(text, double precision, double precision, double precision) from public, anon;
 grant execute on function public.punch_me(), public.client_network(),

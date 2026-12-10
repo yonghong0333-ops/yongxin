@@ -237,8 +237,22 @@
       <span>使用 Google 登入</span>
     </button>
     <div class="msg" id="loginMsg"></div>
-    <div class="note">僅限授權的 Google 帳號登入<br>本系統供永鑫車業內部管理新車登記資料使用</div>
+    <div class="note">新帳號登入後需經審核才能使用<br>本系統供永鑫車業內部管理新車登記資料使用</div>
     <div class="note"><a href="/privacy">隱私權政策</a>　・　<a href="/terms">服務條款</a></div>
+  </div>
+</div>
+
+<div id="waiting" style="display:none">
+  <div class="pwrap" style="padding-top:60px;text-align:center">
+    <div class="pcard">
+      <div class="logo">永</div>
+      <h2 id="waitTitle"></h2>
+      <div id="waitText" style="color:var(--sub);line-height:1.8;overflow-wrap:anywhere"></div>
+      <div class="prowf" style="justify-content:center;margin-top:18px">
+        <button type="button" class="pri" id="waitRetry">重新整理狀態</button>
+        <button type="button" id="waitLogout">登出</button>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -312,11 +326,12 @@
     <ul class="plist" id="paList"></ul>
   </div>
   <div class="pcard">
-    <h3>員工名單</h3>
+    <h3>人員名單</h3>
     <ul class="plist" id="empList"></ul>
     <form class="prowf" id="empForm">
       <input id="empName" placeholder="姓名" required>
       <input id="empEmail" type="email" placeholder="Google 帳號 (Gmail)" required>
+      <select id="empRole" aria-label="角色" style="width:auto"><option value="tech">技師</option><option value="admin">管理員</option></select>
       <button class="pri" type="submit">新增</button>
     </form>
   </div>
@@ -433,7 +448,9 @@ const SUPABASE_URL = "https://vuffwrcaanoiaymibofm.supabase.co";
 const SUPABASE_KEY = "sb_publishable_sg_pMhNDAhnDM4VJYIsbDw_0dzF00e-";
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-const ALLOWED = ["yonghong0333@gmail.com","r81882@gmail.com"];
+const OWNER = "yonghong0333@gmail.com";                 // 唯一能審核的帳號
+const ALLOWED = [OWNER,"r81882@gmail.com"];             // 固定管理員
+let myEmail = "", waitTimer = null;
 const BRANDS  = ["光陽","三陽","山葉","台鈴","PGO"];
 const DEALERS = ["自立","南威","詠祺"];
 const PAGE = 50;
@@ -483,25 +500,37 @@ function setChoice(name, list, val){
 
 /* ---------- auth (Google only) ---------- */
 async function showApp(session){
-  const email = session ? (session.user.email||"").toLowerCase() : "";
-  const admin = ALLOWED.includes(email);
-  let staffName = null;
+  clearTimeout(waitTimer);
+  myEmail = session ? (session.user.email||"").toLowerCase() : "";
+  let admin = ALLOWED.includes(myEmail), me = null;
   if(session && !admin){
-    // 不是管理者：看是否在打卡員工名單內
-    const {data,error} = await sb.rpc("punch_me");
-    staffName = data && data.name;
-    if(!staffName){
+    // 不認識的帳號會自動送出審核申請
+    const {data,error} = await sb.rpc("request_access");
+    if(error){
       await sb.auth.signOut();
-      $("loginMsg").textContent = error ? "無法確認使用權限，請稍後再試" : "此 Google 帳號沒有使用權限：" + session.user.email;
+      $("loginMsg").textContent = "無法確認使用權限，請稍後再試";
       session = null;
-    }
+    }else{ me = data; admin = me.is_admin; }
   }
+  const staff = !!(session && !admin && me && me.name);
   $("login").style.display = session ? "none" : "";
   $("app").style.display = session && admin ? "" : "none";
   $("punchApp").style.display = "none";
-  if(session && admin){ $("who").textContent = session.user.email; load(); route(); }
-  else{ hideForm(); if(session) showPunch(staffName, false); }
+  $("waiting").style.display = session && !admin && !staff ? "" : "none";
+  if(session && admin){ $("who").textContent = session.user.email; load(); route(); countPending(); return; }
+  hideForm();
+  if(staff) showPunch(me.name, false);
+  else if(session) showWaiting(session, me);
 }
+function showWaiting(session, me){
+  const pending = me.role === "pending" && me.active;
+  $("waitTitle").textContent = pending ? "等待審核中" : (me.role === "pending" ? "申請未通過" : "帳號已停用");
+  $("waitText").innerHTML = esc(session.user.email) + "<br>" +
+    (pending ? "審核通過後這個畫面會自動進入系統" : "如有疑問請聯絡店內管理員");
+  if(pending) waitTimer = setTimeout(()=>showApp(session), 10000);   // 每 10 秒檢查一次
+}
+$("waitRetry").onclick = async ()=>{ const {data} = await sb.auth.getSession(); showApp(data.session); };
+$("waitLogout").onclick = ()=>$("logout").click();
 sb.auth.getSession().then(({data})=>showApp(data.session));
 sb.auth.onAuthStateChange((_e,s)=>{ if(!s) showApp(null); });
 
@@ -1154,22 +1183,42 @@ async function loadDay(){
     : data.length ? data.map(p=>`<li><span>${esc(p.name)}<small>距店面 ${esc(p.distance_m)} 公尺</small></span><b>${kindText(p.kind)} ${hhmm(p.punched_at)}</b></li>`).join("")
     : `<li><small>這天沒有打卡紀錄</small></li>`;
 }
+const ROLE_TEXT = {pending:"待審核", tech:"技師", admin:"管理員"};
+async function countPending(){
+  if(myEmail !== OWNER) return;
+  const {data,error} = await sb.from("punch_employees").select("email").eq("role","pending").eq("active",true);
+  if(!error) $("punchBtn").textContent = data.length ? `打卡管理（${data.length} 待審核）` : "打卡管理";
+}
 async function loadEmployees(){
+  const owner = myEmail === OWNER;
+  $("empForm").style.display = owner ? "" : "none";
   const {data,error} = await sb.from("punch_employees").select("*").order("created_at");
-  $("empList").innerHTML = error ? `<li>讀取失敗：${esc(error.message)}</li>`
-    : data.length ? data.map(e=>`<li><span>${esc(e.name)}${e.active ? "" : "（已停用）"}<small>${esc(e.email)}</small></span>
-        <button type="button" data-emp="${esc(e.email)}" data-on="${e.active ? 1 : 0}">${e.active ? "停用" : "啟用"}</button></li>`).join("")
-    : `<li><small>還沒有員工</small></li>`;
+  if(error){ $("empList").innerHTML = `<li>讀取失敗：${esc(error.message)}</li>`; return; }
+  const waiting = e => e.role === "pending" && e.active;
+  data.sort((a,b)=>waiting(b) - waiting(a));          // 待審核排最上面
+  const btn = (e, set, text, cls="") => `<button type="button" class="${cls}" data-emp="${esc(e.email)}" data-set="${set}">${text}</button>`;
+  const actions = e => {
+    if(!owner || e.email === OWNER) return "";
+    if(e.role === "pending") return btn(e,"tech","技師","pri") + btn(e,"admin","管理員") + (e.active ? btn(e,"off","拒絕","danger") : "");
+    const other = e.role === "tech" ? "admin" : "tech";
+    return btn(e, other, "改為" + ROLE_TEXT[other]) + (e.active ? btn(e,"off","停用","danger") : btn(e,"on","啟用"));
+  };
+  const status = e => e.role === "pending" ? (e.active ? "待審核" : "未通過") : ROLE_TEXT[e.role] + (e.active ? "" : "（已停用）");
+  $("empList").innerHTML = data.length ? data.map(e=>`<li style="flex-wrap:wrap"><span>${esc(e.name)} <span class="tag">${status(e)}</span><small>${esc(e.email)}</small></span>
+      <span class="prowf" style="margin:0">${actions(e)}</span></li>`).join("")
+    : `<li><small>還沒有人員</small></li>`;
 }
 $("empList").addEventListener("click", async e=>{
-  const email = e.target.dataset.emp; if(!email) return;
-  const {error} = await sb.from("punch_employees").update({active: e.target.dataset.on !== "1"}).eq("email", email);
+  const {emp, set} = e.target.dataset; if(!emp) return;
+  if(set === "admin" && !confirm(`確定讓 ${emp} 成為管理員？管理員可以看到並修改所有客戶資料。`)) return;
+  const patch = set === "off" ? {active:false} : set === "on" ? {active:true} : {role:set, active:true};
+  const {error} = await sb.from("punch_employees").update(patch).eq("email", emp);
   if(error) return toast("更新失敗：" + error.message);
-  loadEmployees();
+  loadEmployees(); countPending();
 });
 $("empForm").addEventListener("submit", async e=>{
   e.preventDefault();
-  const {error} = await sb.from("punch_employees").insert({name:$("empName").value.trim(), email:$("empEmail").value.trim().toLowerCase()});
+  const {error} = await sb.from("punch_employees").insert({role:$("empRole").value, name:$("empName").value.trim(), email:$("empEmail").value.trim().toLowerCase()});
   if(error) return toast(error.code === "23505" ? "這個帳號已經在名單內" : "新增失敗：" + error.message);
   e.target.reset(); loadEmployees(); toast("已新增");
 });
