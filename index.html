@@ -78,6 +78,31 @@
   .opts input[type=radio]{width:auto;margin:0}
   .opts .other{width:130px;padding:5px 9px;margin:0}
   .foot{display:flex;justify-content:flex-end;gap:10px;margin-top:22px}
+  /* ---------- paper preview ---------- */
+  tbody tr[data-id]{cursor:pointer}
+  .vbar{display:flex;justify-content:space-between;align-items:center}
+  .pen{width:42px;height:42px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:0 4px 12px rgba(47,79,216,.35)}
+  .pen:hover{background:var(--pri-d)}
+  .pen svg{width:20px;height:20px}
+  .paper{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 12px 20px;box-shadow:var(--shadow)}
+  .ptitle{margin:4px 0 14px;text-align:center;font-size:20px;letter-spacing:1px}
+  .ptable{border:2px solid #666;font-size:13px;color:#111}
+  .prow{display:grid;border-bottom:1px solid #666}
+  .prow:last-child{border-bottom:0}
+  .g1{grid-template-columns:1fr}.g2{grid-template-columns:1fr 1fr}.g4{grid-template-columns:repeat(4,1fr)}.g112{grid-template-columns:1fr 1fr 2fr}
+  .shade{background:#eef0fb}
+  .pc{padding:7px 8px 9px;border-right:1px solid #666;min-width:0;overflow-wrap:anywhere}
+  .pc:last-child{border-right:0}
+  .pl{font-weight:700;font-size:12.5px}
+  .pv{margin-top:8px;min-height:22px;font-size:14px;color:var(--navy)}
+  .pv.ymd{font-size:13px;white-space:nowrap}
+  .agrid{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:6px}
+  .ac{text-align:center;min-width:0}
+  .av{min-height:21px;font-size:13.5px;color:var(--navy);border-bottom:1px dotted #999;overflow-wrap:anywhere}
+  .al{font-weight:700;font-size:12px;margin-top:2px}
+  .cb{display:inline-block;margin:4px 10px 2px 0;white-space:nowrap}
+  .ul{display:inline-block;min-width:56px;border-bottom:1px solid #444;padding:0 4px;color:var(--navy)}
+  .rm{margin-top:6px;white-space:pre-wrap;min-height:40px;color:var(--navy);font-size:14px}
   .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1b2140;color:#fff;padding:11px 20px;border-radius:12px;display:none;z-index:50;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 
   @media(max-width:700px){
@@ -225,6 +250,15 @@
     </form>
   </div>
 </div>
+<div class="overlay" id="viewer">
+  <div class="backbar vbar">
+    <button type="button" id="vBack">← 返回列表</button>
+    <button type="button" class="pen" id="editBtn" aria-label="編輯" title="編輯">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+    </button>
+  </div>
+  <div class="paper" id="paper"></div>
+</div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -332,7 +366,7 @@ $("prev").onclick=()=>{page--;load()}; $("next").onclick=()=>{page++;load()};
 $("rows").addEventListener("click", async e=>{
   const ed = e.target.dataset.edit, del = e.target.dataset.del;
   const tr = e.target.closest("tr[data-id]");
-  if(!ed && !del && tr && matchMedia("(max-width:700px)").matches){ location.hash = "#/edit/" + tr.dataset.id; return; }
+  if(!ed && !del && tr){ location.hash = "#/view/" + tr.dataset.id; return; }
   if(ed) location.hash = "#/edit/" + ed;
   if(del){
     const r = window._rows[del];
@@ -401,6 +435,7 @@ const f = $("form");
 function showForm(r){
   editingId = r ? r.id : null;
   $("delBtn").style.display = r ? "" : "none";
+  $("viewer").classList.remove("show");
   $("formTitle").textContent = r ? "編輯新車記錄" : "新增新車記錄";
   f.reset(); $("formMsg").textContent = "";
   const v = r || {record_date:new Date().toISOString().slice(0,10), subsidy_amount:0, has_old_car:false};
@@ -421,27 +456,95 @@ function showForm(r){
 }
 function hideForm(){
   $("overlay").classList.remove("show");
+  $("viewer").classList.remove("show");
   document.querySelector("main").style.display = "";
 }
 function goList(){ location.hash = "#/"; }
+
+/* ---------- paper-form preview ---------- */
+let viewingId = null;
+function ymdHtml(d){
+  if(!d) return "　　年　　月　　日";
+  const [y,m,dd] = String(d).split("-");
+  return `${esc(y)} 年 ${+m} 月 ${+dd} 日`;
+}
+const cb = (on,t) => `<span class="cb">${on?"☑":"☐"} ${esc(t)}</span>`;
+function renderPaper(r){
+  const brandOther  = r.brand  && !BRANDS.includes(r.brand)   ? r.brand  : "";
+  const dealerOther = r.dealer && !DEALERS.includes(r.dealer) ? r.dealer : "";
+  const addr = list => `<div class="agrid">${list.map(([k,l])=>`<div class="ac"><div class="av">${esc(r[k])}</div><div class="al">${l}</div></div>`).join("")}</div>`;
+  return `
+  <h2 class="ptitle">永鑫車業新車記錄表</h2>
+  <div class="ptable">
+    <div class="prow g4 shade">
+      <div class="pc"><div class="pl">日期：</div><div class="pv ymd">${ymdHtml(r.record_date)}</div></div>
+      <div class="pc"><div class="pl">車主姓名：</div><div class="pv">${esc(r.owner_name)}</div></div>
+      <div class="pc"><div class="pl">出生日期：</div><div class="pv ymd">${ymdHtml(r.birth_date)}</div></div>
+      <div class="pc"><div class="pl">身分證字號：</div><div class="pv">${esc(r.national_id)}</div></div>
+    </div>
+    <div class="prow g1"><div class="pc"><div class="pl">通訊地址：</div>
+      ${addr([["addr_city","縣市"],["addr_district","鄉鎮市區"],["addr_village","村里"],["addr_street","路街"],["addr_section","段"]])}
+    </div></div>
+    <div class="prow g1"><div class="pc">
+      ${addr([["addr_lane","巷"],["addr_alley","弄"],["addr_number","號"],["addr_floor","樓"],["addr_room","室"]])}
+    </div></div>
+    <div class="prow g2">
+      <div class="pc"><div class="pl">聯絡電話：</div><div class="pv">${esc(r.phone)}</div></div>
+      <div class="pc"><div class="pl">公司政府補助金額：</div><div class="pv">${esc(r.subsidy_amount)}</div></div>
+    </div>
+    <div class="prow g2">
+      <div class="pc"><div class="pl">廠牌款式：</div>
+        <div>${BRANDS.map(b=>cb(r.brand===b,b)).join("")}${`<span class="cb">${brandOther?"☑":"☐"} 其他：<span class="ul">${esc(brandOther)}</span></span>`}</div>
+      </div>
+      <div class="pc"><div class="pl">牌照號碼：</div><div class="pv">${esc(r.plate_number)}</div></div>
+    </div>
+    <div class="prow g2">
+      <div class="pc"><div class="pl">車身號碼：</div><div class="pv">${esc(r.vin)}</div></div>
+      <div class="pc"><div class="pl">引擎號碼：</div><div class="pv">${esc(r.engine_number)}</div></div>
+    </div>
+    <div class="prow g112">
+      <div class="pc"><div class="pl">發照日期：</div><div class="pv ymd">${ymdHtml(r.issue_date)}</div></div>
+      <div class="pc"><div class="pl">排氣量：</div><div class="pv">${esc(r.displacement)}</div></div>
+      <div class="pc"><div class="pl">經銷商：</div>
+        <div>${DEALERS.map(d=>cb(r.dealer===d,d)).join("")}${`<span class="cb">${dealerOther?"☑":"☐"} 其他：<span class="ul">${esc(dealerOther)}</span></span>`}</div>
+      </div>
+    </div>
+    <div class="prow g1"><div class="pc">
+      <div class="pl">備註：</div>
+      <div class="rm">${esc(r.remarks)}</div>
+      <div style="margin-top:8px">有沒有舊車：　${cb(!!r.has_old_car,"有")}${cb(!r.has_old_car,"無")}</div>
+    </div></div>
+  </div>`;
+}
+function showView(r){
+  viewingId = r.id; editingId = null;
+  $("paper").innerHTML = renderPaper(r);
+  document.querySelector("main").style.display = "none";
+  $("overlay").classList.remove("show");
+  $("viewer").classList.add("show");
+  window.scrollTo(0,0);
+}
+async function getRecord(id){
+  const {data} = await sb.from("vehicle_records").select("*").eq("id",id).maybeSingle();
+  return data;
+}
 async function route(){
   if($("app").style.display === "none") return hideForm();
-  const h = location.hash, m = h.match(/^#\/edit\/(.+)$/);
+  const h = location.hash, m = h.match(/^#\/edit\/(.+)$/), v = h.match(/^#\/view\/(.+)$/);
   if(h === "#/new"){ showForm(null); }
-  else if(m){
-    const id = decodeURIComponent(m[1]);
-    let r = window._rows && window._rows[id];
-    if(!r){
-      const {data} = await sb.from("vehicle_records").select("*").eq("id",id).maybeSingle();
-      r = data;
-    }
-    if(r) showForm(r); else { toast("找不到這筆記錄"); goList(); }
+  else if(m || v){
+    const id = decodeURIComponent((m||v)[1]);
+    const r = await getRecord(id);
+    if(!r){ toast("找不到這筆記錄"); return goList(); }
+    if(m) showForm(r); else showView(r);
   }
   else hideForm();
 }
 window.addEventListener("hashchange", route);
 $("addBtn").onclick = ()=>{ location.hash = "#/new"; };
-$("cancel").onclick = goList;
+$("cancel").onclick = ()=>{ if(editingId) location.hash = "#/view/" + editingId; else goList(); };
+$("vBack").onclick = goList;
+$("editBtn").onclick = ()=>{ if(viewingId) location.hash = "#/edit/" + viewingId; };
 $("delBtn").onclick = async ()=>{
   if(!editingId) return;
   const r = (window._rows && window._rows[editingId]) || {};
@@ -475,7 +578,7 @@ f.addEventListener("submit", async e=>{
     : await sb.from("vehicle_records").insert(row).select().single();
   $("saveBtn").disabled = false;
   if(res.error){ $("formMsg").textContent = "儲存失敗：" + res.error.message; return; }
-  goList(); toast("已儲存"); load();
+  location.hash = "#/view/" + res.data.id; toast("已儲存"); load();
 });
 
 /* ---------- CSV export (all matching rows) ---------- */
