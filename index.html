@@ -111,6 +111,17 @@
     .g112 .pc:nth-child(2){border-right:0}
     .g112 .pc:nth-child(3){grid-column:1/-1;border-top:1px solid #666}
   }
+  .vact{display:flex;gap:10px;align-items:center}
+  .pdfmode{position:absolute;left:-10000px;top:0;width:794px;max-width:none;border:0;border-radius:0;box-shadow:none;background:#fff;padding:28px 32px}
+  .pdfmode .ptable{font-size:15px}
+  .pdfmode .pv{font-size:16px}
+  .pdfmode .g4{grid-template-columns:repeat(4,1fr)}
+  .pdfmode .g4 .pc:nth-child(even){border-right:1px solid #666}
+  .pdfmode .g4 .pc:nth-child(n+3){border-top:0}
+  .pdfmode .g4 .pc:last-child{border-right:0}
+  .pdfmode .g112{grid-template-columns:1fr 1fr 2fr}
+  .pdfmode .g112 .pc:nth-child(2){border-right:1px solid #666}
+  .pdfmode .g112 .pc:nth-child(3){grid-column:auto;border-top:0;border-right:0}
   .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1b2140;color:#fff;padding:11px 20px;border-radius:12px;display:none;z-index:50;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 
   @media(max-width:700px){
@@ -261,9 +272,12 @@
 <div class="overlay" id="viewer">
   <div class="backbar vbar">
     <button type="button" id="vBack">← 返回列表</button>
+    <div class="vact">
+    <button type="button" id="pdfBtn">匯出 PDF</button>
     <button type="button" class="pen" id="editBtn" aria-label="編輯" title="編輯">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
     </button>
+    </div>
   </div>
   <div class="paper" id="paper"></div>
 </div>
@@ -470,7 +484,7 @@ function hideForm(){
 function goList(){ location.hash = "#/"; }
 
 /* ---------- paper-form preview ---------- */
-let viewingId = null;
+let viewingId = null, viewingRec = null;
 function ymdHtml(d){
   if(!d) return "　　年　　月　　日";
   const [y,m,dd] = String(d).split("-");
@@ -520,12 +534,63 @@ function renderPaper(r){
   </div>`;
 }
 function showView(r){
-  viewingId = r.id; editingId = null;
+  viewingId = r.id; viewingRec = r; editingId = null;
   $("paper").innerHTML = renderPaper(r);
   document.querySelector("main").style.display = "none";
   $("overlay").classList.remove("show");
   $("viewer").classList.add("show");
   window.scrollTo(0,0);
+}
+/* ---------- export PDF ---------- */
+const H2C_URL  = "https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js";
+const JSPDF_URL = "https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js";
+function loadScript(src, ready){
+  return new Promise((res,rej)=>{
+    if(ready()) return res();
+    const el = document.createElement("script");
+    el.src = src; el.onload = res; el.onerror = ()=>rej(new Error("載入 PDF 工具失敗，請檢查網路"));
+    document.head.appendChild(el);
+  });
+}
+async function exportPdf(){
+  const r = viewingRec; if(!r) return;
+  const btn = $("pdfBtn"), old = btn.textContent;
+  btn.disabled = true; btn.textContent = "產生中…";
+  let host;
+  try{
+    await loadScript(H2C_URL, ()=>window.html2canvas);
+    await loadScript(JSPDF_URL, ()=>window.jspdf);
+    window.scrollTo(0,0);
+    host = document.createElement("div");
+    host.className = "paper pdfmode";
+    host.innerHTML = renderPaper(r);
+    document.body.appendChild(host);
+    if(document.fonts && document.fonts.ready) await document.fonts.ready;
+    const canvas = await window.html2canvas(host, {
+      scale:2, backgroundColor:"#ffffff", useCORS:true, windowWidth:900,
+      onclone:(doc)=>{ const el = doc.querySelector(".pdfmode"); if(el){ el.style.left="0"; el.style.top="0"; } }
+    });
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({unit:"mm", format:"a4", orientation:"portrait"});
+    const pageW = 210, pageH = 297, m = 10;
+    let w = pageW - m*2, h = canvas.height * w / canvas.width;
+    if(h > pageH - m*2){ h = pageH - m*2; w = canvas.width * h / canvas.height; }
+    pdf.addImage(canvas.toDataURL("image/jpeg", 0.95), "JPEG", (pageW - w)/2, m, w, h);
+    const name = `永鑫車業新車記錄_${(r.owner_name||"").replace(/[\\/:*?"<>|]/g,"")}_${r.record_date||""}.pdf`;
+    const mobile = /iPhone|iPad|Android/i.test(navigator.userAgent);
+    const file = new File([pdf.output("blob")], name, {type:"application/pdf"});
+    if(mobile && navigator.canShare && navigator.canShare({files:[file]})){
+      try{ await navigator.share({files:[file], title:name}); }
+      catch(e){ if(e && e.name === "AbortError") return; pdf.save(name); }
+    }else{
+      pdf.save(name);
+    }
+  }catch(err){
+    toast("匯出失敗：" + (err && err.message || err));
+  }finally{
+    if(host) host.remove();
+    btn.disabled = false; btn.textContent = old;
+  }
 }
 async function getRecord(id){
   const {data} = await sb.from("vehicle_records").select("*").eq("id",id).maybeSingle();
@@ -547,6 +612,7 @@ window.addEventListener("hashchange", route);
 $("addBtn").onclick = ()=>{ location.hash = "#/new"; };
 $("cancel").onclick = ()=>{ if(editingId) location.hash = "#/view/" + editingId; else goList(); };
 $("vBack").onclick = goList;
+$("pdfBtn").onclick = exportPdf;
 $("editBtn").onclick = ()=>{ if(viewingId) location.hash = "#/edit/" + viewingId; };
 $("delBtn").onclick = async ()=>{
   if(!editingId) return;
