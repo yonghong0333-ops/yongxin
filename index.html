@@ -112,6 +112,8 @@
     .g112 .pc:nth-child(3){grid-column:1/-1;border-top:1px solid #666}
   }
   .vact{display:flex;gap:10px;align-items:center}
+  .vfoot{display:flex;justify-content:flex-end;margin-top:14px}
+  .vfoot button{background:#fff}
   .pdfmode{position:absolute;left:-10000px;top:0;width:640px;max-width:none;border:0;border-radius:0;box-shadow:none;background:#fff;padding:28px 32px}
   .pdfmode .ptable{font-size:15px}
   .pdfmode .pv{font-size:16px}
@@ -282,6 +284,7 @@
     </div>
   </div>
   <div class="paper" id="paper"></div>
+  <div class="vfoot"><button type="button" class="danger" id="vDel">刪除這筆記錄</button></div>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -716,6 +719,17 @@ $("delBtn").onclick = async ()=>{
   goList(); toast("已刪除"); load();
 };
 $("backBtn").onclick = goList;
+$("vDel").onclick = async ()=>{
+  if(!viewingId) return;
+  const name = (viewingRec && viewingRec.owner_name) || "這筆";
+  if(!confirm(`確定刪除「${name}」記錄？此動作無法復原。`)) return;
+  const btn = $("vDel"); btn.disabled = true;
+  const {error} = await sb.from("vehicle_records").delete().eq("id",viewingId);
+  btn.disabled = false;
+  if(error) return toast("刪除失敗：" + error.message);
+  viewingId = null; viewingRec = null;
+  goList(); toast("已刪除"); load();
+};
 
 f.addEventListener("submit", async e=>{
   e.preventDefault(); $("formMsg").textContent="";
