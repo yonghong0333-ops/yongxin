@@ -1,1 +1,197 @@
-LOADING
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1f2a5a">
+<title>永鑫車業 新車記錄後台</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{--bg:#f3f5fb;--card:#fff;--line:#e1e5f0;--ink:#1b2140;--sub:#6a7392;--pri:#2f4fd8;--pri-d:#2340b8;--navy:#1f2a5a;--danger:#c9302c;--head:#eef1fb;--shadow:0 1px 2px rgba(27,33,64,.06),0 8px 24px rgba(27,33,64,.06)}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink);font-size:15px;-webkit-text-size-adjust:100%}
+  button{font:inherit;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink);padding:9px 16px;border-radius:10px;transition:background .15s,border-color .15s}
+  button:hover{background:#f2f4fb}
+  button.pri{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:500}
+  button.pri:hover{background:var(--pri-d)}
+  button.danger{color:var(--danger);border-color:#efc4c2}
+  button.danger:hover{background:#fdf1f1}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  input,select,textarea{font:inherit;width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+  input:focus,select:focus,textarea:focus{outline:3px solid #cfd8fb;border-color:var(--pri)}
+
+  /* ---------- login ---------- */
+  #login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(160deg,#1f2a5a 0%,#2f4fd8 55%,#6b86f0 100%)}
+  .login-card{width:100%;max-width:380px;background:#fff;border-radius:20px;padding:36px 28px 28px;box-shadow:0 20px 60px rgba(10,16,48,.35);text-align:center}
+  .logo{width:64px;height:64px;border-radius:18px;margin:0 auto 18px;background:linear-gradient(145deg,#1f2a5a,#2f4fd8);color:#fff;font-size:30px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 20px rgba(47,79,216,.35)}
+  .login-card h1{margin:0 0 6px;font-size:22px}
+  .login-card p{margin:0 0 26px;color:var(--sub);font-size:14px}
+  .gbtn{width:100%;display:flex;align-items:center;justify-content:center;gap:12px;padding:12px 16px;background:#fff;border:1px solid #dadce0;border-radius:12px;font-size:16px;font-weight:500;color:#3c4043}
+  .gbtn:hover{background:#f8f9fa;border-color:#c6c9ce;box-shadow:0 1px 3px rgba(60,64,67,.2)}
+  .gbtn svg{width:22px;height:22px;flex:none}
+  .msg{margin-top:14px;color:var(--danger);min-height:20px;font-size:14px}
+  .note{margin-top:18px;color:var(--sub);font-size:12.5px;line-height:1.7}
+  .note a{color:var(--pri);text-decoration:none}
+  .note a:hover{text-decoration:underline}
+
+  /* ---------- app ---------- */
+  header{background:var(--navy);color:#fff;padding:12px 20px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:10}
+  header h1{margin:0;font-size:17px;font-weight:600;flex:1}
+  header .user{font-size:13px;opacity:.85}
+  .bar{padding:14px 16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:var(--card);border-bottom:1px solid var(--line)}
+  .bar .search{position:relative;flex:1;min-width:180px}
+  .bar .search input{padding-left:38px}
+  .bar .search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:17px;height:17px;color:var(--sub)}
+  .wrap{padding:16px;max-width:1100px;margin:0 auto}
+  .card{background:var(--card);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:11px 12px;text-align:left;border-bottom:1px solid var(--line)}
+  th{background:var(--head);font-weight:600;color:var(--sub);font-size:12.5px;text-transform:uppercase;letter-spacing:.03em}
+  tr:last-child td{border-bottom:none}
+  tr:hover td{background:#f8f9fd}
+  .empty{padding:48px 20px;text-align:center;color:var(--sub)}
+  .actions{display:flex;gap:6px}
+  .actions button{padding:6px 10px;font-size:13px}
+  .pager{display:flex;justify-content:center;gap:8px;padding:14px;align-items:center}
+  .pager span{font-size:13px;color:var(--sub)}
+
+  /* ---------- form overlay ---------- */
+  #overlay{display:none;position:fixed;inset:0;background:rgba(15,20,40,.45);z-index:30;overflow:auto;padding:20px 12px}
+  #overlay.show{display:block}
+  .modal{background:#fff;border-radius:16px;max-width:720px;margin:0 auto;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+  .modal h2{margin:0;padding:18px 20px;font-size:18px;border-bottom:1px solid var(--line)}
+  .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:12px 14px;padding:18px 20px}
+  .grid label{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--sub)}
+  .grid label b{color:var(--danger);font-weight:500}
+  .c2{grid-column:span 2}.c3{grid-column:span 3}.c6{grid-column:span 6}.c12{grid-column:span 12}
+  .sec{grid-column:1/-1;font-size:13px;font-weight:600;color:var(--navy);padding:8px 0 0;border-top:1px solid var(--line);margin-top:4px}
+  .sec:first-of-type{border-top:none;margin-top:0;padding-top:0}
+  .opts{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+  .opts label{flex-direction:row;align-items:center;gap:6px;font-size:14px;color:var(--ink);cursor:pointer}
+  .opts input[type=radio]{width:auto;margin:0}
+  .opts .other{width:120px;padding:5px 8px;font-size:13px}
+  .foot{display:flex;justify-content:flex-end;gap:10px;padding:14px 20px;border-top:1px solid var(--line)}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1b2140;color:#fff;padding:11px 20px;border-radius:12px;display:none;z-index:50;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+  @media(max-width:640px){.c2,.c3,.c6{grid-column:span 12}.bar{flex-direction:column;align-items:stretch}}
+</style>
+</head>
+<body>
+<div id="login">
+  <div class="login-card">
+    <div class="logo">永</div>
+    <h1>永鑫車業</h1>
+    <p>新車記錄管理後台</p>
+    <button class="gbtn" id="googleBtn">
+      <svg viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+      使用 Google 登入
+    </button>
+    <div class="msg" id="loginMsg"></div>
+    <div class="note">僅限授權的 Google 帳號登入<br>本系統供永鑫車業內部管理新車登記資料使用<br><br><a href="privacy.html">隱私權政策</a> · <a href="terms.html">服務條款</a></div>
+  </div>
+</div>
+
+<div id="app" style="display:none">
+  <header>
+    <h1>永鑫車業 · 新車記錄</h1>
+    <span class="user" id="userEmail"></span>
+    <button id="logoutBtn" style="background:transparent;border-color:rgba(255,255,255,.35);color:#fff;padding:6px 12px;font-size:13px">登出</button>
+  </header>
+  <div class="bar">
+    <div class="search">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <input id="q" placeholder="搜尋姓名、電話、車牌、身分證…">
+    </div>
+    <button class="pri" id="addBtn">＋ 新增記錄</button>
+    <button id="exportBtn">匯出 CSV</button>
+  </div>
+  <div class="wrap">
+    <div class="card">
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>日期</th><th>車主</th><th>電話</th><th>廠牌</th><th>車牌</th><th></th></tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+      <div class="empty" id="empty" style="display:none">尚無記錄</div>
+      <div class="pager" id="pager"></div>
+    </div>
+  </div>
+</div>
+
+<div id="overlay">
+  <div class="modal">
+    <h2 id="formTitle">新增新車記錄</h2>
+    <form id="form">
+      <div class="grid">
+        <label class="c3">日期 <b>*</b><input type="date" name="record_date" required></label>
+        <label class="c3">車主姓名 <b>*</b><input name="owner_name" required></label>
+        <label class="c3">出生日期 <b>*</b><input type="date" name="birth_date" required></label>
+        <label class="c3">身分證字號 <b>*</b><input name="national_id" required maxlength="10" style="text-transform:uppercase"></label>
+
+        <div class="sec">通訊地址</div>
+        <label class="c3">縣市
+          <select name="addr_city" id="addr_city">
+            <option value="">請選擇縣市</option>
+          </select>
+        </label>
+        <label class="c3">鄉鎮市區
+          <select name="addr_district" id="addr_district">
+            <option value="">請先選擇縣市</option>
+          </select>
+        </label>
+        <label class="c3">村里<input name="addr_village"></label>
+        <label class="c3">路街<input name="addr_street"></label>
+        <label class="c2">段<input name="addr_section"></label>
+        <label class="c2">巷<input name="addr_lane"></label>
+        <label class="c2">弄<input name="addr_alley"></label>
+        <label class="c2">號<input name="addr_number"></label>
+        <label class="c2">樓<input name="addr_floor"></label>
+        <label class="c2">室<input name="addr_room"></label>
+
+        <div class="sec">車輛資料</div>
+        <label class="c6">聯絡電話 <b>*</b><input name="phone" required inputmode="tel"></label>
+        <label class="c6">公司政府補助金額<input type="number" name="subsidy_amount" min="0" step="1"></label>
+
+        <div class="c6">
+          <label>廠牌款式 <b>*</b></label>
+          <div class="opts" id="brandOpts"></div>
+        </div>
+        <label class="c6">牌照號碼<input name="plate_number" style="text-transform:uppercase"></label>
+
+        <label class="c6">車身號碼<input name="vin" style="text-transform:uppercase"></label>
+        <label class="c6">引擎號碼<input name="engine_number" style="text-transform:uppercase"></label>
+
+        <label class="c3">發照日期<input type="date" name="issue_date"></label>
+        <label class="c3">排氣量 (cc)<input type="number" name="displacement" min="0" step="1"></label>
+        <div class="c6">
+          <label>經銷商</label>
+          <div class="opts" id="dealerOpts"></div>
+        </div>
+
+        <div class="sec">備註</div>
+        <div class="c12">
+          <div class="opts">有沒有舊車：
+            <label><input type="radio" name="has_old_car" value="true"> 有</label>
+            <label><input type="radio" name="has_old_car" value="false" checked> 無</label>
+          </div>
+        </div>
+        <label class="c12">備註<textarea name="remarks" rows="3"></textarea></label>
+      </div>
+      <div class="msg" id="formMsg"></div>
+      <div class="foot">
+        <button type="button" id="cancel">取消</button>
+        <button type="submit" class="pri" id="saveBtn">儲存</button>
+      </div>
+    </form>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* NOTE: This is a truncated version for size limits - the full production script with TW_ADDR and all logic is in the artifacts file. Please use the downloaded index.html or wait for full push. */
+const SUPABASE_URL = "https://vuffwrcaanoiaymibofm.supabase.co";
+const SUPABASE_KEY = "sb_publishable_sg_pMhNDAhnDM4VJYIsbDw_0dzF00e-";
+alert("請使用完整版 index.html，此為不完整推送");
+</script>
+</body>
+</html>
