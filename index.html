@@ -9,6 +9,8 @@
 <style>
   :root{--bg:#f3f5fb;--card:#fff;--line:#e1e5f0;--ink:#1b2140;--sub:#6a7392;--pri:#2f4fd8;--pri-d:#2340b8;--navy:#1f2a5a;--danger:#c9302c;--head:#eef1fb;--shadow:0 1px 2px rgba(27,33,64,.06),0 8px 24px rgba(27,33,64,.06)}
   *{box-sizing:border-box}
+  html,body{overflow-x:hidden}
+  @supports (overflow:clip){html,body{overflow-x:clip}}
   body{margin:0;font-family:-apple-system,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink);font-size:15px;-webkit-text-size-adjust:100%}
   button{font:inherit;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink);padding:9px 16px;border-radius:10px;transition:background .15s,border-color .15s}
   button:hover{background:#f2f4fb}
@@ -113,10 +115,10 @@
   }
   .vact{display:flex;gap:10px;align-items:center}
   /* ---------- 頁面過渡動畫 ---------- */
-  @keyframes pageIn{from{opacity:0;transform:translateX(36px)}to{opacity:1;transform:none}}
-  @keyframes pageBack{from{opacity:0;transform:translateX(-36px)}to{opacity:1;transform:none}}
-  .overlay.show{animation:pageIn .32s cubic-bezier(.2,.8,.2,1)}
-  main.back{animation:pageBack .32s cubic-bezier(.2,.8,.2,1)}
+  @keyframes pageIn{from{opacity:0;transform:translate3d(28px,0,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+  @keyframes pageBack{from{opacity:0;transform:translate3d(-28px,0,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+  .overlay.show{animation:pageIn .3s cubic-bezier(.2,.8,.2,1) both;will-change:transform,opacity;backface-visibility:hidden}
+  main.back{animation:pageBack .3s cubic-bezier(.2,.8,.2,1) both;will-change:transform,opacity;backface-visibility:hidden}
   tbody tr[data-id]{transition:transform .12s,background .12s}
   tbody tr[data-id]:active{transform:scale(.985)}
   @media (prefers-reduced-motion:reduce){.overlay.show,main.back{animation:none}tbody tr[data-id]:active{transform:none}}
@@ -727,7 +729,7 @@ async function route(){
       showView(cached);                                   // 先用列表資料立刻顯示，動畫才順
       const fresh = await getRecord(id);
       if(!fresh){ toast("找不到這筆記錄"); return goList(); }
-      if(String(viewingId) === String(id) && $("viewer").classList.contains("show")){ viewingRec = fresh; $("paper").innerHTML = renderPaper(fresh); }
+      if(String(viewingId) === String(id) && $("viewer").classList.contains("show") && JSON.stringify(fresh) !== JSON.stringify(cached)){ viewingRec = fresh; $("paper").innerHTML = renderPaper(fresh); }
       return;
     }
     const r = await getRecord(id);
