@@ -217,14 +217,10 @@
 
         <div class="sec">通訊地址</div>
         <label class="c3">縣市
-          <select name="addr_city" id="addr_city">
-            <option value="">請選擇縣市</option>
-          </select>
+          <select name="addr_city" id="addr_city"></select>
         </label>
         <label class="c3">鄉鎮市區
-          <select name="addr_district" id="addr_district">
-            <option value="">請先選擇縣市</option>
-          </select>
+          <select name="addr_district" id="addr_district"></select>
         </label>
         <label class="c3">村里<input name="addr_village"></label>
         <label class="c3">路街<input name="addr_street"></label>
@@ -430,6 +426,15 @@ const TW_ADDR = {
   "連江縣":["南竿鄉","北竿鄉","莒光鄉","東引鄉"]
 };
 
+const DEFAULT_CITY = "高雄市", DEFAULT_DISTRICT = "鳳山區";   // 預設縣市／鄉鎮市區，可自行修改
+function setAddr(city, district){
+  const cs = document.getElementById("addr_city"), ds = document.getElementById("addr_district");
+  if(!TW_ADDR[city]){ city = DEFAULT_CITY; district = DEFAULT_DISTRICT; }
+  cs.value = city;
+  cs.dispatchEvent(new Event("change"));
+  ds.value = TW_ADDR[city].includes(district) ? district
+           : (city === DEFAULT_CITY && TW_ADDR[city].includes(DEFAULT_DISTRICT) ? DEFAULT_DISTRICT : TW_ADDR[city][0]);
+}
 (function initAddrSelects(){
   const citySelect = document.getElementById("addr_city");
   const districtSelect = document.getElementById("addr_district");
@@ -441,7 +446,7 @@ const TW_ADDR = {
   });
   citySelect.addEventListener("change", ()=>{
     const city = citySelect.value;
-    districtSelect.innerHTML = '<option value="">請選擇鄉鎮市區</option>';
+    districtSelect.innerHTML = "";
     if(city && TW_ADDR[city]){
       TW_ADDR[city].forEach(d=>{
         const opt = document.createElement("option");
@@ -450,6 +455,7 @@ const TW_ADDR = {
       });
     }
   });
+  setAddr(DEFAULT_CITY, DEFAULT_DISTRICT);
 })();
 
 /* ---------- form ---------- */
@@ -466,12 +472,7 @@ function showForm(r){
   f.reset(); $("formMsg").textContent = "";
   const v = r || {record_date:new Date().toISOString().slice(0,10), subsidy_amount:0, has_old_car:false};
   [...TEXT_FIELDS,...DATE_FIELDS,...INT_FIELDS].forEach(k=>{ if(f.elements[k]) f.elements[k].value = v[k] ?? ""; });
-  const citySel = $("addr_city"), distSel = $("addr_district");
-  if(citySel){
-    citySel.value = v.addr_city || "";
-    citySel.dispatchEvent(new Event("change"));
-    if(distSel) distSel.value = v.addr_district || "";
-  }
+  setAddr(v.addr_city, v.addr_district);
   setChoice("brand", BRANDS, v.brand);
   setChoice("dealer", DEALERS, v.dealer);
   const hasOld = f.querySelector(`input[name=has_old_car][value="${v.has_old_car}"]`);
