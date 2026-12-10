@@ -124,6 +124,8 @@
   .pdfmode .g112 .pc:nth-child(1){border-right:1px solid #666;border-top:0}
   .pdfmode .g112 .pc:nth-child(2){border-right:0;border-top:0}
   .pdfmode .g112 .pc:nth-child(3){grid-column:1/-1;border-top:1px solid #666;border-right:0}
+  .pfoot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;margin-top:10px;font-size:12px;color:#555}
+  .pfoot span:last-child{margin-left:auto}
   .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1b2140;color:#fff;padding:11px 20px;border-radius:12px;display:none;z-index:50;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 
   @media(max-width:700px){
@@ -492,6 +494,13 @@ function ymdHtml(d){
   const [y,m,dd] = String(d).split("-");
   return `${esc(y)}年${+m}月${+dd}日`;
 }
+function fmtDT(d){
+  if(!d) return "";
+  const t = new Date(d); if(isNaN(t)) return "";
+  const p = new Intl.DateTimeFormat("zh-TW",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"})
+    .formatToParts(t).reduce((a,x)=>(a[x.type]=x.value,a),{});
+  return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`;
+}
 const unit = (v,u) => { v = (v||"").trim(); return v ? (v.endsWith(u) ? v : v + u) : ""; };
 function fullAddr(r){
   return [r.addr_city, r.addr_district, r.addr_village, r.addr_street,
@@ -533,7 +542,8 @@ function renderPaper(r){
       <div class="rm">${esc(r.remarks)}</div>
       <div style="margin-top:8px">有沒有舊車：　${cb(!!r.has_old_car,"有")}${cb(!r.has_old_car,"無")}</div>
     </div></div>
-  </div>`;
+  </div>
+  <div class="pfoot"><span>記錄時間：${esc(fmtDT(r.created_at))}</span><span>列印時間：${esc(fmtDT(new Date()))}</span></div>`;
 }
 function showView(r){
   viewingId = r.id; viewingRec = r; editingId = null;
