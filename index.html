@@ -270,6 +270,7 @@
           <div class="opts">有沒有舊車：
             <label><input type="radio" name="has_old_car" value="true"> 有</label>
             <label><input type="radio" name="has_old_car" value="false" checked> 無</label>
+            <label><input type="radio" name="has_old_car" value="scrapped"> 舊車已報廢</label>
           </div>
         </div>
         <label class="c12">備註<textarea name="remarks" rows="3"></textarea></label>
@@ -311,6 +312,8 @@ let page = 0, total = 0, editingId = null, term = "";
 
 const $ = id => document.getElementById(id);
 // 千分位：12000 → 12,000
+// 舊車狀態：有 / 無 / 舊車已報廢
+const oldCarText = r => r.old_car_scrapped ? "舊車已報廢" : (r.has_old_car ? "有" : "無");
 const money = v => { const d = String(v ?? "").replace(/[^0-9]/g, "").replace(/^0+(?=\d)/, ""); return d ? d.replace(/\B(?=(\d{3})+(?!\d))/g, ",") : ""; };
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";setTimeout(()=>e.style.display="none",2200)}
@@ -398,7 +401,7 @@ async function load(){
     <td class="m-hide" data-label="排氣量">${esc(r.displacement)}</td>
     <td class="m-hide" data-label="經銷商">${esc(r.dealer)}</td>
     <td class="m-hide" data-label="補助金額">${esc(money(r.subsidy_amount))}</td>
-    <td class="m-hide" data-label="舊車">${r.has_old_car?"有":"無"}</td>
+    <td class="m-hide" data-label="舊車">${esc(oldCarText(r))}</td>
     <td class="act"><button data-edit="${r.id}">編輯</button><button class="danger" data-del="${r.id}">刪除</button></td>
   </tr>`).join("");
   $("empty").style.display = data.length ? "none" : "";
@@ -571,7 +574,7 @@ function showForm(r){
   f.elements.subsidy_amount.value = money(v.subsidy_amount);
   setChoice("brand", BRANDS, v.brand);
   setChoice("dealer", DEALERS, v.dealer);
-  const hasOld = f.querySelector(`input[name=has_old_car][value="${v.has_old_car}"]`);
+  const hasOld = f.querySelector(`input[name=has_old_car][value="${v.old_car_scrapped ? "scrapped" : !!v.has_old_car}"]`);
   if(hasOld) hasOld.checked = true;
   leaveList();
   $("overlay").classList.add("show");
@@ -650,7 +653,7 @@ function renderPaper(r){
     <div class="prow g1"><div class="pc">
       <div class="pl">備註：</div>
       <div class="rm">${esc(r.remarks)}</div>
-      <div style="margin-top:8px"><span class="pl">有沒有舊車：</span><span class="ul" style="min-width:0;border:0;font-size:15px">${r.has_old_car ? "有" : "無"}</span></div>
+      <div style="margin-top:8px"><span class="pl">有沒有舊車：</span><span class="ul" style="min-width:0;border:0;font-size:15px">${esc(oldCarText(r))}</span></div>
     </div></div>
   </div>
   <div class="pfoot"><span>記錄時間：${esc(fmtDT(r.created_at))}</span><span>列印時間：${esc(fmtDT(new Date()))}</span></div>`;
@@ -778,7 +781,9 @@ f.addEventListener("submit", async e=>{
   row.displacement  = (()=>{ const d = cleanDigits(f.elements.displacement.value, 5); return d ? parseInt(d,10) : null; })();
   row.brand  = getChoice("brand");
   row.dealer = getChoice("dealer");
-  row.has_old_car = f.querySelector("input[name=has_old_car]:checked").value === "true";
+  const oc = f.querySelector("input[name=has_old_car]:checked").value;
+  row.has_old_car      = oc === "true" || oc === "scrapped";
+  row.old_car_scrapped = oc === "scrapped";
 
   if(!row.brand){ $("formMsg").textContent = "請選擇廠牌款式（選「其他」請填寫內容）"; return; }
   if(!/^[A-Z][0-9]{9}$/.test(row.national_id||"")){ $("formMsg").textContent = "身分證字號格式不正確（例：A123456789）"; return; }
@@ -790,7 +795,12 @@ f.addEventListener("submit", async e=>{
     ? await sb.from("vehicle_records").update(row).eq("id",editingId).select().single()
     : await sb.from("vehicle_records").insert(row).select().single();
   $("saveBtn").disabled = false;
-  if(res.error){ $("formMsg").textContent = "儲存失敗：" + res.error.message; return; }
+  if(res.error){
+    $("formMsg").textContent = /old_car_scrapped/.test(res.error.message)
+      ? "儲存失敗：資料庫還沒有「舊車已報廢」欄位，請先在 Supabase 執行新增欄位的 SQL"
+      : "儲存失敗：" + res.error.message;
+    return;
+  }
   location.hash = "#/view/" + res.data.id; toast("已儲存"); load();
 });
 
@@ -814,7 +824,7 @@ $("exportBtn").onclick = async ()=>{
     all = all.concat(data); if(data.length<1000) break; from += 1000;
   }
   const cell = v => { if(v===null||v===undefined) return ""; if(typeof v==="boolean") v = v?"有":"無"; v=String(v); return /[",\n]/.test(v)?`"${v.replace(/"/g,'""')}"`:v; };
-  const csv = "\uFEFF" + [CSV_COLS.map(c=>c[1]).join(","), ...all.map(r=>CSV_COLS.map(c=>cell(r[c[0]])).join(","))].join("\r\n");
+  const csv = "\uFEFF" + [CSV_COLS.map(c=>c[1]).join(","), ...all.map(r=>CSV_COLS.map(c=>cell(c[0]==="has_old_car" ? oldCarText(r) : r[c[0]])).join(","))].join("\r\n");
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
   a.download = `永鑫車業新車記錄_${new Date().toISOString().slice(0,10)}.csv`; a.click();
