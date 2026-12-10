@@ -91,8 +91,10 @@
     tr{background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px 14px;margin-bottom:12px;box-shadow:var(--shadow)}
     td{display:flex;justify-content:space-between;gap:14px;border:0!important;padding:7px 0;white-space:normal;text-align:right}
     td::before{content:attr(data-label);color:var(--sub);text-align:left;flex:none}
-    td.act{justify-content:flex-end;padding-top:12px;border-top:1px solid var(--line)!important;margin-top:6px}
-    td.act::before{content:none}
+    td.act,td.m-hide{display:none}
+    tr[data-id]{cursor:pointer;-webkit-tap-highlight-color:transparent;position:relative;padding-right:34px}
+    tr[data-id]:active{background:#f2f4fb}
+    tr[data-id]::after{content:"›";position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:26px;color:var(--sub)}
     tbody tr:hover td{background:transparent}
     .modal{padding:18px 16px;border-radius:16px}
     input,select,textarea{font-size:16px}
@@ -216,6 +218,7 @@
       </div>
       <div class="msg" id="formMsg"></div>
       <div class="foot">
+        <button type="button" class="danger" id="delBtn" style="display:none;margin-right:auto">刪除</button>
         <button type="button" id="cancel">取消</button>
         <button type="submit" class="pri" id="saveBtn">儲存</button>
       </div>
@@ -302,18 +305,18 @@ async function load(){
   const {data,error,count} = await q;
   if(error){ toast("讀取失敗：" + error.message); return; }
   total = count ?? 0;
-  $("rows").innerHTML = data.map(r=>`<tr>
+  $("rows").innerHTML = data.map(r=>`<tr data-id="${esc(r.id)}">
     <td data-label="日期">${esc(r.record_date)}</td>
     <td data-label="車主姓名"><b>${esc(r.owner_name)}</b></td>
     <td data-label="聯絡電話">${esc(r.phone)}</td>
     <td data-label="廠牌"><span class="tag">${esc(r.brand)}</span></td>
     <td data-label="牌照號碼">${esc(r.plate_number)}</td>
-    <td data-label="車身號碼">${esc(r.vin)}</td>
-    <td data-label="發照日期">${esc(r.issue_date)}</td>
-    <td data-label="排氣量">${esc(r.displacement)}</td>
-    <td data-label="經銷商">${esc(r.dealer)}</td>
-    <td data-label="補助金額">${esc(r.subsidy_amount)}</td>
-    <td data-label="舊車">${r.has_old_car?"有":"無"}</td>
+    <td class="m-hide" data-label="車身號碼">${esc(r.vin)}</td>
+    <td class="m-hide" data-label="發照日期">${esc(r.issue_date)}</td>
+    <td class="m-hide" data-label="排氣量">${esc(r.displacement)}</td>
+    <td class="m-hide" data-label="經銷商">${esc(r.dealer)}</td>
+    <td class="m-hide" data-label="補助金額">${esc(r.subsidy_amount)}</td>
+    <td class="m-hide" data-label="舊車">${r.has_old_car?"有":"無"}</td>
     <td class="act"><button data-edit="${r.id}">編輯</button><button class="danger" data-del="${r.id}">刪除</button></td>
   </tr>`).join("");
   $("empty").style.display = data.length ? "none" : "";
@@ -328,6 +331,8 @@ $("prev").onclick=()=>{page--;load()}; $("next").onclick=()=>{page++;load()};
 
 $("rows").addEventListener("click", async e=>{
   const ed = e.target.dataset.edit, del = e.target.dataset.del;
+  const tr = e.target.closest("tr[data-id]");
+  if(!ed && !del && tr && matchMedia("(max-width:700px)").matches){ location.hash = "#/edit/" + tr.dataset.id; return; }
   if(ed) location.hash = "#/edit/" + ed;
   if(del){
     const r = window._rows[del];
@@ -395,6 +400,7 @@ const f = $("form");
 
 function showForm(r){
   editingId = r ? r.id : null;
+  $("delBtn").style.display = r ? "" : "none";
   $("formTitle").textContent = r ? "編輯新車記錄" : "新增新車記錄";
   f.reset(); $("formMsg").textContent = "";
   const v = r || {record_date:new Date().toISOString().slice(0,10), subsidy_amount:0, has_old_car:false};
@@ -436,6 +442,14 @@ async function route(){
 window.addEventListener("hashchange", route);
 $("addBtn").onclick = ()=>{ location.hash = "#/new"; };
 $("cancel").onclick = goList;
+$("delBtn").onclick = async ()=>{
+  if(!editingId) return;
+  const r = (window._rows && window._rows[editingId]) || {};
+  if(!confirm(`確定刪除「${r.owner_name || "這筆"}」記錄？此動作無法復原。`)) return;
+  const {error} = await sb.from("vehicle_records").delete().eq("id",editingId);
+  if(error) return toast("刪除失敗：" + error.message);
+  goList(); toast("已刪除"); load();
+};
 $("backBtn").onclick = goList;
 
 f.addEventListener("submit", async e=>{
