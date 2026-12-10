@@ -601,7 +601,7 @@ function renderPaper(r){
     <div class="prow g1"><div class="pc">
       <div class="pl">備註：</div>
       <div class="rm">${esc(r.remarks)}</div>
-      <div style="margin-top:8px">有沒有舊車：　${cb(!!r.has_old_car,"有")}${cb(!r.has_old_car,"無")}</div>
+      <div style="margin-top:8px"><span class="pl">有沒有舊車：</span><span class="ul" style="min-width:0;border:0;font-size:15px">${r.has_old_car ? "有" : "無"}</span></div>
     </div></div>
   </div>
   <div class="pfoot"><span>記錄時間：${esc(fmtDT(r.created_at))}</span><span>列印時間：${esc(fmtDT(new Date()))}</span></div>`;
