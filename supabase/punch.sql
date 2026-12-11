@@ -385,3 +385,17 @@ revoke execute on function public.admin_add_leave(text, text, date, date, text),
   public.admin_remove_leave(bigint) from public, anon;
 grant execute on function public.admin_add_leave(text, text, date, date, text),
   public.admin_remove_leave(bigint) to authenticated;
+
+-- ---------- 改員工名字：舊的打卡與請假紀錄跟著改 ----------
+create or replace function public.punch_rename_sync() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if new.name is distinct from old.name then
+    update public.punches        set name = new.name where email = new.email;
+    update public.leave_requests set name = new.name where email = new.email;
+  end if;
+  return new;
+end $$;
+drop trigger if exists punch_rename on public.punch_employees;
+create trigger punch_rename after update of name on public.punch_employees
+  for each row execute function public.punch_rename_sync();

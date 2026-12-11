@@ -1482,11 +1482,13 @@ async function loadEmployees(){
   const waiting = e => e.role === "pending" && e.active;
   data.sort((a,b)=>waiting(b) - waiting(a));          // 待審核排最上面
   const btn = (e, set, text, cls="") => `<button type="button" class="${cls}" data-emp="${esc(e.email)}" data-set="${set}">${text}</button>`;
+  const rename = e => `<button type="button" data-emp="${esc(e.email)}" data-set="rename" data-name="${esc(e.name)}">改名</button>`;
   const actions = e => {
-    if(!owner || e.email === OWNER) return "";
-    if(e.role === "pending") return btn(e,"tech","技師","pri") + btn(e,"admin","管理員") + (e.active ? btn(e,"off","拒絕","danger") : "");
+    if(!owner) return "";
+    if(e.email === OWNER) return rename(e);
+    if(e.role === "pending") return rename(e) + btn(e,"tech","技師","pri") + btn(e,"admin","管理員") + (e.active ? btn(e,"off","拒絕","danger") : "");
     const other = e.role === "tech" ? "admin" : "tech";
-    return btn(e, other, "改為" + ROLE_TEXT[other]) + (e.active ? btn(e,"off","停用","danger") : btn(e,"on","啟用"));
+    return rename(e) + btn(e, other, "改為" + ROLE_TEXT[other]) + (e.active ? btn(e,"off","停用","danger") : btn(e,"on","啟用"));
   };
   const status = e => e.role === "pending" ? (e.active ? "待審核" : "未通過") : ROLE_TEXT[e.role] + (e.active ? "" : "（已停用）");
   $("empList").innerHTML = data.length ? data.map(e=>`<li style="flex-wrap:wrap"><span>${esc(e.name)} <span class="tag">${status(e)}</span><small>${esc(e.email)}</small></span>
@@ -1494,7 +1496,15 @@ async function loadEmployees(){
     : `<li><small>還沒有人員</small></li>`;
 }
 $("empList").addEventListener("click", async e=>{
-  const {emp, set} = e.target.dataset; if(!emp) return;
+  const {emp, set, name} = e.target.dataset; if(!emp) return;
+  if(set === "rename"){
+    const n = (prompt("員工姓名", name) || "").trim().slice(0, 60);
+    if(!n || n === name) return;
+    const {error} = await sb.from("punch_employees").update({name:n}).eq("email", emp);
+    if(error) return toast("改名失敗：" + error.message);
+    toast("已改名"); loadEmployees(); loadLeaveAdmin(); loadApprovedLeaves(); loadAttendance(); loadDay();
+    return;
+  }
   if(set === "admin" && !confirm(`確定讓 ${emp} 成為管理員？管理員可以看到並修改所有客戶資料。`)) return;
   const patch = set === "off" ? {active:false} : set === "on" ? {active:true} : {role:set, active:true};
   const {error} = await sb.from("punch_employees").update(patch).eq("email", emp);
