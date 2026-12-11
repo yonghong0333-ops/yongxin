@@ -362,6 +362,16 @@
   .lvdur{background:#eef2ff;color:#2340b8;border-radius:12px;padding:12px 14px;text-align:center;font-size:15px}
   .lvdur b{font-size:18px}
 
+  /* ---------- 請假時段 ---------- */
+  .lvrow{display:flex;gap:8px;align-items:center;margin-top:10px}
+  .lvrow input[type=date]{flex:1.3;min-width:0;margin:0}
+  .lvrow input[type=time]{flex:1;min-width:0;margin:0;-webkit-appearance:none;appearance:none;min-height:42px;text-align:center}
+  .lvrow [hidden]{display:none}
+  .lvrow .endbtn{flex:none;padding:9px 12px}
+  .lvrow .endbtn.on{background:var(--pri);border-color:var(--pri);color:#fff}
+  .lvrow .endbtn.on + input[type=time]{display:none}
+  .lvall{display:flex;gap:8px;align-items:center;margin-top:12px}
+  .lvall input{width:20px;height:20px;margin:0}
   .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1b2140;color:#fff;padding:11px 20px;border-radius:12px;display:none;z-index:50;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 
   @media(max-width:700px){
@@ -715,8 +725,9 @@
         <option value="" disabled selected>請選擇假別</option>
         <option>公假</option><option>臨時有事</option><option>事假</option><option>病假</option><option>喪假</option>
       </select>
-      <div class="prowf"><label for="lvFrom">從</label><input type="date" id="lvFrom" required></div>
-      <div class="prowf"><label for="lvTo">到</label><input type="date" id="lvTo" required></div>
+      <label class="lvall"><input type="checkbox" id="lvAll">整天</label>
+      <div class="lvrow"><label for="lvFrom">從</label><input type="date" id="lvFrom" required><input type="time" id="lvStart" aria-label="開始時間"></div>
+      <div class="lvrow"><label for="lvTo">到</label><input type="date" id="lvTo" required><button type="button" class="endbtn on" id="lvToEnd" aria-pressed="true">結束</button><input type="time" id="lvEnd" aria-label="結束時間"></div>
       <div class="lvdays" id="lvDays">共 1 天</div>
     <div class="prowf"><input id="lvNote" placeholder="原因（必填）" maxlength="200" required></div>
       <div class="prowf"><button class="pri" type="submit" style="width:100%">送出申請</button></div>
@@ -1591,7 +1602,22 @@ document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) autoPun
 const LV_STATUS = {pending:"待審核", approved:"已通過", rejected:"未通過"};
 const md = d => `${+d.slice(5,7)}/${+d.slice(8,10)}`;
 const lvN = (a,b) => Math.round((new Date(b + "T00:00:00Z") - new Date(a + "T00:00:00Z")) / 86400000) + 1;
-const lvRange = r => r.start_date === r.end_date ? md(r.start_date) : `${md(r.start_date)}–${md(r.end_date)}`;
+const hm = t => t.slice(0,5);
+// 沒有開始時間 = 整天；沒有結束時間 = 到結束
+const lvRange = r => {
+  const one = r.start_date === r.end_date;
+  if(!r.start_time) return one ? md(r.start_date) : `${md(r.start_date)}–${md(r.end_date)}`;
+  return `${md(r.start_date)} ${hm(r.start_time)}–${one ? "" : md(r.end_date) + " "}${r.end_time ? hm(r.end_time) : "結束"}`;
+};
+const mins = t => +t.slice(0,2) * 60 + +t.slice(3,5);
+const lvLen = r => {
+  if(r.start_time && r.end_time && r.start_date === r.end_date){
+    const m = mins(r.end_time) - mins(r.start_time);
+    return [m >= 60 && `${Math.floor(m / 60)} 小時`, m % 60 && `${m % 60} 分`].filter(Boolean).join(" ");
+  }
+  if(r.start_time && !r.end_time && r.start_date === r.end_date) return "當天";
+  return `${lvN(r.start_date, r.end_date)} 天`;
+};
 function monthDays(ym){
   const [y,m] = ym.split("-").map(Number);
   return {p_from:`${ym}-01`, p_to:`${ym}-${p2(new Date(y, m, 0).getDate())}`};
@@ -1622,7 +1648,6 @@ $("absTiles").addEventListener("click", e=>{
 });
 $("absAll").onclick = ()=>{ myFilter = null; renderAbs(); };
 async function loadMine(){
-  if(!$("lvFrom").value) $("lvFrom").value = $("lvTo").value = todayTpe();
   if(!$("myMonth").value) $("myMonth").value = todayTpe().slice(0,7);
   const month = $("myMonth").value;
   const [at, lv, lvMonth] = await Promise.all([
@@ -1639,27 +1664,66 @@ async function loadMine(){
   const pend = (lv.data || []).filter(r=>r.status === "pending").length;
   $("lvPend").hidden = !pend; $("lvPend").textContent = pend;
   $("lvCardSub").textContent = pend ? `${pend} 筆請假等待審核中` : "查看申請狀態與審核時間";
-  $("lvMine").innerHTML = (lv.data || []).map(r=>`<li data-lvid="${r.id}"><span>${esc(r.type)} ${lvRange(r)}・${lvN(r.start_date, r.end_date)} 天<small>${esc(r.note)}</small></span>
+  $("lvMine").innerHTML = (lv.data || []).map(r=>`<li data-lvid="${r.id}"><span>${esc(r.type)} ${lvRange(r)}・${lvLen(r)}<small>${esc(r.note)}</small></span>
     <span>${LV_STATUS[r.status]}</span></li>`).join("");
 }
 $("myMonth").onchange = loadMine;
 $("toAbs").onclick = ()=>{ location.hash = "#/absence"; };
 $("absBack").onclick = async ()=>{ location.hash = (await clockOpen()) ? "#/clock" : "#/home"; };
 $("absAdmin").onclick = ()=>{ location.hash = "#/punch"; };
-function showLvDays(){
-  const a = $("lvFrom").value, b = $("lvTo").value;
-  $("lvDays").textContent = a && b ? (b < a ? "結束日期不能早於開始日期" : `共 ${lvN(a,b)} 天`) : "請選擇日期";
+let lvTouched = false;                       // 使用者有沒有自己改過「整天／開始時間」
+const toEnd = ()=> $("lvToEnd").classList.contains("on");
+function setToEnd(on){ $("lvToEnd").classList.toggle("on", on); $("lvToEnd").setAttribute("aria-pressed", on); showLvDays(); }
+function lvDraft(){
+  const all = $("lvAll").checked;
+  return {start_date:$("lvFrom").value, end_date:$("lvTo").value,
+          start_time: all ? null : $("lvStart").value || null,
+          end_time: all || toEnd() ? null : $("lvEnd").value || null};
 }
-$("lvFrom").onchange = ()=>{ if($("lvTo").value < $("lvFrom").value) $("lvTo").value = $("lvFrom").value; showLvDays(); };
+function lvProblem(r){
+  if(!r.start_date || !r.end_date) return "請選擇日期";
+  if(r.end_date < r.start_date) return "結束日期不能早於開始日期";
+  if($("lvAll").checked) return "";
+  if(!r.start_time) return "請選擇開始時間";
+  if(!toEnd() && !r.end_time) return "請選擇結束時間，或按「結束」";
+  if(r.start_date === r.end_date && r.end_time && r.end_time <= r.start_time) return "結束時間要晚於開始時間";
+  return "";
+}
+function showLvDays(){
+  const all = $("lvAll").checked;
+  $("lvStart").hidden = $("lvEnd").hidden = $("lvToEnd").hidden = all;
+  const r = lvDraft(), bad = lvProblem(r);
+  $("lvDays").textContent = bad || (!r.start_time ? `共 ${lvLen(r)}` : !r.end_time && r.start_date === r.end_date ? lvRange(r) : `${lvRange(r)}（${lvLen(r)}）`);
+}
+// 預設：今天、從現在、到結束
+function resetLvForm(){
+  lvTouched = false;
+  $("lvFrom").value = $("lvTo").value = todayTpe();
+  $("lvAll").checked = false;
+  $("lvStart").value = hhmm(new Date()); $("lvEnd").value = "";
+  setToEnd(true);
+}
+$("lvFrom").onchange = ()=>{
+  if($("lvTo").value < $("lvFrom").value) $("lvTo").value = $("lvFrom").value;
+  if(!lvTouched) $("lvAll").checked = $("lvFrom").value !== todayTpe();   // 別天預設整天
+  showLvDays();
+};
 $("lvTo").onchange = showLvDays;
+$("lvAll").onchange = ()=>{ lvTouched = true; showLvDays(); };
+$("lvStart").onchange = ()=>{ lvTouched = true; showLvDays(); };
+$("lvEnd").onchange = showLvDays;
+$("lvToEnd").onclick = ()=> setToEnd(!toEnd());
 $("leaveForm").addEventListener("submit", async e=>{
   e.preventDefault();
+  const r = lvDraft(), bad = lvProblem(r);
+  if(bad) return toast(bad);
   if(!$("lvNote").value.trim()){ $("lvNote").value = ""; $("lvNote").focus(); return toast("請填寫請假原因"); }
   const btn = e.target.querySelector("button[type=submit]"); btn.disabled = true;
-  const {error} = await sb.rpc("request_leave", {p_type:$("lvType").value, p_from:$("lvFrom").value, p_to:$("lvTo").value, p_note:$("lvNote").value.trim()});
+  const {error} = await sb.rpc("request_leave", {p_type:$("lvType").value, p_from:r.start_date, p_to:r.end_date, p_note:$("lvNote").value.trim(),
+    p_start:r.start_time, p_end:r.end_time});
   btn.disabled = false;
   if(error) return toast(error.message);
-  e.target.reset(); $("lvFrom").value = $("lvTo").value = todayTpe(); showLvDays(); toast("已送出，等待審核"); loadMine(); swapLv("lvPage","lvListPage"); if(isAdmin) countPending();
+  e.target.reset(); resetLvForm(); toast("已送出，等待審核"); loadMine(); swapLv("lvPage","lvListPage"); if(isAdmin) countPending();
 });
 /* 請假詳情：申請時間、審核時間、審核花了多久 */
 const fullTime = t => {
@@ -1687,7 +1751,8 @@ function openLeave(id){
   let dur = "";
   if(!r.created_by && r.reviewed_at) dur = `審核花了 <b>${spanText(new Date(r.reviewed_at) - new Date(r.created_at))}</b>`;
   else if(r.status === "pending") dur = `已等待 <b>${spanText(Date.now() - new Date(r.created_at))}</b>`;
-  const range = (r.start_date === r.end_date ? r.start_date : `${r.start_date} 到 ${r.end_date}`) + `・共 ${lvN(r.start_date, r.end_date)} 天`;
+  const range = r.start_time ? `${lvRange(r)}・${lvLen(r)}`
+    : (r.start_date === r.end_date ? r.start_date : `${r.start_date} 到 ${r.end_date}`) + `・共 ${lvLen(r)}`;
   $("lvdBody").innerHTML = `<div class="salsec lvhead"><span class="pill" style="--c:${c}">${esc(r.type)}</span>
       <div class="st">${LV_STATUS[r.status] || esc(r.status)}</div><div class="rg">${range}</div>${r.note ? `<div class="nt">原因：${esc(r.note)}</div>` : ""}</div>`
     + (dur ? `<div class="salsec lvdur">${dur}</div>` : "")
@@ -1707,7 +1772,7 @@ function swapLv(from, to){   // 送出申請：請假頁換成請假進度頁，
 function backLv(){ if(lvStack.length) history.back(); }
 window.addEventListener("popstate", ()=>{ const id = lvStack.pop(); if(id) closePage($(id)); });
 $("lvdBack").onclick = backLv;
-$("toLeave").onclick = ()=>{ showLvDays(); openLv("lvPage"); };
+$("toLeave").onclick = ()=>{ resetLvForm(); openLv("lvPage"); };
 $("lvpBack").onclick = backLv;
 $("toLvList").onclick = ()=> openLv("lvListPage");
 ["toLeave","toLvList"].forEach(id=> $(id).addEventListener("click", e=> e.currentTarget.blur()));

@@ -457,3 +457,34 @@ end $$;
 
 revoke execute on function public.admin_set_full_name(text, text), public.attendance_summary(date, date) from public, anon;
 grant execute on function public.admin_set_full_name(text, text), public.attendance_summary(date, date) to authenticated;
+
+-- ---------- 請假時段 ----------
+-- start_time 空白 = 整天；end_time 空白 = 到結束
+alter table public.leave_requests add column if not exists start_time time;
+alter table public.leave_requests add column if not exists end_time time;
+
+drop function if exists public.request_leave(text, date, date, text);
+create or replace function public.request_leave(p_type text, p_from date, p_to date, p_note text,
+  p_start time default null, p_end time default null)
+returns void language plpgsql security definer set search_path = '' as $$
+declare me public.punch_employees; today date := public.taipei_now()::date;
+begin
+  select * into me from public.punch_employees
+    where email = lower(auth.jwt() ->> 'email') and active and role <> 'pending' for update;
+  if not found then raise exception '你不在員工名單內'; end if;
+  if p_from is null or p_to is null or p_to < p_from then raise exception '請假日期不正確'; end if;
+  if (p_start is null and p_end is not null) or (p_from = p_to and p_end is not null and p_end <= p_start) then
+    raise exception '結束時間要晚於開始時間';
+  end if;
+  if p_from < today - 30 or p_to > today + 180 or p_to - p_from > 30 then
+    raise exception '只能申請 30 天前到半年內，每次最多 31 天';
+  end if;
+  if exists (select 1 from public.leave_requests where email = me.email and status <> 'rejected'
+             and start_date <= p_to and end_date >= p_from) then
+    raise exception '這段日期已經請過假了';
+  end if;
+  insert into public.leave_requests (email, name, type, start_date, end_date, start_time, end_time, note)
+  values (me.email, me.name, p_type, p_from, p_to, p_start, p_end, left(coalesce(p_note, ''), 200));
+end $$;
+revoke execute on function public.request_leave(text, date, date, text, time, time) from public, anon;
+grant execute on function public.request_leave(text, date, date, text, time, time) to authenticated;
