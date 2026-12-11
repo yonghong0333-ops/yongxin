@@ -381,6 +381,22 @@
   <div class="backbar"><button type="button" id="paBack">← 返回打卡系統</button></div>
   <div class="pcard"><h3>請假審核</h3><ul class="plist" id="lvAdmin"></ul></div>
   <div class="pcard">
+    <h3>代員工請假</h3>
+    <form id="adminLeaveForm">
+      <select id="alEmp" aria-label="員工" required><option value="" disabled selected>請選擇員工</option></select>
+      <select id="alType" aria-label="假別" required>
+        <option value="" disabled selected>請選擇假別</option>
+        <option>公假</option><option>臨時有事</option><option>事假</option><option>病假</option><option>喪假</option>
+      </select>
+      <div class="prowf"><label for="alFrom">從</label><input type="date" id="alFrom" required></div>
+      <div class="prowf"><label for="alTo">到</label><input type="date" id="alTo" required></div>
+      <div class="prowf"><input id="alNote" placeholder="原因（可不填）" maxlength="200"></div>
+      <div class="prowf"><button class="pri" type="submit" style="width:100%">送出（直接通過）</button></div>
+    </form>
+    <div class="note" style="text-align:left">代請的假會直接通過。下面是已通過、尚未結束的請假，填錯可以撤銷。</div>
+    <ul class="plist" id="lvApproved"></ul>
+  </div>
+  <div class="pcard">
     <h3>出勤統計</h3>
     <input type="month" id="atMonth" aria-label="月份">
     <ul class="plist" id="atList"></ul>
@@ -1357,7 +1373,37 @@ $("lvAdmin").addEventListener("click", async e=>{
   const {lv, ok} = e.target.dataset; if(!lv) return;
   const {error} = await sb.rpc("review_leave", {p_id:+lv, p_approve: ok === "1"});
   if(error) toast(error.message);
-  loadLeaveAdmin(); loadAttendance(); countPending();
+  loadLeaveAdmin(); loadApprovedLeaves(); loadAttendance(); countPending();
+});
+/* 管理員代請假 */
+async function loadApprovedLeaves(){
+  const {data,error} = await sb.from("leave_requests").select("*").eq("status","approved").gte("end_date", todayTpe()).order("start_date");
+  $("lvApproved").innerHTML = error ? `<li>讀取失敗：${esc(error.message)}</li>`
+    : data.length ? data.map(r=>`<li style="flex-wrap:wrap"><span>${esc(r.name)}・${esc(r.type)} ${lvRange(r)}<small>${esc(r.note)}${r.created_by ? (r.note ? "｜" : "") + "管理員代請：" + esc(r.created_by) : ""}</small></span>
+        <span class="prowf" style="margin:0"><button type="button" class="danger" data-lvdel="${r.id}">撤銷</button></span></li>`).join("")
+    : `<li><small>沒有進行中或未來的請假</small></li>`;
+}
+function fillLeaveEmployees(list){
+  const cur = $("alEmp").value;
+  $("alEmp").innerHTML = `<option value="" disabled ${cur ? "" : "selected"}>請選擇員工</option>` +
+    list.filter(e=>e.active && e.role !== "pending").map(e=>`<option value="${esc(e.email)}" ${e.email === cur ? "selected" : ""}>${esc(e.name)}</option>`).join("");
+}
+$("alFrom").onchange = ()=>{ if($("alTo").value < $("alFrom").value) $("alTo").value = $("alFrom").value; };
+$("adminLeaveForm").addEventListener("submit", async e=>{
+  e.preventDefault();
+  const emp = $("alEmp").selectedOptions[0].textContent;
+  if(!confirm(`確定幫 ${emp} 請「${$("alType").value}」${$("alFrom").value} 到 ${$("alTo").value}？送出後直接通過。`)) return;
+  const btn = e.target.querySelector("button[type=submit]"); btn.disabled = true;
+  const {error} = await sb.rpc("admin_add_leave", {p_email:$("alEmp").value, p_type:$("alType").value, p_from:$("alFrom").value, p_to:$("alTo").value, p_note:$("alNote").value.trim()});
+  btn.disabled = false;
+  if(error) return toast(error.message);
+  e.target.reset(); toast("已代請假"); loadApprovedLeaves(); loadAttendance();
+});
+$("lvApproved").addEventListener("click", async e=>{
+  const id = e.target.dataset.lvdel; if(!id || !confirm("確定撤銷這筆請假？")) return;
+  const {error} = await sb.rpc("admin_remove_leave", {p_id:+id});
+  if(error) return toast("撤銷失敗：" + error.message);
+  loadApprovedLeaves(); loadAttendance();
 });
 async function loadAttendance(){
   if(!$("atMonth").value) $("atMonth").value = todayTpe().slice(0,7);
@@ -1398,7 +1444,7 @@ function showPunchAdmin(){
   $("punchAdmin").classList.add("show");
   window.scrollTo(0,0);
   if(!$("paDay").value) $("paDay").value = todayTpe();
-  loadDay(); loadEmployees(); loadSettings(); loadLeaveAdmin(); loadAttendance(); loadHolidays();
+  loadDay(); loadEmployees(); loadSettings(); loadLeaveAdmin(); loadApprovedLeaves(); loadAttendance(); loadHolidays();
 }
 async function loadDay(){
   if(!$("paDay").value) return;
@@ -1424,6 +1470,7 @@ async function loadEmployees(){
   $("empForm").style.display = owner ? "" : "none";
   const {data,error} = await sb.from("punch_employees").select("*").order("created_at");
   if(error){ $("empList").innerHTML = `<li>讀取失敗：${esc(error.message)}</li>`; return; }
+  fillLeaveEmployees(data);
   const waiting = e => e.role === "pending" && e.active;
   data.sort((a,b)=>waiting(b) - waiting(a));          // 待審核排最上面
   const btn = (e, set, text, cls="") => `<button type="button" class="${cls}" data-emp="${esc(e.email)}" data-set="${set}">${text}</button>`;

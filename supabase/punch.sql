@@ -345,3 +345,43 @@ revoke execute on function public.request_leave(text, date, date, text), public.
   public.attendance(date, date), public.punch_ready(double precision, double precision, double precision) from public, anon;
 grant execute on function public.request_leave(text, date, date, text), public.review_leave(bigint, boolean),
   public.attendance(date, date), public.punch_ready(double precision, double precision, double precision) to authenticated;
+
+-- ---------- 管理員代員工請假 ----------
+-- 代請的假直接通過；created_by 記錄是誰代請的，方便日後查
+alter table public.leave_requests add column if not exists created_by text;
+
+create or replace function public.admin_add_leave(p_email text, p_type text, p_from date, p_to date, p_note text)
+returns void language plpgsql security definer set search_path = '' as $$
+declare emp public.punch_employees; today date := public.taipei_now()::date; admin_mail text := lower(auth.jwt() ->> 'email');
+begin
+  if not public.is_admin() then raise exception '只有管理員能代請假'; end if;
+  select * into emp from public.punch_employees
+    where email = lower(p_email) and active and role <> 'pending';
+  if not found then raise exception '找不到這位員工'; end if;
+  if p_type is null or p_type not in ('公假','臨時有事','事假','病假','喪假') then raise exception '假別不正確'; end if;
+  if p_from is null or p_to is null or p_to < p_from then raise exception '請假日期不正確'; end if;
+  if p_from < today - 90 or p_to > today + 180 or p_to - p_from > 30 then
+    raise exception '只能代請 90 天前到半年內，每次最多 31 天';
+  end if;
+  if exists (select 1 from public.leave_requests where email = emp.email and status <> 'rejected'
+             and start_date <= p_to and end_date >= p_from) then
+    raise exception '這位員工這段日期已經有請假了';
+  end if;
+  insert into public.leave_requests (email, name, type, start_date, end_date, note, status, reviewed_by, reviewed_at, created_by)
+  values (emp.email, emp.name, p_type, p_from, p_to, left(coalesce(p_note, ''), 200),
+          'approved', admin_mail, now(), admin_mail);
+end $$;
+
+-- 撤銷已通過的請假（管理員）
+create or replace function public.admin_remove_leave(p_id bigint)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception '只有管理員能撤銷請假'; end if;
+  delete from public.leave_requests where id = p_id;
+  if not found then raise exception '找不到這筆請假'; end if;
+end $$;
+
+revoke execute on function public.admin_add_leave(text, text, date, date, text),
+  public.admin_remove_leave(bigint) from public, anon;
+grant execute on function public.admin_add_leave(text, text, date, date, text),
+  public.admin_remove_leave(bigint) to authenticated;
