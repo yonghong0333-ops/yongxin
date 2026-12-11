@@ -319,7 +319,10 @@
   .dcard[data-lvid],#lvMine li[data-lvid]{cursor:pointer}
   .dcard[data-lvid] .more,#lvMine .more{color:var(--sub);font-size:13px;margin-left:8px}
   .lvcard{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:0;cursor:pointer;color:var(--ink);transition:transform .12s}
-  .lvcard:active{transform:scale(.98)}
+  .lvcard:hover{background:var(--card)}   /* iPhone 點過後 :hover 會黏住，回來時卡片還是灰的 */
+  .lvcard{-webkit-tap-highlight-color:transparent}
+  .lvcard:active{transform:scale(.98);background:#f2f4fb}
+  @media (hover:hover){.lvcard:hover{background:#f7f8fd}}
   .lvcard .lvico{font-size:26px;width:48px;height:48px;border-radius:14px;background:#eef1fb;display:flex;align-items:center;justify-content:center;flex:none}
   .lvcard .lvico img{width:36px;height:36px;display:block}
   .lvcard .lvtxt{flex:1;min-width:0}
@@ -1669,6 +1672,7 @@ $("lvdBack").onclick = backLv;
 $("toLeave").onclick = ()=>{ showLvDays(); openLv("lvPage"); };
 $("lvpBack").onclick = backLv;
 $("toLvList").onclick = ()=> openLv("lvListPage");
+["toLeave","toLvList"].forEach(id=> $(id).addEventListener("click", e=> e.currentTarget.blur()));
 $("lvlBack").onclick = backLv;
 window.addEventListener("hashchange", ()=>{ lvStack.length = 0; ["lvDetail","lvPage","lvListPage"].forEach(id=>closePage($(id))); });
 
