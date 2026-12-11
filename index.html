@@ -303,6 +303,50 @@
   .plist small{color:var(--sub);display:block}
   .prowf{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
   .prowf input{flex:1;min-width:140px;width:auto}
+  .pplace{text-align:center;font-size:13.5px;color:var(--sub);margin:0 0 10px;min-height:20px}
+  .pplace.ok{color:#1d7a46}
+  .pplace.bad{color:var(--danger)}
+  .punchbtn{display:block;width:100%;padding:24px 0;font-size:20px;font-weight:700;border-radius:14px}
+  .punchbtn.out{background:#1d7a46;border-color:#1d7a46}
+  .punchbtn.out:hover{background:#17663a}
+  .placeretry{display:block;width:100%;margin-top:10px}
+  .placeretry[hidden]{display:none}
+  .plist .live{color:#1d7a46}
+  .ptotal{margin-top:12px;padding:12px 14px;border-radius:12px;background:#eef2ff;color:#2340b8;text-align:center;font-size:15px}
+  .ptotal b{font-size:17px}
+  .ptotal small{display:block;color:var(--sub);font-size:12.5px;margin-top:2px}
+  #sesEdit{z-index:64}
+  .salf select{background:#fff}
+  .salf[hidden]{display:none}
+  .adses,.adadd{font-size:13.5px;padding:4px 10px;border-radius:8px;background:#f6f7fd}
+  .adses b{font-weight:400;color:var(--pri);margin-left:6px}
+  .adses.open{border-color:#efc4c2;color:var(--danger);background:#fff8f8}
+  .adadd{color:var(--pri);border-style:dashed}
+  .rejbox{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+  .rejbox[hidden]{display:none}
+  .rejbox input{flex:1;min-width:180px;width:auto}
+  .lvreject{border-left:4px solid var(--danger)}
+  .lvreject b{color:var(--danger)}
+  .lvreject div{margin-top:4px;white-space:pre-wrap}
+  .lvreject small{display:block;margin-top:6px;color:var(--sub)}
+  .lvst{white-space:nowrap}
+  .lvst.approved{color:#1d7a46}.lvst.rejected{color:var(--danger)}.lvst.pending{color:#b0601a}
+  .lvseg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+  .lvseg label{display:block;cursor:pointer}
+  .lvseg input{position:absolute;opacity:0;width:0;height:0}
+  .lvseg span{display:block;text-align:center;padding:9px 4px;border:1px solid var(--line);border-radius:10px;font-weight:600}
+  .lvseg span small{display:block;font-weight:400;font-size:12px;color:var(--sub)}
+  .lvseg input:checked+span{background:var(--pri);border-color:var(--pri);color:#fff}
+  .lvseg input:checked+span small{color:#dfe5ff}
+  .lvseg input:focus-visible+span{outline:3px solid #cfd8fb}
+  .lvrow[hidden],.prowf[hidden]{display:none}
+  .tiles>div{border-radius:8px;box-shadow:0 0 14px rgba(27,33,64,.13);padding:14px 2px;text-align:center;min-width:0}
+  .drow .dmid{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:5px}
+  .drow .dmid .pill{border:0;padding:3px 12px;font-size:13px}
+  .drow .dmid .pill.dim{opacity:.6}
+  .dtimes{display:flex;flex-wrap:wrap;gap:4px 10px;color:var(--ink);font-size:14px;font-variant-numeric:tabular-nums}
+  .dtimes em{font-style:normal;color:var(--danger)}
+  .dhrs{flex:none;font-weight:700;color:var(--navy);font-variant-numeric:tabular-nums}
   /* ---------- 首頁 ---------- */
   .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
   .card{display:block;width:100%;text-align:left;padding:24px 22px;border-radius:18px;box-shadow:var(--shadow)}
@@ -312,7 +356,7 @@
   .card span{display:block;color:var(--sub);font-size:14px;margin-top:4px}
   header h1{cursor:pointer}
   body.tech .adminonly,body.tech #exportBtn,body.tech td.act button.danger,body.tech #delBtn,body.tech #vDel{display:none!important}
-  /* ---------- 缺曠查詢 ---------- */
+  /* ---------- 出勤與請假查詢 ---------- */
   .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px}
   .tiles button,.allbtn{border:0;border-radius:8px;box-shadow:0 0 14px rgba(27,33,64,.13)}
   .tiles button{padding:14px 2px;min-width:0}
@@ -499,18 +543,13 @@
       <h2 id="pName" style="text-align:center"></h2>
       <div class="clock" id="pClock"></div>
       <div class="cdate" id="pDate"></div>
-      <div class="pbtns">
-        <button type="button" class="pri" data-punch="in">上班打卡</button>
-        <button type="button" data-punch="out">下班打卡</button>
-        <button type="button" data-punch="meal" style="color:#b0601a;border-color:#ecd3bb">吃飯（外出）</button>
-        <button type="button" data-punch="urgent" style="color:#7d3f96;border-color:#d9c2e3">臨時有事（外出）</button>
-        <button type="button" class="pri" data-punch="meal_back" style="grid-column:1/-1;background:#b0601a;border-color:#b0601a">吃飯（回來）</button>
-        <button type="button" class="pri" data-punch="urgent_back" style="grid-column:1/-1;background:#7d3f96;border-color:#7d3f96">臨時有事（回來）</button>
-      </div>
+      <div class="pplace" id="pPlace"></div>
+      <button type="button" class="pri punchbtn" id="punchBtn" disabled>上班打卡</button>
+      <button type="button" class="placeretry" id="placeRetry" hidden>重新確認位置</button>
       <div class="msg" id="pMsg" role="status"></div>
     </div>
-    <div class="pcard"><h3>今天的紀錄</h3><ul class="plist" id="pToday"></ul></div>
-    <button type="button" id="toAbs" style="width:100%;padding:16px;font-size:17px;font-weight:600">缺曠查詢</button>
+    <div class="pcard"><h3>今天的紀錄</h3><ul class="plist" id="pToday"></ul><div class="ptotal" id="pTotal"></div></div>
+    <button type="button" id="toAbs" style="width:100%;padding:16px;font-size:17px;font-weight:600">出勤與請假查詢</button>
   </div>
 </div>
 
@@ -518,10 +557,9 @@
   <div class="backbar vbar"><button type="button" id="absBack">← 返回打卡</button><button type="button" class="adminonly" id="absAdmin">打卡管理</button></div>
   <div style="max-width:460px;margin:0 auto">
     <div class="pcard">
-      <h3>缺曠查詢</h3>
+      <h3>出勤與請假查詢</h3>
       <input type="month" id="myMonth" aria-label="查詢月份">
       <div class="tiles" id="absTiles"></div>
-      <button type="button" class="allbtn on" id="absAll">缺曠總覽 <i id="absTotal">0</i></button>
       <div id="absList"></div>
     </div>
     <button type="button" class="pcard lvcard" id="toLeave">
@@ -546,10 +584,11 @@
       <select id="alEmp" aria-label="員工" required><option value="" disabled selected>請選擇員工</option></select>
       <select id="alType" aria-label="假別" required>
         <option value="" disabled selected>請選擇假別</option>
-        <option>公假</option><option>臨時有事</option><option>事假</option><option>病假</option><option>喪假</option>
+        <option>公假</option><option>事假</option><option>病假</option><option>喪假</option>
       </select>
+      <div class="prowf"><select id="alPart" aria-label="請假時段"><option value="full">全天（1 天）</option><option value="am">上午（0.5 天）</option><option value="pm">下午（0.5 天）</option></select></div>
       <div class="prowf"><label for="alFrom">從</label><input type="date" id="alFrom" required></div>
-      <div class="prowf"><label for="alTo">到</label><input type="date" id="alTo" required></div>
+      <div class="prowf" id="alToRow"><label for="alTo">到</label><input type="date" id="alTo" required></div>
       <div class="prowf"><input id="alNote" placeholder="原因（可不填）" maxlength="200"></div>
       <div class="prowf"><button class="pri" type="submit" style="width:100%">送出（直接通過）</button></div>
     </form>
@@ -566,8 +605,9 @@
     <ul class="plist" id="atList"></ul>
   </div>
   <div class="pcard">
-    <h3>打卡紀錄</h3>
-    <input type="date" id="paDay" aria-label="日期">
+    <h3>出勤紀錄</h3>
+    <div class="note" style="text-align:left;margin-top:0">員工忘了打中午下班或晚上收工卡，按「修改」補上時間；整筆漏打按「＋ 補打卡」。</div>
+    <div class="prowf"><input type="date" id="paDay" aria-label="日期"><button type="button" class="pri" id="paAdd">＋ 補打卡</button></div>
     <ul class="plist" id="paList"></ul>
   </div>
   <div class="pcard">
@@ -577,17 +617,6 @@
       <input id="empName" placeholder="姓名" required>
       <input id="empEmail" type="email" placeholder="Google 帳號 (Gmail)" required>
       <select id="empRole" aria-label="角色" style="width:auto"><option value="tech">技師</option><option value="admin">管理員</option></select>
-      <button class="pri" type="submit">新增</button>
-    </form>
-  </div>
-  <div class="pcard">
-    <h3>公休日</h3>
-    <div class="note" style="text-align:left;margin-top:0">週日固定公休。國定假日或店休請在這裡加上，才不會記曠職。</div>
-    <ul class="plist" id="holList"></ul>
-    <form class="prowf" id="holForm">
-      <div class="prowf"><label for="holDay">從</label><input type="date" id="holDay" aria-label="公休開始日期" required></div>
-      <div class="prowf"><label for="holEnd">到</label><input type="date" id="holEnd" aria-label="公休結束日期（單日可不填）"></div>
-      <input id="holNote" placeholder="說明（例：元旦）" maxlength="40">
       <button class="pri" type="submit">新增</button>
     </form>
   </div>
@@ -732,11 +761,15 @@
       <form id="leaveForm">
       <select id="lvType" aria-label="假別" required>
         <option value="" disabled selected>請選擇假別</option>
-        <option>公假</option><option>臨時有事</option><option>事假</option><option>病假</option><option>喪假</option>
+        <option>公假</option><option>事假</option><option>病假</option><option>喪假</option>
       </select>
-      <label class="lvall"><input type="checkbox" id="lvAll">整天</label>
-      <div class="lvrow"><label for="lvFrom">從</label><input type="date" id="lvFrom" required><input type="time" id="lvStart" aria-label="開始時間"></div>
-      <div class="lvrow"><label for="lvTo">到</label><input type="date" id="lvTo" required><button type="button" class="endbtn on" id="lvToEnd" aria-pressed="true">結束</button><input type="time" id="lvEnd" aria-label="結束時間"></div>
+      <div class="lvseg" role="radiogroup" aria-label="請假時段">
+        <label><input type="radio" name="lvPart" value="full" checked><span>全天<small>1 天</small></span></label>
+        <label><input type="radio" name="lvPart" value="am"><span>上午<small>0.5 天</small></span></label>
+        <label><input type="radio" name="lvPart" value="pm"><span>下午<small>0.5 天</small></span></label>
+      </div>
+      <div class="lvrow"><label for="lvFrom" id="lvFromLbl">從</label><input type="date" id="lvFrom" required></div>
+      <div class="lvrow" id="lvToRow"><label for="lvTo">到</label><input type="date" id="lvTo" required></div>
       <div class="lvdays" id="lvDays">共 1 天</div>
     <div class="prowf"><input id="lvNote" placeholder="原因（必填）" maxlength="200" required></div>
       <div class="prowf"><button class="pri" type="submit" style="width:100%">送出申請</button></div>
@@ -753,6 +786,21 @@
 <div class="salmodal" id="lvDetail" role="dialog" aria-modal="true" aria-label="請假詳情">
   <div class="saltop"><button type="button" id="lvdBack">← 返回</button><b>請假詳情</b></div>
   <div class="salbox" id="lvdBody" style="padding-bottom:40px"></div>
+</div>
+<div class="salmodal" id="sesEdit" role="dialog" aria-modal="true" aria-label="修改打卡">
+  <div class="saltop"><button type="button" id="seBack">← 返回</button><b id="seTitle">修改打卡</b></div>
+  <div class="salbox" style="padding-bottom:40px">
+    <form class="salsec" id="seForm">
+      <div class="salgrid">
+        <label class="salf full" id="seEmpWrap">員工<select id="seEmp"></select></label>
+        <label class="salf full">日期<input type="date" id="seDay" required></label>
+        <label class="salf">上班時間<input type="time" id="seIn" required></label>
+        <label class="salf">下班時間<input type="time" id="seOut"></label>
+      </div>
+      <div class="note" style="text-align:left" id="seInfo"></div>
+      <div class="salact"><button type="button" class="danger" id="seDel">刪除這筆</button><button type="submit" class="pri">儲存</button></div>
+    </form>
+  </div>
 </div>
 <div id="salaryPrint" aria-hidden="true"></div>
 
@@ -1267,11 +1315,8 @@ async function route(){
   const h = location.hash, m = h.match(/^#\/edit\/(.+)$/), v = h.match(/^#\/view\/(.+)$/);
   if(!h.startsWith("#/") || h === "#/home" || (h === "#/punch" && !isAdmin)){ showPage("home"); }
   else if(isAdmin && (h === "#/clock" || h === "#/absence")){ return location.replace("#/punch"); }   // 管理員不打卡，直接進管理
-  else if(h === "#/clock"){
-    if(!(await clockOpen())) return location.replace("#/absence");   // 非打卡時間或公休日：直接到缺曠查詢
-    if(location.hash === "#/clock"){ showPage("clockPage"); showClock(); }
-  }
-  else if(h === "#/absence"){ showPage("absPage"); loadMine(); clockOpen().then(o=> $("absBack").textContent = o ? "← 返回打卡" : "← 返回首頁"); }
+  else if(h === "#/clock"){ showPage("clockPage"); showClock(); }      // 打卡不限時段，隨時都能進打卡頁
+  else if(h === "#/absence"){ showPage("absPage"); loadMine(); }
   else if(h === "#/new"){ showForm(null); }
   else if(h === "#/stats"){ showStats(); }
   else if(h === "#/punch"){ showPunchAdmin(); }
@@ -1486,23 +1531,17 @@ f.addEventListener("submit", async e=>{
   location.hash = "#/view/" + res.data.id; toast("已儲存"); load();
 });
 
-/* ---------- 打卡 ---------- */
+/* ---------- 打卡（兩段式：每筆時段有上班、下班兩個時間，不綁定固定時間） ---------- */
 const tpe = (d, o) => new Intl.DateTimeFormat("zh-TW", {timeZone:"Asia/Taipei", ...o}).format(d);
 const hhmm = d => tpe(new Date(d), {hour:"2-digit", minute:"2-digit", hourCycle:"h23"});
 const todayTpe = () => new Intl.DateTimeFormat("en-CA", {timeZone:"Asia/Taipei"}).format(new Date());
-const kindText = k => ({in:"上班", out:"下班", urgent:"臨時有事（外出）", urgent_back:"臨時有事（回來）", meal:"吃飯（外出）", meal_back:"吃飯（回來）"})[k] || k;
-/* 依今天最後一筆打卡決定下一步能按哪些鈕：外出了才會有回來，上班了才會有下班 */
-const nextKinds = last => ({urgent:["urgent_back"], meal:["meal_back"],
-  in:["out","meal","urgent"], urgent_back:["out","meal","urgent"], meal_back:["out","meal","urgent"]})[last] || ["in"];
-let lastKind = null, punchOk = false;
-function showPunchBtns(){
-  const ok = nextKinds(lastKind);
-  document.querySelectorAll("[data-punch]").forEach(b=>{ b.hidden = !ok.includes(b.dataset.punch); b.disabled = !punchOk; });
-  /* 只剩一顆鈕時讓它佔滿一整列 */
-  const vis = [...document.querySelectorAll("[data-punch]:not([hidden])")];
-  vis.forEach(b=>b.style.gridColumn = vis.length === 1 || (vis.length === 3 && b === vis[0]) ? "1/-1" : "");
-}
+const tpeDay = t => new Intl.DateTimeFormat("en-CA", {timeZone:"Asia/Taipei"}).format(new Date(t));
 const dayRange = day => { const from = new Date(day + "T00:00:00+08:00"); return [from.toISOString(), new Date(+from + 86400000).toISOString()]; };
+/* 一筆時段的工時（分鐘）：還沒打下班的不算 */
+const sesMins = s => s.clock_out ? Math.max(0, Math.round((Date.parse(s.clock_out) - Date.parse(s.clock_in)) / 60000)) : 0;
+const hmText = m => `${Math.floor(m / 60)} 小時 ${m % 60} 分`;
+const hmShort = m => `${Math.floor(m / 60)}:${p2(m % 60)}`;
+const sesText = s => `${hhmm(s.clock_in)} 上班 - ${s.clock_out ? hhmm(s.clock_out) + " 下班" : "進行中"}`;
 function getPos(){
   return new Promise((res, rej)=>{
     if(!navigator.geolocation) return rej(new Error("這個瀏覽器不支援定位"));
@@ -1513,229 +1552,236 @@ function getPos(){
 }
 
 /* 員工打卡頁 */
-let clockTimer = null;
+const LOCK_MS = 60000;                 // 打卡成功後鎖定 60 秒，避免連點直接結算下班
+let clockTimer = null, punchOk = false, placeOk = null, lockUntil = 0;
+let curOpen;                           // undefined = 讀取中；null = 沒在上班；物件 = 進行中的時段
+const lockLeft = ()=> Math.max(0, Math.ceil((lockUntil - Date.now()) / 1000));
+function showPunchBtn(){
+  const b = $("punchBtn"), left = lockLeft();
+  b.textContent = (curOpen ? "下班打卡" : "上班打卡") + (left ? `（${left} 秒後可再打卡）` : "");
+  b.classList.toggle("out", !!curOpen);
+  b.disabled = !punchOk || placeOk !== true || left > 0 || curOpen === undefined;
+}
 function tick(){
   const n = new Date();
   $("pClock").textContent = tpe(n, {hour:"2-digit", minute:"2-digit", second:"2-digit", hourCycle:"h23"});
   $("pDate").textContent = tpe(n, {year:"numeric", month:"long", day:"numeric", weekday:"long"});
+  if($("clockPage").classList.contains("show")) showPunchBtn();
 }
+function setMsg(text, color){ const m = $("pMsg"); m.style.color = color || "var(--sub)"; m.textContent = text; }
+/* 店內驗證：店內 WiFi（固定 IP）＋ GPS 距離都符合，按鈕才會亮 */
+let placeBusy = false;
+async function checkPlace(){
+  if(placeBusy) return;
+  placeBusy = true; placeOk = null; $("placeRetry").hidden = true; showPunchBtn();
+  $("pPlace").className = "pplace"; $("pPlace").textContent = "確認是否在店內…";
+  try{
+    const c = await getPos();
+    const {data, error} = await sb.rpc("punch_ready", {p_lat:c.latitude, p_lng:c.longitude, p_accuracy:c.accuracy});
+    if(error) throw new Error(error.message);
+    placeOk = !!data;
+    $("pPlace").className = "pplace " + (placeOk ? "ok" : "bad");
+    $("pPlace").textContent = placeOk ? "✓ 已確認在店內（店內 WiFi ＋ 定位）" : "不在可打卡範圍：請連上店內 WiFi，並在店面附近再試";
+  }catch(e){
+    placeOk = false; $("pPlace").className = "pplace bad"; $("pPlace").textContent = e.message;
+  }finally{
+    placeBusy = false; $("placeRetry").hidden = placeOk === true; showPunchBtn();
+  }
+}
+$("placeRetry").onclick = checkPlace;
 async function showClock(){
-  const btns = document.querySelectorAll("[data-punch]");
-  $("pName").textContent = ""; $("pMsg").textContent = "";
-  punchOk = false; btns.forEach(b=>b.disabled = true);
+  $("pName").textContent = ""; setMsg("");
+  punchOk = false; curOpen = undefined; showPunchBtn();
   tick(); clearInterval(clockTimer); clockTimer = setInterval(tick, 1000);
   loadToday();
   const {data,error} = await sb.rpc("punch_me");
   if(error || !data.name){
-    $("pMsg").style.color = "var(--danger)";
-    $("pMsg").textContent = error ? "打卡系統尚未啟用（請先執行 supabase/punch.sql）" : "請先到「打卡管理」把自己的帳號加到人員名單";
+    setMsg(error ? "打卡系統讀取失敗，請稍後再試" : "請先到「打卡管理」把自己的帳號加到人員名單", "var(--danger)");
     return;
   }
   $("pName").textContent = data.name;
-  if(!inHours()){
-    $("pMsg").style.color = "var(--sub)"; $("pMsg").textContent = "現在不是打卡時間（08:30–23:00）";
-    return;
-  }
-  punchOk = true; showPunchBtns();
+  punchOk = true; showPunchBtn();
+  checkPlace();
 }
 async function loadToday(){
   const {data:{session}} = await sb.auth.getSession();
   if(!session) return;
   const [from, to] = dayRange(todayTpe());
-  const {data,error} = await sb.from("punches").select("kind,punched_at")
+  const {data,error} = await sb.from("punch_sessions").select("id,clock_in,clock_out")
     .eq("email", session.user.email.toLowerCase())   // 管理者讀得到全部，這裡只顯示自己的
-    .gte("punched_at", from).lt("punched_at", to).order("punched_at");
-  if(!error){ lastKind = data.length ? data[data.length - 1].kind : null; showPunchBtns(); }
-  $("pToday").innerHTML = error ? `<li>讀取失敗</li>`
-    : data.length ? data.map(p=>`<li><span>${kindText(p.kind)}</span><b>${hhmm(p.punched_at)}</b></li>`).join("")
-    : `<li><small>還沒有打卡</small></li>`;
+    .gte("clock_in", from).lt("clock_in", to).order("clock_in");
+  if(error){ $("pToday").innerHTML = `<li>讀取失敗</li>`; $("pTotal").textContent = ""; return; }
+  /* 按鈕只看今天最新一筆：沒有紀錄或已打下班 → 上班打卡；只有上班 → 下班打卡 */
+  const last = data[data.length - 1];
+  curOpen = last && !last.clock_out ? last : null;
+  if(last) lockUntil = Math.max(lockUntil, Date.parse(last.clock_out || last.clock_in) + LOCK_MS);
+  showPunchBtn();
+  $("pToday").innerHTML = data.length
+    ? data.map(s=>`<li><span${s.clock_out ? "" : ' class="live"'}>${sesText(s)}</span>${s.clock_out ? `<small>${hmShort(sesMins(s))}</small>` : ""}</li>`).join("")
+    : `<li><small>今天還沒有打卡</small></li>`;
+  const tot = data.reduce((a,s)=>a + sesMins(s), 0);
+  $("pTotal").innerHTML = `今日累計工時：<b>${hmText(tot)}</b>` + (curOpen ? `<small>進行中的時段打下班卡後才會計入</small>` : "");
 }
-document.querySelectorAll("[data-punch]").forEach(btn => btn.onclick = async ()=>{
-  if(btn.dataset.punch === "urgent" && !confirm("確定打「臨時有事（外出）」？今天會記為臨時有事，回來時記得按「臨時有事（回來）」。")) return;
-  const all = document.querySelectorAll("[data-punch]"), msg = $("pMsg");
-  all.forEach(b=>b.disabled = true);
-  msg.style.color = "var(--sub)"; msg.textContent = "定位中…";
+$("punchBtn").onclick = async ()=>{
+  if($("punchBtn").disabled) return;
+  const out = !!curOpen;
+  if(out){
+    const m = Math.round((Date.now() - Date.parse(curOpen.clock_in)) / 60000);
+    if(m < 10 && !confirm(`這段才上班 ${m} 分鐘，確定要打「下班卡」嗎？`)) return;
+  }
+  $("punchBtn").disabled = true;
+  setMsg("定位中…");
   try{
     const c = await getPos();
-    const {data,error} = await sb.rpc("clock_punch", {p_kind:btn.dataset.punch, p_lat:c.latitude, p_lng:c.longitude, p_accuracy:c.accuracy});
+    const {data,error} = await sb.rpc("clock_toggle", {p_lat:c.latitude, p_lng:c.longitude, p_accuracy:c.accuracy});
     if(error) throw new Error(error.message);
-    msg.style.color = "#1d7a46";
-    msg.textContent = `${kindText(data.kind)}打卡成功 ${hhmm(data.punched_at)}`;
-    lastKind = data.kind;
+    lockUntil = Date.now() + LOCK_MS;
+    const done = !!data.clock_out;
+    setMsg(`${done ? "下班" : "上班"}打卡成功 ${hhmm(done ? data.clock_out : data.clock_in)}`, "#1d7a46");
   }catch(e){
-    msg.style.color = "var(--danger)"; msg.textContent = e.message;
+    setMsg(e.message, "var(--danger)");
   }finally{
-    showPunchBtns(); loadToday();
+    await loadToday(); showPunchBtn();
   }
-});
-/* 打卡時段 08:30–23:00（資料庫也會檢查） */
-function inHours(){ const t = hhmm(new Date()); return t >= "08:30" && t <= "23:00"; }
-/* 現在能不能打卡：08:30–23:00、不是週日、也不是管理員設定的公休日 */
-const holCache = {};
-async function clockOpen(){
-  if(!inHours()) return false;
-  const day = todayTpe();
-  if(new Date(day + "T12:00:00Z").getUTCDay() === 0) return false;
-  if(!(day in holCache)){
-    try{
-      const {data,error} = await sb.from("punch_holidays").select("day").eq("day", day).limit(1);
-      if(error) return true;                     // 查不到就照常顯示打卡頁
-      holCache[day] = !!(data && data.length);
-    }catch(_){ return true; }
-  }
-  return !holCache[day];
-}
-/* 在首頁且人在店裡、連店內網路：自動跳出打卡畫面 */
+};
+/* 在首頁且人在店裡、連店內網路：沒在上班時自動跳出打卡畫面 */
 let autoBusy = false;
 const onHome = ()=> $("app").style.display !== "none" && $("home").classList.contains("show");
 async function autoPunch(){
-  if(isAdmin || autoBusy || !onHome() || !inHours()) return;
+  if(isAdmin || autoBusy || !onHome()) return;
   autoBusy = true;
   try{
     const {data:me} = await sb.rpc("punch_me");
     if(!me || !me.name) return;
     const [from, to] = dayRange(todayTpe());
-    const {data:done} = await sb.from("punches").select("kind").eq("email", myEmail)
-      .gte("punched_at", from).lt("punched_at", to).order("punched_at", {ascending:false}).limit(1);
-    const last = done && done.length ? done[0].kind : null;
-    /* 只在「該上班」或「外出該回來」時跳出；上班中或已下班就不跳 */
-    if(!done || ["in","out","urgent_back","meal_back"].includes(last)) return;
+    const {data:done, error} = await sb.from("punch_sessions").select("clock_in,clock_out").eq("email", myEmail)
+      .gte("clock_in", from).lt("clock_in", to).order("clock_in", {ascending:false}).limit(1);
+    if(error) return;
+    const last = done[0];
+    /* 上班中、或剛下班不到 10 分鐘：不跳 */
+    if(last && (!last.clock_out || Date.now() - Date.parse(last.clock_out) < 600000)) return;
     const c = await getPos();
     const {data:ready} = await sb.rpc("punch_ready", {p_lat:c.latitude, p_lng:c.longitude, p_accuracy:c.accuracy});
     if(ready && onHome()) location.hash = "#/clock";
   }catch(_){ /* 沒開定位等情況：留在首頁 */ }
   finally{ autoBusy = false; }
 }
-document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) autoPunch(); });
+document.addEventListener("visibilitychange", ()=>{
+  if(document.hidden) return;
+  autoPunch();
+  if($("clockPage").classList.contains("show") && punchOk){ loadToday(); checkPlace(); }
+});
 
-/* 請假與曠職 */
+/* ---------- 請假 ---------- */
 const LV_STATUS = {pending:"待審核", approved:"已通過", rejected:"未通過"};
+const PART_TEXT = {full:"全天", am:"上午", pm:"下午"};
 const md = d => `${+d.slice(5,7)}/${+d.slice(8,10)}`;
-const lvN = (a,b) => Math.round((new Date(b + "T00:00:00Z") - new Date(a + "T00:00:00Z")) / 86400000) + 1;
-const hm = t => t.slice(0,5);
-// 沒有開始時間 = 整天；沒有結束時間 = 到結束
-const lvRange = r => {
-  const one = r.start_date === r.end_date;
-  if(!r.start_time) return one ? md(r.start_date) : `${md(r.start_date)}–${md(r.end_date)}`;
-  return `${md(r.start_date)} ${hm(r.start_time)}–${one ? "" : md(r.end_date) + " "}${r.end_time ? hm(r.end_time) : "結束"}`;
-};
-const mins = t => +t.slice(0,2) * 60 + +t.slice(3,5);
-const lvLen = r => {
-  if(r.start_time && r.end_time && r.start_date === r.end_date){
-    const m = mins(r.end_time) - mins(r.start_time);
-    return [m >= 60 && `${Math.floor(m / 60)} 小時`, m % 60 && `${m % 60} 分`].filter(Boolean).join(" ");
-  }
-  if(r.start_time && !r.end_time && r.start_date === r.end_date) return "當天";
-  return `${lvN(r.start_date, r.end_date)} 天`;
-};
 function monthDays(ym){
   const [y,m] = ym.split("-").map(Number);
   return {p_from:`${ym}-01`, p_to:`${ym}-${p2(new Date(y, m, 0).getDate())}`};
 }
-const KINDS = {"曠職":"#4f9bd6","事假":"#9bb566","病假":"#d9414a","公假":"#e8714f","喪假":"#e6c33c","臨時有事":"#9b62b0"};
-let myRecords = [], myFilter = null;   // myFilter 為 null 代表總覽
-let myLeaves = [];                     // 自己的請假申請（含申請、審核時間）
-// 某一天的缺曠紀錄是哪一筆請假（曠職沒有對應的請假）
-const leaveFor = r => myLeaves.find(l=>l.status === "approved" && l.type === r.status && l.start_date <= r.day && r.day <= l.end_date);
-function renderAbs(){
-  $("absTiles").innerHTML = Object.entries(KINDS).map(([k,c])=>`<button type="button" data-kind="${k}" class="${myFilter === k ? "on" : ""}" style="--c:${c}">
-    <span>${k}</span><b>${myRecords.filter(r=>r.status === k).length}${k === "臨時有事" ? `<small class="tunit">次</small>` : ""}</b></button>`).join("");
-  $("absTotal").textContent = myRecords.length;
-  $("absAll").classList.toggle("on", !myFilter);
-  const list = myRecords.filter(r=>!myFilter || r.status === myFilter).sort((a,b)=>b.day.localeCompare(a.day));
-  $("absList").innerHTML = list.map(r=>{
-      const lv = leaveFor(r);
-      return `<div class="drow"${lv ? ` data-lvid="${lv.id}"` : ""}>
-        <div class="dday">${md(r.day)}<small>${tpe(new Date(r.day + "T12:00:00+08:00"), {weekday:"short"})}</small></div>
-        <span class="pill" style="--c:${KINDS[r.status] || "#888"}">${esc(r.status)}</span>
-        <span class="dnote">${lv && lv.note ? esc(lv.note) : ""}</span>${lv ? `<span class="darr">›</span>` : ""}</div>`;
-    }).join("")
-    || `<div class="dempty">這個月沒有${myFilter || "缺曠或請假"}紀錄</div>`;
+function dayList(a, b){
+  const out = [];
+  for(let t = Date.parse(a + "T00:00:00Z"), e = Date.parse(b + "T00:00:00Z"); t <= e; t += 864e5) out.push(new Date(t).toISOString().slice(0,10));
+  return out;
 }
-$("absTiles").addEventListener("click", e=>{
-  const b = e.target.closest("[data-kind]"); if(!b) return;
-  myFilter = myFilter === b.dataset.kind ? null : b.dataset.kind; renderAbs();
-});
-$("absAll").onclick = ()=>{ myFilter = null; renderAbs(); };
+const isSun = d => new Date(d + "T00:00:00Z").getUTCDay() === 0;
+const isHalf = r => r.day_part === "am" || r.day_part === "pm";
+/* 請假天數（與資料庫統計一致）：全天 1 天、上午/下午 0.5 天，週日公休不計；可指定只算某段期間 */
+function leaveDays(r, from, to){
+  const a = from && from > r.start_date ? from : r.start_date, b = to && to < r.end_date ? to : r.end_date;
+  if(b < a) return 0;
+  return dayList(a, b).filter(d=>!isSun(d)).length * (isHalf(r) ? 0.5 : 1);
+}
+const fmtDays = n => String(Math.round(Number(n) * 10) / 10);
+const lvRange = r => (r.start_date === r.end_date ? md(r.start_date) : `${md(r.start_date)}–${md(r.end_date)}`) + (isHalf(r) ? ` ${PART_TEXT[r.day_part]}` : "");
+const lvLen = r => `${fmtDays(leaveDays(r))} 天`;
+const KINDS = {"事假":"#9bb566","病假":"#d9414a","公假":"#e8714f","喪假":"#e6c33c"};
+let myLeaves = [];                     // 自己的請假申請（含申請、審核時間）
+
+/* ---------- 出勤與請假查詢（員工） ---------- */
 async function loadMine(){
   if(!$("myMonth").value) $("myMonth").value = todayTpe().slice(0,7);
-  const month = $("myMonth").value;
-  const [at, lv, lvMonth] = await Promise.all([
-    sb.rpc("attendance", monthDays(month)),
-    sb.from("leave_requests").select("*").eq("email", myEmail).order("start_date",{ascending:false}).limit(10),
-    sb.from("leave_requests").select("*").eq("email", myEmail).lte("start_date", monthDays(month).p_to).gte("end_date", monthDays(month).p_from)
+  const month = $("myMonth").value, q = monthDays(month);
+  const [start] = dayRange(q.p_from), [, end] = dayRange(q.p_to);
+  const [ses, lv, lvMonth] = await Promise.all([
+    sb.from("punch_sessions").select("id,clock_in,clock_out").eq("email", myEmail).gte("clock_in", start).lt("clock_in", end).order("clock_in"),
+    sb.from("leave_requests").select("*").eq("email", myEmail).order("created_at",{ascending:false}).limit(20),
+    sb.from("leave_requests").select("*").eq("email", myEmail).lte("start_date", q.p_to).gte("end_date", q.p_from)
   ]);
   if(month !== $("myMonth").value) return;            // 已經換查別的月份
-  // 管理員讀得到全部，這裡只顯示自己的
-  myRecords = at.error ? [] : at.data.filter(r=>r.email === myEmail);
   myLeaves = [...(lvMonth.data || []), ...(lv.data || [])].filter((r,i,a)=>a.findIndex(x=>x.id === r.id) === i);
-  renderAbs();
-  if(at.error) $("absList").innerHTML = `<div class="dempty" style="color:var(--danger)">讀取失敗，請稍後再試</div>`;
+  if(ses.error){
+    $("absTiles").innerHTML = "";
+    $("absList").innerHTML = `<div class="dempty" style="color:var(--danger)">讀取失敗，請稍後再試</div>`;
+  }else renderMine(q, ses.data, lvMonth.data || []);
   const pend = (lv.data || []).filter(r=>r.status === "pending").length;
   $("lvPend").hidden = !pend; $("lvPend").textContent = pend;
-  $("lvCardSub").textContent = pend ? `${pend} 筆請假等待審核中` : "查看申請狀態與審核時間";
+  $("lvCardSub").textContent = pend ? `${pend} 筆請假等待審核中` : "查看申請狀態與審核結果";
   $("lvMine").innerHTML = (lv.data || []).map(r=>`<li data-lvid="${r.id}"><span>${esc(r.type)} ${lvRange(r)}・${lvLen(r)}<small>${esc(r.note)}</small></span>
-    <span>${LV_STATUS[r.status]}</span></li>`).join("");
+    <span class="lvst ${r.status}">${LV_STATUS[r.status]}</span></li>`).join("") || `<li><small>還沒有請假紀錄</small></li>`;
+}
+function renderMine(q, sessions, leaves){
+  const byDay = {};
+  sessions.forEach(s=>(byDay[tpeDay(s.clock_in)] ||= []).push(s));
+  const workMin = sessions.reduce((a,s)=>a + sesMins(s), 0);
+  const approved = leaves.filter(r=>r.status === "approved");
+  const leaveN = approved.reduce((a,r)=>a + leaveDays(r, q.p_from, q.p_to), 0);
+  $("absTiles").innerHTML = `
+    <div style="--c:#2f4fd8"><span>出勤天數</span><b>${Object.keys(byDay).length}<small class="tunit">天</small></b></div>
+    <div style="--c:#1d7a46"><span>本月總工時</span><b>${Math.floor(workMin/60)}<small class="tunit">時</small>${workMin % 60}<small class="tunit">分</small></b></div>
+    <div style="--c:#7d3f96"><span>請假天數</span><b>${fmtDays(leaveN)}<small class="tunit">天</small></b></div>`;
+  /* 每天：打卡時段、工時，以及當天的請假（待審核、已通過、未通過都列出，可點進詳情） */
+  const lvByDay = {};
+  leaves.forEach(r=>dayList(r.start_date < q.p_from ? q.p_from : r.start_date, r.end_date > q.p_to ? q.p_to : r.end_date)
+    .forEach(d=>(lvByDay[d] ||= []).push(r)));
+  const days = [...new Set([...Object.keys(byDay), ...Object.keys(lvByDay)])].sort().reverse();
+  $("absList").innerHTML = days.map(d=>{
+    const ps = byDay[d] || [], ls = lvByDay[d] || [], m = ps.reduce((a,s)=>a + sesMins(s), 0);
+    const pills = ls.map(r=>`<button type="button" class="pill${r.status === "approved" ? "" : " dim"}" data-lvid="${r.id}" style="--c:${KINDS[r.type] || "#888"}">${esc(r.type)}${isHalf(r) ? PART_TEXT[r.day_part] : ""}${r.status === "approved" ? "" : "・" + LV_STATUS[r.status]} ›</button>`).join("");
+    const times = ps.map(s=>`<span>${hhmm(s.clock_in)} - ${s.clock_out ? hhmm(s.clock_out) : (d === todayTpe() ? "進行中" : `<em>未打下班</em>`)}</span>`).join("");
+    return `<div class="drow"><div class="dday">${md(d)}<small>${tpe(new Date(d + "T12:00:00+08:00"), {weekday:"short"})}</small></div>
+      <div class="dmid">${pills}${times ? `<div class="dtimes">${times}</div>` : ""}</div>
+      <span class="dhrs">${m ? hmShort(m) : ""}</span></div>`;
+  }).join("") || `<div class="dempty">這個月沒有出勤或請假紀錄</div>`;
 }
 $("myMonth").onchange = loadMine;
 $("toAbs").onclick = ()=>{ location.hash = "#/absence"; };
-$("absBack").onclick = async ()=>{ location.hash = (await clockOpen()) ? "#/clock" : "#/home"; };
+$("absBack").onclick = ()=>{ location.hash = "#/clock"; };
 $("absAdmin").onclick = ()=>{ location.hash = "#/punch"; };
-let lvTouched = false;                       // 使用者有沒有自己改過「整天／開始時間」
-const toEnd = ()=> $("lvToEnd").classList.contains("on");
-function setToEnd(on){ $("lvToEnd").classList.toggle("on", on); $("lvToEnd").setAttribute("aria-pressed", on); showLvDays(); }
-function lvDraft(){
-  const all = $("lvAll").checked;
-  return {start_date:$("lvFrom").value, end_date:$("lvTo").value,
-          start_time: all ? null : $("lvStart").value || null,
-          end_time: all || toEnd() ? null : $("lvEnd").value || null};
-}
-function lvProblem(r){
-  if(!r.start_date || !r.end_date) return "請選擇日期";
-  if(r.end_date < r.start_date) return "結束日期不能早於開始日期";
-  if($("lvAll").checked) return "";
-  if(!r.start_time) return "請選擇開始時間";
-  if(!toEnd() && !r.end_time) return "請選擇結束時間，或按「結束」";
-  if(r.start_date === r.end_date && r.end_time && r.end_time <= r.start_time) return "結束時間要晚於開始時間";
-  return "";
-}
+
+/* 申請請假：全天（可選多天）／上午／下午（只能一天） */
+const lvPart = ()=> (document.querySelector("input[name=lvPart]:checked") || {}).value || "full";
 function showLvDays(){
-  const all = $("lvAll").checked;
-  $("lvStart").hidden = $("lvEnd").hidden = $("lvToEnd").hidden = all;
-  const r = lvDraft(), bad = lvProblem(r);
-  $("lvDays").textContent = bad || (!r.start_time ? `共 ${lvLen(r)}` : !r.end_time && r.start_date === r.end_date ? lvRange(r) : `${lvRange(r)}（${lvLen(r)}）`);
+  const part = lvPart(), half = part !== "full";
+  $("lvToRow").hidden = half; $("lvFromLbl").textContent = half ? "日期" : "從";
+  if(half || $("lvTo").value < $("lvFrom").value) $("lvTo").value = $("lvFrom").value;
+  const r = {start_date:$("lvFrom").value, end_date:$("lvTo").value, day_part:part};
+  if(!r.start_date || !r.end_date){ $("lvDays").textContent = "請選擇日期"; return; }
+  const sun = dayList(r.start_date, r.end_date).some(isSun);
+  $("lvDays").textContent = `共 ${fmtDays(leaveDays(r))} 天` + (sun ? "（週日公休不計）" : "");
 }
-// 預設：今天、從現在、到結束
 function resetLvForm(){
-  lvTouched = false;
   $("lvFrom").value = $("lvTo").value = todayTpe();
-  $("lvAll").checked = false;
-  $("lvStart").value = hhmm(new Date()); $("lvEnd").value = "";
-  setToEnd(true);
-}
-$("lvFrom").onchange = ()=>{
-  if($("lvTo").value < $("lvFrom").value) $("lvTo").value = $("lvFrom").value;
-  if(!lvTouched) $("lvAll").checked = $("lvFrom").value !== todayTpe();   // 別天預設整天
+  document.querySelector("input[name=lvPart][value=full]").checked = true;
   showLvDays();
-};
-$("lvTo").onchange = showLvDays;
-$("lvAll").onchange = ()=>{ lvTouched = true; showLvDays(); };
-$("lvStart").onchange = ()=>{ lvTouched = true; showLvDays(); };
-$("lvEnd").onchange = showLvDays;
-$("lvToEnd").onclick = ()=> setToEnd(!toEnd());
+}
+$("lvFrom").onchange = showLvDays;
+$("lvTo").onchange = ()=>{ if($("lvTo").value < $("lvFrom").value) $("lvTo").value = $("lvFrom").value; showLvDays(); };
+document.querySelectorAll("input[name=lvPart]").forEach(x=>x.onchange = showLvDays);
 $("leaveForm").addEventListener("submit", async e=>{
   e.preventDefault();
-  const r = lvDraft(), bad = lvProblem(r);
-  if(bad) return toast(bad);
+  if(!$("lvType").value) return toast("請選擇假別");
+  if(!$("lvFrom").value || !$("lvTo").value) return toast("請選擇日期");
   if(!$("lvNote").value.trim()){ $("lvNote").value = ""; $("lvNote").focus(); return toast("請填寫請假原因"); }
   const btn = e.target.querySelector("button[type=submit]"); btn.disabled = true;
-  const {error} = await sb.rpc("request_leave", {p_type:$("lvType").value, p_from:r.start_date, p_to:r.end_date, p_note:$("lvNote").value.trim(),
-    p_start:r.start_time, p_end:r.end_time});
+  const {error} = await sb.rpc("request_leave", {p_type:$("lvType").value, p_from:$("lvFrom").value, p_to:$("lvTo").value,
+    p_note:$("lvNote").value.trim(), p_part:lvPart()});
   btn.disabled = false;
   if(error) return toast(error.message);
   e.target.reset(); resetLvForm(); toast("已送出，等待審核"); loadMine(); swapLv("lvPage","lvListPage"); if(isAdmin) countPending();
 });
-/* 請假詳情：申請時間、審核時間、審核花了多久 */
+/* 請假詳情：申請時間、審核結果與時間、駁回原因 */
 const fullTime = t => {
   const d = new Date(t), g = o => tpe(d, o);
   const parts = Object.fromEntries(new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Taipei",year:"numeric",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).formatToParts(d).map(x=>[x.type,x.value]));
@@ -1751,27 +1797,29 @@ function spanText(ms){
 function openLeave(id){
   const r = myLeaves.find(x=>String(x.id) === String(id)); if(!r) return;
   const c = KINDS[r.type] || "#3b5bdb";
+  const reason = r.status === "rejected" ? esc(r.reject_reason || "（管理員未填寫原因）") : "";
   const steps = [];
   if(r.created_by) steps.push(`<li style="--c:${c}"><b>管理員代請假</b><span>${fullTime(r.created_at)}<br>由 ${esc(r.created_by)} 建立，直接通過</span></li>`);
   else {
     steps.push(`<li style="--c:#3b5bdb"><b>送出申請</b><span>${fullTime(r.created_at)}</span></li>`);
-    if(r.reviewed_at) steps.push(`<li style="--c:${r.status === "approved" ? "#2f9e44" : "#d9414a"}"><b>${r.status === "approved" ? "審核通過" : "審核未通過"}</b><span>${fullTime(r.reviewed_at)}${r.reviewed_by ? `<br>審核人：${esc(r.reviewed_by)}` : ""}</span></li>`);
+    if(r.reviewed_at) steps.push(`<li style="--c:${r.status === "approved" ? "#2f9e44" : "#d9414a"}"><b>${r.status === "approved" ? "審核通過" : "審核未通過"}</b><span>${fullTime(r.reviewed_at)}${r.reviewed_by ? `<br>審核人：${esc(r.reviewed_by)}` : ""}${reason ? `<br>駁回原因：${reason}` : ""}</span></li>`);
     else steps.push(`<li style="--c:#adb5bd"><b>等待審核中</b><span>還沒有人審核</span></li>`);
   }
   let dur = "";
   if(!r.created_by && r.reviewed_at) dur = `審核花了 <b>${spanText(new Date(r.reviewed_at) - new Date(r.created_at))}</b>`;
   else if(r.status === "pending") dur = `已等待 <b>${spanText(Date.now() - new Date(r.created_at))}</b>`;
-  const range = r.start_time ? `${lvRange(r)}・${lvLen(r)}`
-    : (r.start_date === r.end_date ? r.start_date : `${r.start_date} 到 ${r.end_date}`) + `・共 ${lvLen(r)}`;
+  const range = (r.start_date === r.end_date ? r.start_date : `${r.start_date} 到 ${r.end_date}`)
+    + `・${isHalf(r) ? PART_TEXT[r.day_part] + "（半天）" : "全天"}・共 ${lvLen(r)}`;
   $("lvdBody").innerHTML = `<div class="salsec lvhead"><span class="pill" style="--c:${c}">${esc(r.type)}</span>
       <div class="st">${LV_STATUS[r.status] || esc(r.status)}</div><div class="rg">${range}</div>${r.note ? `<div class="nt">原因：${esc(r.note)}</div>` : ""}</div>`
+    + (reason ? `<div class="salsec lvreject"><b>駁回原因</b><div>${reason}</div><small>這筆未通過，同一天可以重新申請。</small></div>` : "")
     + (dur ? `<div class="salsec lvdur">${dur}</div>` : "")
     + `<div class="salsec"><h4>時間紀錄</h4><ul class="lvtl">${steps.join("")}</ul></div>`
     + (r.status === "pending" && !r.created_by ? `<button type="button" class="lvcancel" data-cancel="${r.id}">取消這筆申請</button>` : "");
   openLv("lvDetail");
 }
 $("absList").addEventListener("click", e=>{ const c = e.target.closest("[data-lvid]"); if(c) openLeave(c.dataset.lvid); });
-/* 請假相關頁面各占一筆瀏覽紀錄：iPhone 往右滑返回（或按返回鍵）只關掉最上面那頁，回到缺曠查詢，不會跳回打卡 */
+/* 請假相關頁面各占一筆瀏覽紀錄：iPhone 往右滑返回（或按返回鍵）只關掉最上面那頁 */
 const lvStack = [];
 function openLv(id){ openPage($(id)); lvStack.push(id); history.pushState({lv:id}, ""); }
 function swapLv(from, to){   // 送出申請：請假頁換成請假進度頁，不多佔一筆紀錄
@@ -1799,42 +1847,60 @@ $("lvdBody").addEventListener("click", async e=>{
   toast("已取消申請"); backLv(); loadMine(); if(isAdmin) countPending();
 });
 
+/* ---------- 管理員：請假審核（未通過可填駁回原因） ---------- */
 async function loadLeaveAdmin(){
   const {data,error} = await sb.from("leave_requests").select("*").eq("status","pending").order("start_date");
   $("lvAdmin").innerHTML = error ? `<li>讀取失敗：${esc(error.message)}</li>`
-    : data.length ? data.map(r=>`<li style="flex-wrap:wrap"><span>${esc(r.name)}・${esc(r.type)} ${lvRange(r)}<small>${esc(r.note)}</small></span>
-        <span class="prowf" style="margin:0"><button type="button" class="pri" data-lv="${r.id}" data-ok="1">通過</button><button type="button" class="danger" data-lv="${r.id}" data-ok="0">駁回</button></span></li>`).join("")
+    : data.length ? data.map(r=>`<li style="flex-wrap:wrap"><span>${esc(r.name)}・${esc(r.type)} ${lvRange(r)}・${lvLen(r)}<small>${esc(r.note)}</small></span>
+        <span class="prowf" style="margin:0"><button type="button" class="pri" data-lv="${r.id}" data-ok="1">通過</button><button type="button" class="danger" data-lvrej="${r.id}">未通過</button></span>
+        <div class="rejbox" id="rej${r.id}" hidden><input maxlength="200" placeholder="駁回原因（選填，員工看得到）" aria-label="駁回原因">
+          <span class="prowf" style="margin:0"><button type="button" data-rejx="${r.id}">取消</button><button type="button" class="danger" data-lv="${r.id}" data-ok="0">確定未通過</button></span></div></li>`).join("")
     : `<li><small>沒有待審核的請假</small></li>`;
 }
 $("lvAdmin").addEventListener("click", async e=>{
-  const {lv, ok} = e.target.dataset; if(!lv) return;
-  const {error} = await sb.rpc("review_leave", {p_id:+lv, p_approve: ok === "1"});
-  if(error) toast(error.message);
+  const {lv, ok, lvrej, rejx} = e.target.dataset;
+  if(lvrej){ const box = $("rej" + lvrej); box.hidden = false; box.querySelector("input").focus(); return; }
+  if(rejx){ $("rej" + rejx).hidden = true; return; }
+  if(!lv) return;
+  const reason = ok === "1" ? null : ($("rej" + lv).querySelector("input").value.trim() || null);
+  e.target.disabled = true;
+  const {error} = await sb.rpc("review_leave", {p_id:+lv, p_approve: ok === "1", p_reason: reason});
+  if(error) toast(error.message); else toast(ok === "1" ? "已通過" : "已設為未通過");
   loadLeaveAdmin(); loadApprovedLeaves(); loadAttendance(); countPending();
 });
 /* 管理員代請假 */
 async function loadApprovedLeaves(){
   const {data,error} = await sb.from("leave_requests").select("*").eq("status","approved").gte("end_date", todayTpe()).order("start_date");
   $("lvApproved").innerHTML = error ? `<li>讀取失敗：${esc(error.message)}</li>`
-    : data.length ? data.map(r=>`<li style="flex-wrap:wrap"><span>${esc(r.name)}・${esc(r.type)} ${lvRange(r)}<small>${esc(r.note)}${r.created_by ? (r.note ? "｜" : "") + "管理員代請：" + esc(r.created_by) : ""}</small></span>
+    : data.length ? data.map(r=>`<li style="flex-wrap:wrap"><span>${esc(r.name)}・${esc(r.type)} ${lvRange(r)}・${lvLen(r)}<small>${esc(r.note)}${r.created_by ? (r.note ? "｜" : "") + "管理員代請：" + esc(r.created_by) : ""}</small></span>
         <span class="prowf" style="margin:0"><button type="button" class="danger" data-lvdel="${r.id}">撤銷</button></span></li>`).join("")
     : `<li><small>沒有進行中或未來的請假</small></li>`;
 }
+let empCache = [];
 function fillLeaveEmployees(list){
+  empCache = list.filter(e=>e.active && e.role !== "pending");
   const cur = $("alEmp").value;
   $("alEmp").innerHTML = `<option value="" disabled ${cur ? "" : "selected"}>請選擇員工</option>` +
-    list.filter(e=>e.active && e.role !== "pending").map(e=>`<option value="${esc(e.email)}" ${e.email === cur ? "selected" : ""}>${esc(e.name)}</option>`).join("");
+    empCache.map(e=>`<option value="${esc(e.email)}" ${e.email === cur ? "selected" : ""}>${esc(e.name)}</option>`).join("");
 }
-$("alFrom").onchange = ()=>{ if($("alTo").value < $("alFrom").value) $("alTo").value = $("alFrom").value; };
+function showAlPart(){
+  const half = $("alPart").value !== "full";
+  $("alToRow").hidden = half;
+  if(half || ($("alTo").value && $("alTo").value < $("alFrom").value)) $("alTo").value = $("alFrom").value;
+}
+$("alFrom").onchange = showAlPart;
+$("alPart").onchange = showAlPart;
 $("adminLeaveForm").addEventListener("submit", async e=>{
   e.preventDefault();
-  const emp = $("alEmp").selectedOptions[0].textContent;
-  if(!confirm(`確定幫 ${emp} 請「${$("alType").value}」${$("alFrom").value} 到 ${$("alTo").value}？送出後直接通過。`)) return;
+  showAlPart();
+  const emp = $("alEmp").selectedOptions[0].textContent, part = $("alPart").value;
+  const when = part === "full" ? ($("alFrom").value === $("alTo").value ? $("alFrom").value : `${$("alFrom").value} 到 ${$("alTo").value}`) : `${$("alFrom").value} ${PART_TEXT[part]}`;
+  if(!confirm(`確定幫 ${emp} 請「${$("alType").value}」${when}？送出後直接通過。`)) return;
   const btn = e.target.querySelector("button[type=submit]"); btn.disabled = true;
-  const {error} = await sb.rpc("admin_add_leave", {p_email:$("alEmp").value, p_type:$("alType").value, p_from:$("alFrom").value, p_to:$("alTo").value, p_note:$("alNote").value.trim()});
+  const {error} = await sb.rpc("admin_add_leave", {p_email:$("alEmp").value, p_type:$("alType").value, p_from:$("alFrom").value, p_to:$("alTo").value, p_note:$("alNote").value.trim(), p_part:part});
   btn.disabled = false;
   if(error) return toast(error.message);
-  e.target.reset(); toast("已代請假"); loadApprovedLeaves(); loadAttendance();
+  e.target.reset(); showAlPart(); toast("已代請假"); loadApprovedLeaves(); loadAttendance();
 });
 $("lvApproved").addEventListener("click", async e=>{
   const id = e.target.dataset.lvdel; if(!id || !confirm("確定撤銷這筆請假？")) return;
@@ -1842,7 +1908,9 @@ $("lvApproved").addEventListener("click", async e=>{
   if(error) return toast("撤銷失敗：" + error.message);
   loadApprovedLeaves(); loadAttendance();
 });
-const AT_LEAVES = [["公假","gong"],["臨時有事","urgent"],["事假","personal"],["病假","sick"],["喪假","funeral"]];
+
+/* ---------- 管理員：出勤統計（出勤天數、總工時、請假天數） ---------- */
+const AT_LEAVES = [["公假","gong"],["事假","personal"],["病假","sick"],["喪假","funeral"]];
 let atCtx = null;
 function atRange(){
   if($("atMode").value === "y"){
@@ -1852,74 +1920,35 @@ function atRange(){
   const ym = $("atMonth").value;
   return {...monthDays(ym), label:`${+ym.slice(0,4)}年${+ym.slice(5)}月`, year:false};
 }
+const statLine = p => `出勤 ${p.present_days} 天・工時 ${hmShort(p.work_minutes)}・請假 ${fmtDays(p.leave_days)} 天`;
+const leaveLine = p => AT_LEAVES.filter(([,k])=>+p[k]).map(([t,k])=>`${t} ${fmtDays(p[k])}`).join("・");
 async function loadAttendance(){
   if(!$("atMonth").value) $("atMonth").value = todayTpe().slice(0,7);
   if(!$("atYear").value) $("atYear").value = todayTpe().slice(0,4);
   const yearMode = $("atMode").value === "y";
   $("atMonth").style.display = yearMode ? "none" : "";
   $("atYear").style.display = yearMode ? "" : "none";
-  atCtx = atRange();
-  if(yearMode) return loadYearAttendance(atCtx);
-  const r = atCtx;
-  const [att, sum] = await Promise.all([sb.rpc("attendance", monthDays($("atMonth").value)), sb.rpc("attendance_summary", {p_from:r.p_from, p_to:r.p_to})]);
-  if(atCtx !== r) return;
-  const error = att.error || sum.error;
-  if(error){ $("atList").innerHTML = `<li>讀取失敗：${esc(error.message)}</li>`; return; }
-  const people = {};
-  sum.data.forEach(x=>people[x.email] = {email:x.email, name:x.name, pres:x.present_days, req:x.required_days, by:{}, abs:[]});
-  att.data.forEach(x=>{ const p = people[x.email] ||= {email:x.email, name:x.name, by:{}, abs:[]}; (p.by[x.status] ||= []).push(md(x.day)); if(x.status === "曠職") p.abs.push(x.day); });
-  const order = ["曠職","公假","臨時有事","事假","病假","喪假"];
-  $("atList").innerHTML = Object.values(people).map(p=>`<li class="atrow"><div class="atmain" data-ad="${esc(p.email)}"><div class="atinfo"><b>${esc(p.name)}</b>${p.req != null ? `<small>出勤 ${p.pres} 日 / 應出勤 ${p.req} 日</small>` : ""}${order.filter(k=>p.by[k]).map(k=>
-      `<small${k === "曠職" ? ' style="color:var(--danger)"' : ""}>${k} ${p.by[k].length} 日：${p.by[k].join("、")}</small>`).join("")}</div><button type="button" class="atgo">明細<i>›</i></button></div>
-      ${p.abs.length ? `<div class="atfix">${p.abs.map(d=>`<button type="button" data-absemp="${esc(p.email)}" data-absday="${d}">${md(d)} 補請假</button>`).join("")}</div>` : ""}</li>`).join("")
-    || `<li><small>還沒有人員</small></li>`;
-}
-async function loadYearAttendance(r){
+  const r = atCtx = atRange();
   $("atList").innerHTML = `<li><small>讀取中…</small></li>`;
-  const months = Array.from({length:12}, (_,i)=>sb.rpc("attendance", monthDays(`${r.y}-${p2(i+1)}`)));
-  const [sum, ...ms] = await Promise.all([sb.rpc("attendance_summary", {p_from:r.p_from, p_to:r.p_to}), ...months]);
+  const {data, error} = await sb.rpc("attendance_stats", {p_from:r.p_from, p_to:r.p_to});
   if(atCtx !== r) return;                                  // 讀取期間已切換月份或年度
-  if(sum.error){ $("atList").innerHTML = `<li>讀取失敗：${esc(sum.error.message)}</li>`; return; }
-  const ab = {};
-  ms.forEach(m=>(m.data || []).forEach(x=>{ if(x.status === "曠職") ab[x.email] = (ab[x.email] || 0) + 1; }));
-  $("atList").innerHTML = sum.data.map(p=>{
-    const parts = [ab[p.email] ? `<b style="color:var(--danger)">曠職 ${ab[p.email]} 日</b>` : ""]
-      .concat(AT_LEAVES.filter(([,k])=>p[k]).map(([t,k])=>`${t} ${p[k]} 日`)).filter(Boolean);
-    return `<li class="atrow"><div class="atmain" data-ad="${esc(p.email)}"><div class="atinfo"><b>${esc(p.name)}</b><small>${r.label}：出勤 ${p.present_days} 日 / 應出勤 ${p.required_days} 日</small>${parts.length ? `<small>${parts.join("・")}</small>` : ""}</div><button type="button" class="atgo">明細<i>›</i></button></div></li>`;
-  }).join("") || `<li><small>還沒有人員</small></li>`;
+  if(error){ $("atList").innerHTML = `<li>讀取失敗：${esc(error.message)}</li>`; return; }
+  $("atList").innerHTML = data.map(p=>`<li class="atrow"><div class="atmain" data-ad="${esc(p.email)}"><div class="atinfo"><b>${esc(p.name)}</b>
+      <small>${r.year ? r.label + "：" : ""}${statLine(p)}</small>${leaveLine(p) ? `<small>${leaveLine(p)}</small>` : ""}</div><button type="button" class="atgo">明細<i>›</i></button></div></li>`).join("")
+    || `<li><small>還沒有技師</small></li>`;
 }
 $("atMonth").onchange = loadAttendance;
 $("atYear").onchange = loadAttendance;
 $("atMode").onchange = loadAttendance;
 $("atList").addEventListener("click", e=>{
-  const {absemp, absday, sal} = e.target.dataset;
-  if(sal) return openSalary(sal);
-  if(!absemp){
-    const row = e.target.closest("[data-ad]");
-    if(row) openAtDetail(row.dataset.ad);
-    return;
-  }
-  $("alEmp").value = absemp; $("alFrom").value = absday; $("alTo").value = absday; $("alType").value = "";
-  $("adminLeaveForm").scrollIntoView({behavior:"smooth", block:"center"});
-  $("alType").focus(); toast("請選擇假別後送出");
+  const row = e.target.closest("[data-ad]");
+  if(row) openAtDetail(row.dataset.ad);
 });
 
-/* 出勤明細：點出勤統計的員工進來，月看每天，年度看每月（點月份再看每天） */
+/* 出勤明細：點出勤統計的員工進來，月看每天（可點時段修改、補卡），年度看每月 */
 let adCur = null;
 const wkday = d => tpe(new Date(d + "T00:00:00+08:00"), {weekday:"short"});
-const durText = m => `${Math.floor(m/60)} 小時${m % 60 ? ` ${m % 60} 分` : ""}`;
-/* 工時：上班/回來 開始算，外出/下班 停止 */
-function workMins(ps, isToday){
-  let start = null, sum = 0;
-  ps.forEach(p=>{
-    const t = Date.parse(p.punched_at);
-    if(["in","urgent_back","meal_back"].includes(p.kind)){ if(start === null) start = t; }
-    else if(start !== null){ sum += t - start; start = null; }
-  });
-  const open = start !== null;
-  if(open && isToday) sum += Date.now() - start;
-  return {mins:Math.round(sum / 60000), open};
-}
+const sesCache = {};                     // id → 打卡時段，給修改視窗用
 function openPage(el){ el.classList.remove("closing"); el.classList.add("show"); el.scrollTop = 0; document.body.classList.add("salopen"); }
 function closePage(el, done){
   if(!el.classList.contains("show")) return;
@@ -1944,82 +1973,77 @@ $("adBack").onclick = ()=>{
   closeAtDetail();
 };
 function adSalary(email, r){ const keep = atCtx; atCtx = r; openSalary(email).finally(()=>{ atCtx = keep; }); }
-async function showAdMonth(r){
-  const cur = adCur; cur.inMonth = !!cur.year;
-  $("atDetail").scrollTop = 0;
+async function showAdMonth(r, keepScroll){
+  const cur = adCur; cur.inMonth = !!cur.year; cur.r = r; cur.view = "month";
+  if(!keepScroll) $("atDetail").scrollTop = 0;
   $("adTitle").textContent = `${cur.name || "出勤明細"}・${r.label}`;
-  $("adBody").innerHTML = `<div class="note">讀取中…</div>`;
+  if(!keepScroll) $("adBody").innerHTML = `<div class="note">讀取中…</div>`;
   const [start] = dayRange(r.p_from), [, end] = dayRange(r.p_to);
-  const [att, pun, hol, sum] = await Promise.all([
-    sb.rpc("attendance", {p_from:r.p_from, p_to:r.p_to}),
-    sb.from("punches").select("kind,punched_at").eq("email", cur.email).gte("punched_at", start).lt("punched_at", end).order("punched_at"),
-    sb.from("punch_holidays").select("day,note").gte("day", r.p_from).lte("day", r.p_to),
-    sb.rpc("attendance_summary", {p_from:r.p_from, p_to:r.p_to})
+  const [st, ses, lv] = await Promise.all([
+    sb.rpc("attendance_stats", {p_from:r.p_from, p_to:r.p_to}),
+    sb.from("punch_sessions").select("*").eq("email", cur.email).gte("clock_in", start).lt("clock_in", end).order("clock_in"),
+    sb.from("leave_requests").select("*").eq("email", cur.email).eq("status","approved").lte("start_date", r.p_to).gte("end_date", r.p_from)
   ]);
   if(adCur !== cur) return;
-  const err = att.error || pun.error || hol.error || sum.error;
+  const err = st.error || ses.error || lv.error;
   if(err){ $("adBody").innerHTML = `<div class="note">讀取失敗：${esc(err.message)}</div>`; return; }
-  const me = sum.data.find(x=>x.email === cur.email) || {};
-  cur.name = me.name || cur.name;
+  const me = st.data.find(x=>x.email === cur.email) || {};
+  cur.name = me.name || (empCache.find(e=>e.email === cur.email) || {}).name || cur.email;
   $("adTitle").textContent = `${cur.name}・${r.label}`;
-  const st = {}; att.data.filter(x=>x.email === cur.email).forEach(x=>st[x.day] = x.status);
-  const hd = {}; hol.data.forEach(h=>hd[h.day] = h.note || "公休");
-  const byDay = {}; pun.data.forEach(p=>(byDay[new Intl.DateTimeFormat("en-CA", {timeZone:"Asia/Taipei"}).format(new Date(p.punched_at))] ||= []).push(p));
-  const absN = Object.values(st).filter(v=>v === "曠職").length;
-  let totalMins = 0;
+  const byDay = {}; ses.data.forEach(s=>{ sesCache[s.id] = s; (byDay[tpeDay(s.clock_in)] ||= []).push(s); });
+  const lvDay = {}; lv.data.forEach(x=>dayList(x.start_date < r.p_from ? r.p_from : x.start_date, x.end_date > r.p_to ? r.p_to : x.end_date)
+    .forEach(d=>(lvDay[d] ||= []).push(x)));
   const today = todayTpe(), last = r.p_to < today ? r.p_to : today, rows = [];
-  for(let t = Date.parse(last + "T00:00:00Z"), s0 = Date.parse(r.p_from + "T00:00:00Z"); t >= s0; t -= 864e5){
-    const d = new Date(t).toISOString().slice(0,10), ps = byDay[d] || [];
-    const sun = new Date(t).getUTCDay() === 0, status = st[d];
-    let tag = "";
-    if(status === "曠職") tag = `<span class="adtag bad">曠職</span>`;
-    else if(status) tag = `<span class="adtag lv">${esc(status)}</span>`;
-    else if(hd[d]) tag = `<span class="adtag off">${esc(hd[d])}</span>`;
-    else if(sun) tag = `<span class="adtag off">週日公休</span>`;
-    let body = "";
-    if(ps.length){
-      const w = workMins(ps, d === today); totalMins += w.mins;
-      const wt = w.mins || !w.open ? `<span class="adtag">工時 ${durText(w.mins)}</span>` : "";
-      tag = [tag, wt].filter(Boolean).join(" ") || `<span class="adtag off">工時未完成</span>`;
-      body = `<div class="adps">${ps.map(p=>`<span>${kindText(p.kind)}<b>${hhmm(p.punched_at)}</b></span>`).join("")}</div>`
-        + (w.open && d !== today ? `<div class="adwarn">沒有打${ps[ps.length-1].kind === "in" || /_back$/.test(ps[ps.length-1].kind) ? "下班" : "回來"}卡（工時只算到最後一次打卡）</div>` : "");
-    }else if(!tag && d === today) tag = `<span class="adtag off">今天尚未打卡</span>`;
-    else if(!tag) tag = `<span class="adtag off">沒有打卡</span>`;
-    rows.push(`<div class="adday"><div class="t"><b>${md(d)}（${wkday(d)}）</b><span>${tag}</span></div>${body}</div>`);
+  for(const d of (r.p_from <= last ? dayList(r.p_from, last).reverse() : [])){
+    const ps = byDay[d] || [], ls = lvDay[d] || [];
+    const tags = ls.map(x=>`<span class="adtag lv">${esc(x.type)}${isHalf(x) ? PART_TEXT[x.day_part] : ""}</span>`);
+    if(ps.length) tags.push(`<span class="adtag">工時 ${hmShort(ps.reduce((a,s)=>a + sesMins(s), 0))}</span>`);
+    else if(!ls.length) tags.push(`<span class="adtag off">${isSun(d) ? "週日" : d === today ? "今天尚未打卡" : "沒有打卡"}</span>`);
+    const open = ps.some(s=>!s.clock_out) && d !== today;
+    rows.push(`<div class="adday"><div class="t"><b>${md(d)}（${wkday(d)}）</b><span>${tags.join(" ")}</span></div>
+      <div class="adps">${ps.map(s=>`<button type="button" class="adses${s.clock_out ? "" : " open"}" data-ses="${s.id}">${hhmm(s.clock_in)} - ${s.clock_out ? hhmm(s.clock_out) : "未打下班"}<b>✎</b></button>`).join("")}<button type="button" class="adadd" data-addday="${d}">＋ 補卡</button></div>
+      ${open ? `<div class="adwarn">有時段沒打下班卡，點該時段即可補上下班時間</div>` : ""}</div>`);
   }
-  const lv = AT_LEAVES.filter(([,k])=>me[k]).map(([t,k])=>`<div><span>${t}</span><b>${me[k]}</b></div>`).join("");
+  const lvTiles = AT_LEAVES.filter(([,k])=>+me[k]).map(([t,k])=>`<div><span>${t}</span><b>${fmtDays(me[k])}</b></div>`).join("");
   $("adBody").innerHTML = `
     <div class="salsec"><div class="adtiles">
-      <div><span>應出勤</span><b>${me.required_days ?? "-"}</b></div>
-      <div><span>實際出勤</span><b>${me.present_days ?? "-"}</b></div>
-      <div class="${absN ? "bad" : ""}"><span>曠職</span><b>${absN}</b></div>
-      ${lv}
-      <div><span>總工時</span><b style="font-size:17px">${Math.floor(totalMins/60)}時${p2(totalMins % 60)}分</b></div>
+      <div><span>出勤天數</span><b>${me.present_days ?? 0}</b></div>
+      <div><span>總工時</span><b style="font-size:17px">${hmShort(me.work_minutes ?? 0)}</b></div>
+      <div><span>請假天數</span><b>${fmtDays(me.leave_days ?? 0)}</b></div>
+      ${lvTiles}
     </div></div>
-    <div class="salsec"><h4>每日紀錄</h4>${rows.join("") || `<div class="note" style="text-align:left">這段期間還沒開始</div>`}</div>
+    <div class="salsec"><h4>每日紀錄（點時段可修改，＋補卡可新增一筆）</h4>${rows.join("") || `<div class="note" style="text-align:left">這段期間還沒開始</div>`}</div>
     <div style="margin-top:14px"><button type="button" class="pri" style="width:100%;padding:14px;font-size:16px;border-radius:14px" id="adSal">薪資單 PDF・${r.label}</button></div>`;
   $("adSal").onclick = ()=>adSalary(cur.email, r);
 }
+$("adBody").addEventListener("click", e=>{
+  const s = e.target.closest("[data-ses]"), a = e.target.closest("[data-addday]");
+  if(s) openSes(sesCache[s.dataset.ses]);
+  else if(a && adCur) openSes(null, {email:adCur.email, name:adCur.name, day:a.dataset.addday});
+});
 async function showAdYear(r){
-  const cur = adCur; cur.inMonth = false;
+  const cur = adCur; cur.inMonth = false; cur.view = "year";
   $("atDetail").scrollTop = 0;
   $("adTitle").textContent = `${cur.name || "出勤明細"}・${r.label}`;
   $("adBody").innerHTML = `<div class="note">讀取中…</div>`;
   const now = todayTpe().slice(0,7);
   const ms = Array.from({length:12}, (_,i)=>`${r.y}-${p2(i+1)}`).filter(ym=>ym <= now);
-  const res = await Promise.all(ms.flatMap(ym=>{ const q = monthDays(ym); return [sb.rpc("attendance_summary", q), sb.rpc("attendance", q)]; }));
+  const res = await Promise.all([sb.rpc("attendance_stats", {p_from:r.p_from, p_to:r.p_to}), ...ms.map(ym=>sb.rpc("attendance_stats", monthDays(ym)))]);
   if(adCur !== cur) return;
   const bad = res.find(x=>x.error);
   if(bad){ $("adBody").innerHTML = `<div class="note">讀取失敗：${esc(bad.error.message)}</div>`; return; }
+  const yr = res[0].data.find(x=>x.email === cur.email) || {};
+  cur.name = yr.name || cur.name;
   const rows = ms.map((ym,i)=>{
-    const me = res[i*2].data.find(x=>x.email === cur.email) || {};
-    cur.name = me.name || cur.name;
-    const absN = res[i*2+1].data.filter(x=>x.email === cur.email && x.status === "曠職").length;
-    const parts = [absN ? `<b style="color:var(--danger)">曠職 ${absN}</b>` : ""].concat(AT_LEAVES.filter(([,k])=>me[k]).map(([t,k])=>`${t} ${me[k]}`)).filter(Boolean);
-    return `<div class="admon" data-ym="${ym}"><span><b>${+ym.slice(5)} 月</b><small>出勤 ${me.present_days ?? 0} 日 / 應出勤 ${me.required_days ?? 0} 日${parts.length ? "・" + parts.join("・") : ""}</small></span><span class="adgo">每日 ›</span></div>`;
+    const me = res[i+1].data.find(x=>x.email === cur.email) || {present_days:0, work_minutes:0, leave_days:0};
+    return `<div class="admon" data-ym="${ym}"><span><b>${+ym.slice(5)} 月</b><small>${statLine(me)}${leaveLine(me) ? "・" + leaveLine(me) : ""}</small></span><span class="adgo">每日 ›</span></div>`;
   }).reverse();
   $("adTitle").textContent = `${cur.name}・${r.label}`;
-  $("adBody").innerHTML = `<div class="salsec"><h4>各月份（點月份看每天）</h4>${rows.join("") || `<div class="note" style="text-align:left">這個年度還沒開始</div>`}</div>
+  $("adBody").innerHTML = `<div class="salsec"><div class="adtiles">
+      <div><span>出勤天數</span><b>${yr.present_days ?? 0}</b></div>
+      <div><span>總工時</span><b style="font-size:17px">${hmShort(yr.work_minutes ?? 0)}</b></div>
+      <div><span>請假天數</span><b>${fmtDays(yr.leave_days ?? 0)}</b></div></div></div>
+    <div class="salsec"><h4>各月份（點月份看每天）</h4>${rows.join("") || `<div class="note" style="text-align:left">這個年度還沒開始</div>`}</div>
     <div style="margin-top:14px"><button type="button" class="pri" style="width:100%;padding:14px;font-size:16px;border-radius:14px" id="adSal">薪資單 PDF・${r.label}</button></div>`;
   $("adSal").onclick = ()=>adSalary(cur.email, r);
   $("adBody").querySelectorAll("[data-ym]").forEach(el=>el.onclick = ()=>{
@@ -2028,13 +2052,61 @@ async function showAdYear(r){
   });
 }
 
+/* ---------- 管理員：修改／補填單筆打卡時段 ---------- */
+let seCur = null;
+const toIso = (day, t) => new Date(`${day}T${t}:00+08:00`).toISOString();
+const nextDay = d => new Date(Date.parse(d + "T00:00:00Z") + 864e5).toISOString().slice(0,10);
+function openSes(s, preset){
+  seCur = s ? {id:s.id, email:s.email} : {id:null, email:preset && preset.email || ""};
+  const day = s ? tpeDay(s.clock_in) : (preset && preset.day) || $("paDay").value || todayTpe();
+  $("seTitle").textContent = s ? `修改打卡・${s.name}` : `補打卡${preset && preset.name ? "・" + preset.name : ""}`;
+  $("seEmpWrap").hidden = !!seCur.email;
+  $("seEmp").innerHTML = `<option value="" disabled selected>請選擇員工</option>` + empCache.map(e=>`<option value="${esc(e.email)}">${esc(e.name)}</option>`).join("");
+  $("seDay").value = day; $("seDay").disabled = !!s;
+  $("seIn").value = s ? hhmm(s.clock_in) : "";
+  $("seOut").value = s && s.clock_out ? hhmm(s.clock_out) : "";
+  $("seDel").hidden = !s;
+  $("seInfo").innerHTML = !s ? "填上班時間，下班時間還在上班可以先空著。"
+    : [s.in_distance_m != null ? `上班打卡距店 ${s.in_distance_m} 公尺` : "",
+       s.out_distance_m != null ? `下班打卡距店 ${s.out_distance_m} 公尺` : "",
+       s.edited_by ? `最後由 ${esc(s.edited_by)} 於 ${esc(fmtDT(s.edited_at))} 修改` : ""].filter(Boolean).join("<br>");
+  openPage($("sesEdit"));
+}
+function afterSesChange(){
+  loadDay(); loadAttendance();
+  if(adCur && adCur.view === "month" && $("atDetail").classList.contains("show")) showAdMonth(adCur.r, true);
+}
+$("seBack").onclick = ()=> closePage($("sesEdit"));
+$("seForm").addEventListener("submit", async e=>{
+  e.preventDefault();
+  const email = seCur.email || $("seEmp").value, day = $("seDay").value, tin = $("seIn").value, tout = $("seOut").value;
+  if(!email) return toast("請選擇員工");
+  if(!day || !tin) return toast("請填日期和上班時間");
+  let outDay = day;
+  if(tout && tout <= tin){
+    if(!confirm(`下班時間 ${tout} 比上班時間 ${tin} 早，要當作隔天 ${tout} 下班嗎？`)) return;
+    outDay = nextDay(day);
+  }
+  const btn = e.target.querySelector("button[type=submit]"); btn.disabled = true;
+  const {error} = await sb.rpc("admin_save_session", {p_id:seCur.id, p_email:email, p_in:toIso(day, tin), p_out:tout ? toIso(outDay, tout) : null});
+  btn.disabled = false;
+  if(error) return toast(error.message);
+  toast(seCur.id ? "已修改" : "已補打卡"); closePage($("sesEdit")); afterSesChange();
+});
+$("seDel").onclick = async ()=>{
+  if(!seCur.id || !confirm("確定刪除這筆打卡？刪除後無法復原。")) return;
+  const {error} = await sb.rpc("admin_delete_session", {p_id:seCur.id});
+  if(error) return toast(error.message);
+  toast("已刪除"); closePage($("sesEdit")); afterSesChange();
+};
+
 /* 薪資確認單（依 永鑫員工薪資確認單 範本，列印成 PDF） */
 const SAL_ITEMS = [["本薪",""],["加班費",""],["半年獎金",""],["勞保","三個月繳一次錢"],["健保",""],["團保","一年一次錢"],["新車獎金",""],["過年紅包 / 半年獎金",""]];
 $("salItems").innerHTML = SAL_ITEMS.map(([n],i)=>`<label class="salf">${esc(n)}（金額）<input id="salA${i}" inputmode="decimal" autocomplete="off"></label><label class="salf">${esc(n)}（備註）<input id="salN${i}" maxlength="40" autocomplete="off"></label>`).join("");
 let salCur = null;
 async function openSalary(email){
   const r = atCtx; if(!r) return;
-  const {data,error} = await sb.rpc("attendance_summary", {p_from:r.p_from, p_to:r.p_to});
+  const {data,error} = await sb.rpc("attendance_stats", {p_from:r.p_from, p_to:r.p_to});
   if(error) return toast(error.message);
   const x = data.find(v=>v.email === email); if(!x) return toast("找不到這位員工");
   const unit = r.year ? "年度" : "本月";
@@ -2049,8 +2121,8 @@ async function openSalary(email){
   $("salReqLabel").textContent = `${unit}應出勤天數`;
   SAL_ITEMS.forEach(([,note],i)=>{ $("salA"+i).value = ""; $("salN"+i).value = note; });
   $("salNet").value = ""; $("salNetNote").value = "";
-  $("salReq").value = x.required_days; $("salPres").value = x.present_days;
-  $("salAnn").value = ""; $("salLeave").value = x.sick + x.personal;
+  $("salReq").value = ""; $("salPres").value = x.present_days;   // 已不設公休日，應出勤天數由管理員自行填寫
+  $("salAnn").value = ""; $("salLeave").value = fmtDays(Number(x.sick) + Number(x.personal));
   openPage($("salModal"));
 }
 const salMoney = v => { const t = String(v).trim().replace(/,/g,""); return t !== "" && !isNaN(t) ? Number(t).toLocaleString("en-US") : v.trim(); };
@@ -2116,31 +2188,6 @@ $("salGo").onclick = async ()=>{
 };
 window.addEventListener("afterprint", ()=>{ document.body.classList.remove("salprint"); if(salCur && salCur.title) document.title = salCur.title; });
 
-async function loadHolidays(){
-  const {data,error} = await sb.from("punch_holidays").select("*").gte("day", todayTpe().slice(0,4) + "-01-01").order("day");
-  $("holList").innerHTML = error ? `<li>讀取失敗：${esc(error.message)}</li>`
-    : data.map(h=>`<li><span>${esc(h.day)}<small>${esc(h.note)}</small></span><button type="button" data-hol="${esc(h.day)}">移除</button></li>`).join("");
-}
-$("holForm").addEventListener("submit", async e=>{
-  e.preventDefault();
-  const from = $("holDay").value, to = $("holEnd").value || from;
-  if(to < from) return toast("結束日期不能早於開始日期");
-  const days = [];
-  for(let t = Date.parse(from + "T00:00:00Z"), end = Date.parse(to + "T00:00:00Z"); t <= end; t += 864e5) days.push(new Date(t).toISOString().slice(0,10));
-  if(days.length > 62) return toast("一次最多加 62 天");
-  const note = $("holNote").value.trim();
-  const {error} = await sb.from("punch_holidays").upsert(days.map(day=>({day, note})));
-  if(error) return toast("新增失敗：" + error.message);
-  e.target.reset(); loadHolidays(); loadAttendance(); toast(days.length > 1 ? `已新增 ${days.length} 天` : "已新增");
-});
-$("holDay").onchange = ()=>{ if($("holEnd").value && $("holEnd").value < $("holDay").value) $("holEnd").value = $("holDay").value; };
-$("holList").addEventListener("click", async e=>{
-  const day = e.target.dataset.hol; if(!day || !confirm(`移除公休日 ${day}？`)) return;
-  const {error} = await sb.from("punch_holidays").delete().eq("day", day);
-  if(error) return toast("移除失敗：" + error.message);
-  loadHolidays(); loadAttendance();
-});
-
 /* 管理者：打卡管理頁 */
 let settings = null;
 function showPunchAdmin(){
@@ -2149,16 +2196,21 @@ function showPunchAdmin(){
   $("punchAdmin").classList.add("show");
   window.scrollTo(0,0);
   if(!$("paDay").value) $("paDay").value = todayTpe();
-  loadDay(); loadEmployees(); loadSettings(); loadLeaveAdmin(); loadApprovedLeaves(); loadAttendance(); loadHolidays();
+  loadDay(); loadEmployees(); loadSettings(); loadLeaveAdmin(); loadApprovedLeaves(); loadAttendance();
 }
 async function loadDay(){
   if(!$("paDay").value) return;
   const [from, to] = dayRange($("paDay").value);
-  const {data,error} = await sb.from("punches").select("*").gte("punched_at", from).lt("punched_at", to).order("punched_at");
+  const {data,error} = await sb.from("punch_sessions").select("*").gte("clock_in", from).lt("clock_in", to).order("clock_in");
+  if(!error) data.forEach(s=>sesCache[s.id] = s);
+  const where = s => s.edited_by ? "管理員補登／修改" : `距店面 ${s.in_distance_m ?? "-"}${s.out_distance_m != null ? " / " + s.out_distance_m : ""} 公尺`;
   $("paList").innerHTML = error ? `<li>讀取失敗：${esc(error.message)}</li>`
-    : data.length ? data.map(p=>`<li><span>${esc(p.name)}<small>距店面 ${esc(p.distance_m)} 公尺</small></span><b>${kindText(p.kind)} ${hhmm(p.punched_at)}</b></li>`).join("")
+    : data.length ? data.map(s=>`<li><span>${esc(s.name)}<small>${esc(where(s))}</small></span>
+        <span class="prowf" style="margin:0;flex-wrap:nowrap"><b${s.clock_out ? "" : ' class="live"'}>${hhmm(s.clock_in)} - ${s.clock_out ? hhmm(s.clock_out) : "上班中"}</b><button type="button" data-ses="${s.id}">修改</button></span></li>`).join("")
     : `<li><small>這天沒有打卡紀錄</small></li>`;
 }
+$("paList").addEventListener("click", e=>{ const b = e.target.closest("[data-ses]"); if(b) openSes(sesCache[b.dataset.ses]); });
+$("paAdd").onclick = ()=> openSes(null, {day:$("paDay").value});
 const ROLE_TEXT = {pending:"待審核", tech:"技師", admin:"管理員"};
 async function countPending(){
   // 帳號審核只有 OWNER 能做；請假所有管理員都能審
