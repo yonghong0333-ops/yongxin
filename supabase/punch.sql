@@ -63,7 +63,7 @@ create table if not exists public.punches (
   id         bigint generated always as identity primary key,
   email      text not null,
   name       text not null,
-  kind       text not null check (kind in ('in','out')),
+  kind       text not null,   -- in 上班 / out 下班 / urgent 臨時有事
   punched_at timestamptz not null default now(),
   lat        double precision not null,
   lng        double precision not null,
@@ -71,6 +71,8 @@ create table if not exists public.punches (
   distance_m int not null,
   ip         text not null
 );
+alter table public.punches drop constraint if exists punches_kind_check;
+alter table public.punches add constraint punches_kind_check check (kind in ('in','out','urgent'));
 create index if not exists punches_time_idx  on public.punches (punched_at desc);
 create index if not exists punches_email_idx on public.punches (email, punched_at desc);
 
@@ -148,7 +150,7 @@ begin
     where email = lower(auth.jwt() ->> 'email') and active and role <> 'pending'
     for update;   -- 避免連點兩下寫入兩筆
   if not found then raise exception '你不在員工名單內'; end if;
-  if p_kind is null or p_kind not in ('in','out') then raise exception '打卡類型不正確'; end if;
+  if p_kind is null or p_kind not in ('in','out','urgent') then raise exception '打卡類型不正確'; end if;
   if (now() at time zone 'Asia/Taipei')::time not between '08:30' and '23:00' then
     raise exception '打卡時間是 08:30 到 23:00';
   end if;
@@ -177,6 +179,18 @@ begin
   if exists (select 1 from public.punches
              where email = me.email and kind = p_kind and punched_at > now() - interval '1 minute') then
     raise exception '剛剛已經打過卡了';
+  end if;
+
+  -- 臨時有事：要先打過今天的上班卡，且還沒下班
+  if p_kind = 'urgent' then
+    if not exists (select 1 from public.punches where email = me.email and kind = 'in'
+                   and (punched_at at time zone 'Asia/Taipei')::date = (now() at time zone 'Asia/Taipei')::date) then
+      raise exception '今天還沒打上班卡；整天不來請到「缺曠查詢」請假';
+    end if;
+    if exists (select 1 from public.punches where email = me.email and kind in ('out','urgent')
+               and (punched_at at time zone 'Asia/Taipei')::date = (now() at time zone 'Asia/Taipei')::date) then
+      raise exception '今天已經打過下班或臨時有事了';
+    end if;
   end if;
 
   insert into public.punches (email, name, kind, lat, lng, accuracy_m, distance_m, ip)
@@ -288,18 +302,21 @@ end $$;
 create or replace function public.attendance(p_from date, p_to date)
 returns table (email text, name text, day date, status text)
 language sql stable security definer set search_path = '' as $$
-  select e.email, e.name, d.day, coalesce(l.type, '曠職')
+  select e.email, e.name, d.day, coalesce(l.type, u.type, '曠職')
   from public.punch_employees e
   cross join lateral (select g::date as day
                       from generate_series(p_from, least(p_to, p_from + 62), interval '1 day') g) d
   left join lateral (select r.type from public.leave_requests r
                      where r.email = e.email and r.status = 'approved'
                        and d.day between r.start_date and r.end_date limit 1) l on true
+  left join lateral (select '臨時有事'::text as type from public.punches p
+                     where p.email = e.email and p.kind = 'urgent'
+                       and (p.punched_at at time zone 'Asia/Taipei')::date = d.day limit 1) u on true
   where e.active and e.role <> 'pending'
     and (public.is_admin() or e.email = lower(auth.jwt() ->> 'email'))
     and extract(isodow from d.day) <> 7
     and not exists (select 1 from public.punch_holidays h where h.day = d.day)
-    and (l.type is not null or (
+    and (l.type is not null or u.type is not null or (
           d.day > e.joined_on
           and (d.day < public.taipei_now()::date
                or (d.day = public.taipei_now()::date and public.taipei_now()::time >= '23:00'))
