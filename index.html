@@ -63,9 +63,10 @@
   #salaryPrint td.amt{text-align:right}
   #salaryPrint td.c{text-align:center}
   #salaryPrint td.small{font-size:9pt;color:#555}
-  #salaryPrint .foot{font-size:9pt;color:#555;text-align:left}
+  #salaryPrint .foot{display:block;margin-top:0;font-size:9pt;color:#555;text-align:left}
   /* 手機版會把表格改成卡片（max-width:700px），薪資單一律維持表格，A4 直向一頁 */
   #salaryPrint{box-sizing:border-box;width:210mm;max-width:none;padding:12mm 15mm 0;font-size:10.5pt}
+  #salaryPrint.salpdf{display:block;position:absolute;left:-10000px;top:0;background:#fff;padding-bottom:12mm}
   #salaryPrint table{display:table!important;margin-bottom:9px}
   #salaryPrint colgroup{display:table-column-group!important}
   #salaryPrint col{display:table-column!important}
@@ -620,7 +621,7 @@
       <label class="salf">特休 / 年假（天）<input id="salAnn" inputmode="decimal" autocomplete="off"></label>
       <label class="salf">病假 / 事假（天）<input id="salLeave" inputmode="decimal" autocomplete="off"></label>
     </div></div>
-    <div class="note" style="text-align:left">按「產生 PDF」後，在列印畫面選「儲存成 PDF」（iPhone 請按分享，再選「儲存到檔案」）。</div>
+    <div class="note" style="text-align:left">按「產生 PDF」會直接下載 PDF 檔（iPhone 存在「檔案」App 的「下載項目」）。</div>
   </div>
   <div class="salbot"><div class="salact">
     <button type="button" id="salCancel">取消</button>
@@ -1621,17 +1622,39 @@ function salaryHtml(){
   <div class="foot">備註：黃色欄位請填寫。本單僅供薪資確認與簽名使用。</div>`;
 }
 $("salCancel").onclick = $("salBack").onclick = ()=>{ $("salModal").classList.remove("show"); document.body.classList.remove("salopen"); if(salCur && salCur.title) document.title = salCur.title; };
-$("salGo").onclick = ()=>{
+$("salGo").onclick = async ()=>{
   const name = $("salName").value.trim();
   if(!name) return toast("請填寫員工姓名");
   if(name !== salCur.saved){                                    // 記住這位員工的薪資單姓名，下次自動帶入
     sb.rpc("admin_set_full_name", {p_email:salCur.email, p_name:name}).then(({error})=>{ if(error) toast("姓名沒存到：" + error.message); else salCur.saved = name; });
   }
-  $("salaryPrint").innerHTML = salaryHtml();
-  salCur.title ||= document.title;
-  document.title = `永鑫員工薪資確認單_${name}_${$("salPeriod").value.trim() || salCur.r.label}`;
-  document.body.classList.add("salprint");
-  window.print();
+  /* 直接產生 PDF 檔下載（不經過列印畫面） */
+  const btn = $("salGo"), old = btn.textContent, host = $("salaryPrint");
+  const fname = `永鑫員工薪資確認單_${name}_${$("salPeriod").value.trim() || salCur.r.label}`.replace(/[\\/:*?"<>|]/g,"") + ".pdf";
+  btn.disabled = true; btn.textContent = "產生中…";
+  try{
+    await loadScript(H2C_URL, ()=>window.html2canvas);
+    await loadScript(JSPDF_URL, ()=>window.jspdf);
+    host.innerHTML = salaryHtml();
+    host.classList.add("salpdf");
+    if(document.fonts && document.fonts.ready) await document.fonts.ready;
+    const canvas = await window.html2canvas(host, {
+      scale:3, backgroundColor:"#ffffff", useCORS:true, windowWidth:900,
+      onclone:(doc)=>{ const el = doc.getElementById("salaryPrint"); if(el){ el.style.left = "0"; el.style.top = "0"; } }
+    });
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({unit:"mm", format:"a4", orientation:"portrait"});
+    let w = 210, h = canvas.height * w / canvas.width;
+    if(h > 297){ h = 297; w = canvas.width * h / canvas.height; }   // 保險：超過一頁就等比例縮小
+    pdf.addImage(canvas.toDataURL("image/jpeg", 0.95), "JPEG", (210 - w)/2, 0, w, h);
+    pdf.save(fname);
+    toast("PDF 已下載");
+  }catch(err){
+    toast("產生 PDF 失敗：" + (err && err.message || err));
+  }finally{
+    host.classList.remove("salpdf"); host.innerHTML = "";
+    btn.disabled = false; btn.textContent = old;
+  }
 };
 window.addEventListener("afterprint", ()=>{ document.body.classList.remove("salprint"); if(salCur && salCur.title) document.title = salCur.title; });
 
