@@ -36,7 +36,8 @@
   .salact{display:flex;gap:10px;margin-top:18px}
   .salact button{flex:1}
   @media print{
-    @page{size:A4;margin:12mm}
+    @page{size:A4 portrait;margin:0}   /* 邊界設 0，手機列印就不會加網址、日期頁首頁尾；留白改由 #salaryPrint 的 padding 處理 */
+    html,body{margin:0!important;padding:0!important;background:#fff!important}
     body.salprint > *{display:none!important}
     body.salprint > #salaryPrint{display:block!important;background:#fff}
     #salaryPrint{-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -53,7 +54,19 @@
   #salaryPrint td.amt{text-align:right}
   #salaryPrint td.c{text-align:center}
   #salaryPrint td.small{font-size:9pt;color:#555}
-  #salaryPrint .foot{font-size:9pt;color:#555}
+  #salaryPrint .foot{font-size:9pt;color:#555;text-align:left}
+  /* 手機版會把表格改成卡片（max-width:700px），薪資單一律維持表格，A4 直向一頁 */
+  #salaryPrint{box-sizing:border-box;width:210mm;max-width:none;padding:12mm 15mm 0;font-size:10.5pt}
+  #salaryPrint table{display:table!important;margin-bottom:9px}
+  #salaryPrint colgroup{display:table-column-group!important}
+  #salaryPrint col{display:table-column!important}
+  #salaryPrint tbody{display:table-row-group!important}
+  #salaryPrint tr{display:table-row!important;background:none!important;border:0!important;border-radius:0!important;padding:0!important;margin:0!important;box-shadow:none!important}
+  #salaryPrint td{display:table-cell!important;border:1px solid #000!important;padding:3px 6px!important;height:6.8mm;font-size:inherit}
+  #salaryPrint td::before{content:none!important}
+  #salaryPrint td.small{font-size:9pt}
+  #salaryPrint td.n{font-size:11.5pt}
+  #salaryPrint table,#salaryPrint tr{break-inside:avoid;page-break-inside:avoid}
 
   /* ---------- login ---------- */
   #login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(160deg,#1f2a5a 0%,#2f4fd8 55%,#6b86f0 100%)}
