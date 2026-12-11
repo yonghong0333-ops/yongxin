@@ -325,6 +325,7 @@
   .lvcard .lvtxt b{display:block;font-size:18px}
   .lvcard .lvtxt small{color:var(--sub);font-size:13.5px}
   .lvcard i{font-style:normal;background:var(--danger);color:#fff;border-radius:99px;min-width:24px;height:24px;padding:0 7px;display:flex;align-items:center;justify-content:center;font-size:13px}
+  .lvcard i[hidden]{display:none}
   .lvcard+.lvcard{margin-top:-4px}
   .lvcard .lvarr{font-size:26px;color:var(--sub);line-height:1}
   .lvdays{margin-top:10px;text-align:center;background:#eef2ff;color:#2340b8;border-radius:12px;padding:10px;font-size:16px;font-weight:700}
@@ -494,7 +495,7 @@
     </button>
     <button type="button" class="pcard lvcard" id="toLvList">
       <span class="lvico" style="background:#eef7ee">📋</span>
-      <span class="lvtxt"><b>請假紀錄</b><small id="lvCardSub">查看申請狀態與審核時間</small></span>
+      <span class="lvtxt"><b>請假進度</b><small id="lvCardSub">查看申請狀態與審核時間</small></span>
       <i id="lvPend" hidden></i><span class="lvarr">›</span>
     </button>
   </div>
@@ -713,10 +714,10 @@
     </div>
   </div>
 </div>
-<div class="salmodal" id="lvListPage" role="dialog" aria-modal="true" aria-label="請假紀錄">
-  <div class="saltop"><button type="button" id="lvlBack">← 返回</button><b>請假紀錄</b></div>
+<div class="salmodal" id="lvListPage" role="dialog" aria-modal="true" aria-label="請假進度">
+  <div class="saltop"><button type="button" id="lvlBack">← 返回</button><b>請假進度</b></div>
   <div class="salbox" style="padding-bottom:40px">
-    <div class="salsec"><h4>我的請假紀錄</h4><ul class="plist" id="lvMine"></ul></div>
+    <div class="salsec"><h4>我的請假進度</h4><ul class="plist" id="lvMine"></ul></div>
   </div>
 </div>
 <div class="salmodal" id="lvDetail" role="dialog" aria-modal="true" aria-label="請假詳情">
@@ -1617,7 +1618,7 @@ $("leaveForm").addEventListener("submit", async e=>{
   const {error} = await sb.rpc("request_leave", {p_type:$("lvType").value, p_from:$("lvFrom").value, p_to:$("lvTo").value, p_note:$("lvNote").value.trim()});
   btn.disabled = false;
   if(error) return toast(error.message);
-  e.target.reset(); $("lvFrom").value = $("lvTo").value = todayTpe(); showLvDays(); toast("已送出，等待審核"); loadMine(); closePage($("lvPage"), ()=> openPage($("lvListPage"))); if(isAdmin) countPending();
+  e.target.reset(); $("lvFrom").value = $("lvTo").value = todayTpe(); showLvDays(); toast("已送出，等待審核"); loadMine(); swapLv("lvPage","lvListPage"); if(isAdmin) countPending();
 });
 /* 請假詳情：申請時間、審核時間、審核花了多久 */
 const fullTime = t => {
@@ -1650,15 +1651,25 @@ function openLeave(id){
       <div class="st">${LV_STATUS[r.status] || esc(r.status)}</div><div class="rg">${range}</div>${r.note ? `<div class="nt">原因：${esc(r.note)}</div>` : ""}</div>`
     + (dur ? `<div class="salsec lvdur">${dur}</div>` : "")
     + `<div class="salsec"><h4>時間紀錄</h4><ul class="lvtl">${steps.join("")}</ul></div>`;
-  openPage($("lvDetail"));
+  openLv("lvDetail");
 }
 $("absList").addEventListener("click", e=>{ const c = e.target.closest("[data-lvid]"); if(c) openLeave(c.dataset.lvid); });
-$("lvdBack").onclick = ()=> closePage($("lvDetail"));
-$("toLeave").onclick = ()=>{ showLvDays(); openPage($("lvPage")); };
-$("lvpBack").onclick = ()=> closePage($("lvPage"));
-$("toLvList").onclick = ()=> openPage($("lvListPage"));
-$("lvlBack").onclick = ()=> closePage($("lvListPage"));
-window.addEventListener("hashchange", ()=> ["lvDetail","lvPage","lvListPage"].forEach(id=>closePage($(id))));
+/* 請假相關頁面各占一筆瀏覽紀錄：iPhone 往右滑返回（或按返回鍵）只關掉最上面那頁，回到缺曠查詢，不會跳回打卡 */
+const lvStack = [];
+function openLv(id){ openPage($(id)); lvStack.push(id); history.pushState({lv:id}, ""); }
+function swapLv(from, to){   // 送出申請：請假頁換成請假進度頁，不多佔一筆紀錄
+  const i = lvStack.lastIndexOf(from); if(i < 0) return openLv(to);
+  lvStack[i] = to; history.replaceState({lv:to}, "");
+  closePage($(from), ()=> openPage($(to)));
+}
+function backLv(){ if(lvStack.length) history.back(); }
+window.addEventListener("popstate", ()=>{ const id = lvStack.pop(); if(id) closePage($(id)); });
+$("lvdBack").onclick = backLv;
+$("toLeave").onclick = ()=>{ showLvDays(); openLv("lvPage"); };
+$("lvpBack").onclick = backLv;
+$("toLvList").onclick = ()=> openLv("lvListPage");
+$("lvlBack").onclick = backLv;
+window.addEventListener("hashchange", ()=>{ lvStack.length = 0; ["lvDetail","lvPage","lvListPage"].forEach(id=>closePage($(id))); });
 
 $("lvMine").addEventListener("click", async e=>{
   if(!e.target.dataset.cancel){ const li = e.target.closest("[data-lvid]"); if(li) openLeave(li.dataset.lvid); return; }
