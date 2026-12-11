@@ -26,7 +26,14 @@
   #salaryPrint{display:none}
   /* 薪資確認單：全螢幕頁面（不是彈窗） */
   .salmodal{display:none;position:fixed;inset:0;z-index:60;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
-  .salmodal.show{display:block}
+  .salmodal.show{display:block;animation:fsIn .34s cubic-bezier(.2,.8,.2,1) both;box-shadow:-12px 0 40px rgba(15,20,50,.18)}
+  .salmodal.closing{animation:fsOut .26s cubic-bezier(.4,0,.9,.6) both}
+  #salModal{z-index:62}   /* 從明細頁開薪資單：疊在明細上面，返回時回到明細 */
+  @keyframes fsIn{from{transform:translate3d(100%,0,0)}to{transform:translate3d(0,0,0)}}
+  @keyframes fsOut{from{transform:translate3d(0,0,0)}to{transform:translate3d(100%,0,0)}}
+  .adin{animation:pageIn .3s cubic-bezier(.2,.8,.2,1) both}
+  .adback{animation:pageBack .3s cubic-bezier(.2,.8,.2,1) both}
+  @media (prefers-reduced-motion:reduce){.salmodal.show,.salmodal.closing,.adin,.adback{animation:none}}
   body.salopen{overflow:hidden}
   .saltop{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:12px;background:var(--navy);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 10px}
   .saltop button{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25);color:#fff;padding:7px 14px;flex:none}
@@ -37,8 +44,16 @@
   .salbot{position:sticky;bottom:0;z-index:2;background:linear-gradient(rgba(243,245,251,0),var(--bg) 30%);padding:18px 16px calc(14px + env(safe-area-inset-bottom))}
   .salbot .salact{max-width:720px;margin:0 auto}
   /* 出勤明細（全螢幕） */
-  #atList li[data-ad]{cursor:pointer;-webkit-tap-highlight-color:transparent}
-  #atList li[data-ad]:active{background:#f4f6fd}
+  #atList li.atrow{display:block;padding:12px 0}
+  .atrow .atmain{display:flex;align-items:center;gap:12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .atrow .atinfo{flex:1;min-width:0}
+  .atrow .atinfo b{font-size:16px}
+  .atrow .atinfo small{margin-top:2px}
+  .atrow .atgo{flex:none;display:inline-flex;align-items:center;gap:4px;padding:9px 16px;border-radius:99px;background:#eef1fb;border:1px solid #d9e0f7;color:var(--pri);font-weight:600;transition:transform .12s,background .12s}
+  .atrow .atgo:active{transform:scale(.95);background:#e1e7fa}
+  .atrow .atgo i{font-style:normal;font-size:18px;line-height:1;margin-top:-1px}
+  .atrow .atfix{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+  .atrow .atfix button{padding:6px 12px;font-size:13.5px;color:var(--danger);border-color:#f0caca;background:#fff8f8}
   .adgo{color:var(--pri);font-weight:600;white-space:nowrap}
   .adtiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
   .adtiles div{background:#f6f7fd;border-radius:12px;padding:10px 6px;text-align:center;font-size:12.5px;color:var(--sub)}
@@ -1569,9 +1584,9 @@ async function loadAttendance(){
   sum.data.forEach(x=>people[x.email] = {email:x.email, name:x.name, pres:x.present_days, req:x.required_days, by:{}, abs:[]});
   att.data.forEach(x=>{ const p = people[x.email] ||= {email:x.email, name:x.name, by:{}, abs:[]}; (p.by[x.status] ||= []).push(md(x.day)); if(x.status === "曠職") p.abs.push(x.day); });
   const order = ["曠職","公假","臨時有事","事假","病假","喪假"];
-  $("atList").innerHTML = Object.values(people).map(p=>`<li style="flex-wrap:wrap" data-ad="${esc(p.email)}"><span>${esc(p.name)} <span class="adgo">明細 ›</span>${p.req != null ? `<small>出勤 ${p.pres} 日 / 應出勤 ${p.req} 日</small>` : ""}${order.filter(k=>p.by[k]).map(k=>
-      `<small${k === "曠職" ? ' style="color:var(--danger)"' : ""}>${k} ${p.by[k].length} 日：${p.by[k].join("、")}</small>`).join("")}</span>
-      <span class="prowf" style="margin:0;flex-wrap:wrap">${p.abs.map(d=>`<button type="button" data-absemp="${esc(p.email)}" data-absday="${d}">${md(d)} 補請假</button>`).join("")}<button type="button" data-sal="${esc(p.email)}">薪資單 PDF</button></span></li>`).join("")
+  $("atList").innerHTML = Object.values(people).map(p=>`<li class="atrow"><div class="atmain" data-ad="${esc(p.email)}"><div class="atinfo"><b>${esc(p.name)}</b>${p.req != null ? `<small>出勤 ${p.pres} 日 / 應出勤 ${p.req} 日</small>` : ""}${order.filter(k=>p.by[k]).map(k=>
+      `<small${k === "曠職" ? ' style="color:var(--danger)"' : ""}>${k} ${p.by[k].length} 日：${p.by[k].join("、")}</small>`).join("")}</div><button type="button" class="atgo">明細<i>›</i></button></div>
+      ${p.abs.length ? `<div class="atfix">${p.abs.map(d=>`<button type="button" data-absemp="${esc(p.email)}" data-absday="${d}">${md(d)} 補請假</button>`).join("")}</div>` : ""}</li>`).join("")
     || `<li><small>還沒有人員</small></li>`;
 }
 async function loadYearAttendance(r){
@@ -1585,8 +1600,7 @@ async function loadYearAttendance(r){
   $("atList").innerHTML = sum.data.map(p=>{
     const parts = [ab[p.email] ? `<b style="color:var(--danger)">曠職 ${ab[p.email]} 日</b>` : ""]
       .concat(AT_LEAVES.filter(([,k])=>p[k]).map(([t,k])=>`${t} ${p[k]} 日`)).filter(Boolean);
-    return `<li style="flex-wrap:wrap" data-ad="${esc(p.email)}"><span>${esc(p.name)} <span class="adgo">明細 ›</span><small>${r.label}：出勤 ${p.present_days} 日 / 應出勤 ${p.required_days} 日</small>${parts.length ? `<small>${parts.join("・")}</small>` : ""}</span>
-      <span class="prowf" style="margin:0"><button type="button" data-sal="${esc(p.email)}">薪資單 PDF</button></span></li>`;
+    return `<li class="atrow"><div class="atmain" data-ad="${esc(p.email)}"><div class="atinfo"><b>${esc(p.name)}</b><small>${r.label}：出勤 ${p.present_days} 日 / 應出勤 ${p.required_days} 日</small>${parts.length ? `<small>${parts.join("・")}</small>` : ""}</div><button type="button" class="atgo">明細<i>›</i></button></div></li>`;
   }).join("") || `<li><small>還沒有人員</small></li>`;
 }
 $("atMonth").onchange = loadAttendance;
@@ -1596,8 +1610,8 @@ $("atList").addEventListener("click", e=>{
   const {absemp, absday, sal} = e.target.dataset;
   if(sal) return openSalary(sal);
   if(!absemp){
-    const li = e.target.closest("li[data-ad]");
-    if(li && !e.target.closest("button")) openAtDetail(li.dataset.ad);
+    const row = e.target.closest("[data-ad]");
+    if(row) openAtDetail(row.dataset.ad);
     return;
   }
   $("alEmp").value = absemp; $("alFrom").value = absday; $("alTo").value = absday; $("alType").value = "";
@@ -1621,17 +1635,30 @@ function workMins(ps, isToday){
   if(open && isToday) sum += Date.now() - start;
   return {mins:Math.round(sum / 60000), open};
 }
+function openPage(el){ el.classList.remove("closing"); el.classList.add("show"); el.scrollTop = 0; document.body.classList.add("salopen"); }
+function closePage(el, done){
+  if(!el.classList.contains("show")) return;
+  el.classList.add("closing");
+  setTimeout(()=>{
+    el.classList.remove("show","closing");
+    if(!document.querySelector(".salmodal.show")) document.body.classList.remove("salopen");
+    if(done) done();
+  }, matchMedia("(prefers-reduced-motion:reduce)").matches ? 0 : 250);
+}
+/* 明細頁內換畫面（年度 ⇄ 月份）的小動畫 */
+function adAnim(cls){ const b = $("adBody"); b.classList.remove("adin","adback"); void b.offsetWidth; b.classList.add(cls); }
 function openAtDetail(email){
   const r = atCtx; if(!r) return;
   adCur = {email, name:"", year:r.year ? r : null};
-  $("atDetail").classList.add("show"); document.body.classList.add("salopen");
+  openPage($("atDetail"));
   r.year ? showAdYear(r) : showAdMonth(r);
 }
-function closeAtDetail(){ $("atDetail").classList.remove("show"); document.body.classList.remove("salopen"); adCur = null; }
+function closeAtDetail(){ adCur = null; closePage($("atDetail")); }
 $("adBack").onclick = ()=>{
-  if(adCur && adCur.year && adCur.inMonth) return showAdYear(adCur.year);   // 從年度點進月份：先回年度
+  if(adCur && adCur.year && adCur.inMonth){ adAnim("adback"); return showAdYear(adCur.year); }   // 從年度點進月份：先回年度
   closeAtDetail();
 };
+function adSalary(email, r){ const keep = atCtx; atCtx = r; openSalary(email).finally(()=>{ atCtx = keep; }); }
 async function showAdMonth(r){
   const cur = adCur; cur.inMonth = !!cur.year;
   $("atDetail").scrollTop = 0;
@@ -1685,8 +1712,8 @@ async function showAdMonth(r){
       <div><span>總工時</span><b style="font-size:17px">${Math.floor(totalMins/60)}時${p2(totalMins % 60)}分</b></div>
     </div></div>
     <div class="salsec"><h4>每日紀錄</h4>${rows.join("") || `<div class="note" style="text-align:left">這段期間還沒開始</div>`}</div>
-    <div style="margin-top:14px"><button type="button" class="pri" style="width:100%;padding:13px" id="adSal">產生這個月的薪資單 PDF</button></div>`;
-  $("adSal").onclick = ()=>{ const keep = atCtx; atCtx = r; closeAtDetail(); openSalary(cur.email).finally(()=>{ atCtx = keep; }); };
+    <div style="margin-top:14px"><button type="button" class="pri" style="width:100%;padding:14px;font-size:16px;border-radius:14px" id="adSal">薪資單 PDF・${r.label}</button></div>`;
+  $("adSal").onclick = ()=>adSalary(cur.email, r);
 }
 async function showAdYear(r){
   const cur = adCur; cur.inMonth = false;
@@ -1707,10 +1734,12 @@ async function showAdYear(r){
     return `<div class="admon" data-ym="${ym}"><span><b>${+ym.slice(5)} 月</b><small>出勤 ${me.present_days ?? 0} 日 / 應出勤 ${me.required_days ?? 0} 日${parts.length ? "・" + parts.join("・") : ""}</small></span><span class="adgo">每日 ›</span></div>`;
   }).reverse();
   $("adTitle").textContent = `${cur.name}・${r.label}`;
-  $("adBody").innerHTML = `<div class="salsec"><h4>各月份（點月份看每天）</h4>${rows.join("") || `<div class="note" style="text-align:left">這個年度還沒開始</div>`}</div>`;
+  $("adBody").innerHTML = `<div class="salsec"><h4>各月份（點月份看每天）</h4>${rows.join("") || `<div class="note" style="text-align:left">這個年度還沒開始</div>`}</div>
+    <div style="margin-top:14px"><button type="button" class="pri" style="width:100%;padding:14px;font-size:16px;border-radius:14px" id="adSal">薪資單 PDF・${r.label}</button></div>`;
+  $("adSal").onclick = ()=>adSalary(cur.email, r);
   $("adBody").querySelectorAll("[data-ym]").forEach(el=>el.onclick = ()=>{
     const ym = el.dataset.ym;
-    showAdMonth({...monthDays(ym), label:`${+ym.slice(0,4)}年${+ym.slice(5)}月`, year:false});
+    adAnim("adin"); showAdMonth({...monthDays(ym), label:`${+ym.slice(0,4)}年${+ym.slice(5)}月`, year:false});
   });
 }
 
@@ -1737,7 +1766,7 @@ async function openSalary(email){
   $("salNet").value = ""; $("salNetNote").value = "";
   $("salReq").value = x.required_days; $("salPres").value = x.present_days;
   $("salAnn").value = ""; $("salLeave").value = x.sick + x.personal;
-  $("salModal").classList.add("show"); $("salModal").scrollTop = 0; document.body.classList.add("salopen");
+  openPage($("salModal"));
 }
 const salMoney = v => { const t = String(v).trim().replace(/,/g,""); return t !== "" && !isNaN(t) ? Number(t).toLocaleString("en-US") : v.trim(); };
 function salaryHtml(){
@@ -1765,7 +1794,7 @@ function salaryHtml(){
   <tr><td style="height:14mm">日期</td><td class="y">　　　　年　　月　　日</td></tr></table>
   <div class="foot">備註：黃色欄位請填寫。本單僅供薪資確認與簽名使用。</div>`;
 }
-$("salCancel").onclick = $("salBack").onclick = ()=>{ $("salModal").classList.remove("show"); document.body.classList.remove("salopen"); if(salCur && salCur.title) document.title = salCur.title; };
+$("salCancel").onclick = $("salBack").onclick = ()=>{ closePage($("salModal")); if(salCur && salCur.title) document.title = salCur.title; };
 $("salGo").onclick = async ()=>{
   const name = $("salName").value.trim();
   if(!name) return toast("請填寫員工姓名");
