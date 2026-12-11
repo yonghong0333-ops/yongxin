@@ -574,7 +574,7 @@
 <div class="salmodal" id="salModal" role="dialog" aria-modal="true" aria-label="薪資確認單">
   <div class="salbox">
     <h3 id="salTitle">薪資確認單</h3>
-    <div class="note" style="margin-top:0;text-align:left">黃色欄位由管理員填寫，空白的欄位會留白讓員工手寫。出勤天數已自動帶入，可以修改。</div>
+    <div class="note" style="margin-top:0;text-align:left">黃色欄位由管理員填寫（員工姓名、各項金額與備註、實領金額都是），空白的欄位會留白讓員工手寫。出勤天數已自動帶入，可以修改。</div>
     <h4>基本資料</h4>
     <div class="salgrid">
       <label class="salf">員工姓名<input id="salName" maxlength="60" autocomplete="off"></label>
@@ -1531,7 +1531,7 @@ $("atList").addEventListener("click", e=>{
 
 /* 薪資確認單（依 永鑫員工薪資確認單 範本，列印成 PDF） */
 const SAL_ITEMS = [["本薪",""],["加班費",""],["半年獎金",""],["勞保","三個月繳一次錢"],["健保",""],["團保","一年一次錢"],["新車獎金",""],["過年紅包 / 半年獎金",""]];
-$("salItems").innerHTML = SAL_ITEMS.map(([n],i)=>`<label class="salf">${esc(n)}<input id="salA${i}" inputmode="decimal" autocomplete="off"></label>`).join("");
+$("salItems").innerHTML = SAL_ITEMS.map(([n],i)=>`<label class="salf">${esc(n)}（金額）<input id="salA${i}" inputmode="decimal" autocomplete="off"></label><label class="salf">${esc(n)}（備註）<input id="salN${i}" maxlength="40" autocomplete="off"></label>`).join("");
 let salCur = null;
 async function openSalary(email){
   const r = atCtx; if(!r) return;
@@ -1548,7 +1548,7 @@ async function openSalary(email){
   $("salNetTitle").textContent = `${unit}實領金額`;
   $("salAttTitle").textContent = `${unit}出勤與休假（天）`;
   $("salReqLabel").textContent = `${unit}應出勤天數`;
-  SAL_ITEMS.forEach((_,i)=>$("salA"+i).value = "");
+  SAL_ITEMS.forEach(([,note],i)=>{ $("salA"+i).value = ""; $("salN"+i).value = note; });
   $("salNet").value = ""; $("salNetNote").value = "";
   $("salReq").value = x.required_days; $("salPres").value = x.present_days;
   $("salAnn").value = ""; $("salLeave").value = x.sick + x.personal;
@@ -1558,7 +1558,7 @@ const salMoney = v => { const t = String(v).trim().replace(/,/g,""); return t !=
 function salaryHtml(){
   const unit = salCur.r.year ? "年度" : "本月";
   const val = id => esc($(id).value.trim());
-  const rows = SAL_ITEMS.map(([n,note],i)=>`<tr><td>${esc(n)}</td><td class="y amt">${esc(salMoney($("salA"+i).value))}</td><td colspan="2" class="small">${esc(note)}</td></tr>`).join("");
+  const rows = SAL_ITEMS.map(([n],i)=>`<tr><td>${esc(n)}</td><td class="y amt">${esc(salMoney($("salA"+i).value))}</td><td colspan="2" class="small y">${esc($("salN"+i).value.trim())}</td></tr>`).join("");
   return `<h1>永鑫員工薪資確認單</h1><div class="sub">（員工簽名確認用）</div>
   <table><colgroup><col style="width:27%"><col style="width:23%"><col style="width:25%"><col style="width:25%"></colgroup>
   <tr><td class="h" colspan="4">基本資料</td></tr>
