@@ -421,7 +421,8 @@
     <div class="note" style="text-align:left;margin-top:0">週日固定公休。國定假日或店休請在這裡加上，才不會記曠職。</div>
     <ul class="plist" id="holList"></ul>
     <form class="prowf" id="holForm">
-      <input type="date" id="holDay" aria-label="公休日期" required>
+      <div class="prowf"><label for="holDay">從</label><input type="date" id="holDay" aria-label="公休開始日期" required></div>
+      <div class="prowf"><label for="holEnd">到</label><input type="date" id="holEnd" aria-label="公休結束日期（單日可不填）"></div>
       <input id="holNote" placeholder="說明（例：元旦）" maxlength="40">
       <button class="pri" type="submit">新增</button>
     </form>
@@ -1425,10 +1426,17 @@ async function loadHolidays(){
 }
 $("holForm").addEventListener("submit", async e=>{
   e.preventDefault();
-  const {error} = await sb.from("punch_holidays").upsert({day:$("holDay").value, note:$("holNote").value.trim()});
+  const from = $("holDay").value, to = $("holEnd").value || from;
+  if(to < from) return toast("結束日期不能早於開始日期");
+  const days = [];
+  for(let t = Date.parse(from + "T00:00:00Z"), end = Date.parse(to + "T00:00:00Z"); t <= end; t += 864e5) days.push(new Date(t).toISOString().slice(0,10));
+  if(days.length > 62) return toast("一次最多加 62 天");
+  const note = $("holNote").value.trim();
+  const {error} = await sb.from("punch_holidays").upsert(days.map(day=>({day, note})));
   if(error) return toast("新增失敗：" + error.message);
-  e.target.reset(); loadHolidays(); loadAttendance();
+  e.target.reset(); loadHolidays(); loadAttendance(); toast(days.length > 1 ? `已新增 ${days.length} 天` : "已新增");
 });
+$("holDay").onchange = ()=>{ if($("holEnd").value && $("holEnd").value < $("holDay").value) $("holEnd").value = $("holDay").value; };
 $("holList").addEventListener("click", async e=>{
   const day = e.target.dataset.hol; if(!day || !confirm(`移除公休日 ${day}？`)) return;
   const {error} = await sb.from("punch_holidays").delete().eq("day", day);
