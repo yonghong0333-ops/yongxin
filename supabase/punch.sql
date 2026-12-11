@@ -488,3 +488,68 @@ begin
 end $$;
 revoke execute on function public.request_leave(text, date, date, text, time, time) from public, anon;
 grant execute on function public.request_leave(text, date, date, text, time, time) to authenticated;
+
+-- ---------- 管理員不用打卡，不列入曠職與出勤統計 ----------
+create or replace function public.attendance(p_from date, p_to date)
+returns table (email text, name text, day date, status text)
+language sql stable security definer set search_path = '' as $$
+  select e.email, e.name, d.day, coalesce(l.type, u.type, '曠職')
+  from public.punch_employees e
+  cross join lateral (select g::date as day
+                      from generate_series(p_from, least(p_to, p_from + 62), interval '1 day') g) d
+  left join lateral (select r.type from public.leave_requests r
+                     where r.email = e.email and r.status = 'approved'
+                       and d.day between r.start_date and r.end_date limit 1) l on true
+  left join lateral (select '臨時有事'::text as type from public.punches p
+                     where p.email = e.email and p.kind = 'urgent'
+                       and (p.punched_at at time zone 'Asia/Taipei')::date = d.day limit 1) u on true
+  where e.active and e.role = 'tech' and e.email not in ('yonghong0333@gmail.com','r81882@gmail.com')
+    and (public.is_admin() or e.email = lower(auth.jwt() ->> 'email'))
+    and extract(isodow from d.day) <> 7
+    and not exists (select 1 from public.punch_holidays h where h.day = d.day)
+    and (l.type is not null or u.type is not null or (
+          d.day > e.joined_on
+          and (d.day < public.taipei_now()::date
+               or (d.day = public.taipei_now()::date and public.taipei_now()::time >= '23:00'))
+          and not exists (select 1 from public.punches p where p.email = e.email
+                          and (p.punched_at at time zone 'Asia/Taipei')::date = d.day)))
+  order by e.name, d.day
+$$;
+
+create or replace function public.attendance_summary(p_from date, p_to date)
+returns table (email text, name text, full_name text, required_days int, present_days int,
+               gong int, urgent int, personal int, sick int, funeral int)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception '只有管理員能查看'; end if;
+  if p_from is null or p_to is null or p_to < p_from or p_to - p_from > 370 then
+    raise exception '日期範圍不正確';
+  end if;
+  return query
+  with days as (
+    select g::date as day from generate_series(p_from, p_to, interval '1 day') g
+    where extract(isodow from g) <> 7 and not exists (select 1 from public.punch_holidays h where h.day = g::date)
+  ),
+  emps as (select e.* from public.punch_employees e where e.active and e.role = 'tech' and e.email not in ('yonghong0333@gmail.com','r81882@gmail.com')),
+  lv as (
+    select e.email, r.type, count(*)::int as n
+    from emps e join public.leave_requests r on r.email = e.email and r.status = 'approved'
+    join days d on d.day between r.start_date and r.end_date
+    group by e.email, r.type
+  ),
+  pres as (
+    select e.email, count(distinct (p.punched_at at time zone 'Asia/Taipei')::date)::int as n
+    from emps e join public.punches p on p.email = e.email
+    where (p.punched_at at time zone 'Asia/Taipei')::date between p_from and p_to
+    group by e.email
+  )
+  select e.email, e.name, e.full_name, (select count(*)::int from days),
+         coalesce(pr.n, 0),
+         coalesce((select n from lv where lv.email = e.email and lv.type = '公假'), 0),
+         coalesce((select n from lv where lv.email = e.email and lv.type = '臨時有事'), 0),
+         coalesce((select n from lv where lv.email = e.email and lv.type = '事假'), 0),
+         coalesce((select n from lv where lv.email = e.email and lv.type = '病假'), 0),
+         coalesce((select n from lv where lv.email = e.email and lv.type = '喪假'), 0)
+  from emps e left join pres pr on pr.email = e.email
+  order by e.name;
+end $$;

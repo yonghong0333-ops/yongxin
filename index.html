@@ -529,7 +529,7 @@
 </div>
 
 <div class="overlay" id="punchAdmin">
-  <div class="backbar"><button type="button" id="paBack">← 返回打卡系統</button></div>
+  <div class="backbar"><button type="button" id="paBack">← 返回首頁</button></div>
   <div class="pcard"><h3>請假審核</h3><ul class="plist" id="lvAdmin"></ul></div>
   <div class="pcard">
     <h3>代員工請假</h3>
@@ -820,7 +820,7 @@ async function showApp(session){
   const inside = !!session && (admin || staff);
   isAdmin = admin;
   document.body.classList.toggle("tech", staff);
-  $("clockDesc").textContent = "上班、下班打卡"; $("toAdmin").textContent = "打卡管理";
+  $("clockDesc").textContent = admin ? "人員審核、請假、出勤" : "上班、下班打卡"; $("toAdmin").textContent = "打卡管理";
   $("login").style.display = session ? "none" : "";
   $("app").style.display = inside ? "" : "none";
   $("waiting").style.display = session && !inside ? "" : "none";
@@ -1257,6 +1257,7 @@ async function route(){
   if($("app").style.display === "none") return hideForm();
   const h = location.hash, m = h.match(/^#\/edit\/(.+)$/), v = h.match(/^#\/view\/(.+)$/);
   if(!h.startsWith("#/") || h === "#/home" || (h === "#/punch" && !isAdmin)){ showPage("home"); }
+  else if(isAdmin && (h === "#/clock" || h === "#/absence")){ return location.replace("#/punch"); }   // 管理員不打卡，直接進管理
   else if(h === "#/clock"){
     if(!(await clockOpen())) return location.replace("#/absence");   // 非打卡時間或公休日：直接到缺曠查詢
     if(location.hash === "#/clock"){ showPage("clockPage"); showClock(); }
@@ -1579,7 +1580,7 @@ async function clockOpen(){
 let autoBusy = false;
 const onHome = ()=> $("app").style.display !== "none" && $("home").classList.contains("show");
 async function autoPunch(){
-  if(autoBusy || !onHome() || !inHours()) return;
+  if(isAdmin || autoBusy || !onHome() || !inHours()) return;
   autoBusy = true;
   try{
     const {data:me} = await sb.rpc("punch_me");
@@ -2157,7 +2158,7 @@ async function countPending(){
     sb.from("leave_requests").select("id").eq("status","pending")
   ]);
   const a = (acc.data || []).length, l = (lv.data || []).length;
-  $("clockDesc").textContent = [a && `${a} 個帳號待審核`, l && `${l} 筆請假待審核`].filter(Boolean).join("、") || "上班、下班打卡";
+  $("clockDesc").textContent = [a && `${a} 個帳號待審核`, l && `${l} 筆請假待審核`].filter(Boolean).join("、") || "人員審核、請假、出勤";
   $("toAdmin").textContent = a + l ? `打卡管理（${a + l}）` : "打卡管理";
 }
 async function loadEmployees(){
@@ -2245,7 +2246,7 @@ $("saveRadius").onclick = ()=>{
   saveSettings({radius_m:n});
 };
 $("paDay").onchange = loadDay;
-$("paBack").onclick = async ()=>{ location.hash = (await clockOpen()) ? "#/clock" : "#/absence"; };
+$("paBack").onclick = goHome;
 $("toAdmin").onclick = ()=>{ location.hash = "#/punch"; };
 
 /* ---------- CSV export (all matching rows) ---------- */
