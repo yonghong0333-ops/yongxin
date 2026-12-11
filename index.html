@@ -318,6 +318,16 @@
   .pill{display:inline-block;background:var(--c);color:#fff;border-radius:99px;padding:4px 16px;font-size:14px}
   .dcard[data-lvid],#lvMine li[data-lvid]{cursor:pointer}
   .dcard[data-lvid] .more,#lvMine .more{color:var(--sub);font-size:13px;margin-left:8px}
+  .lvcard{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:0;cursor:pointer;color:var(--ink);transition:transform .12s}
+  .lvcard:active{transform:scale(.98)}
+  .lvcard .lvico{font-size:26px;width:48px;height:48px;border-radius:14px;background:#eef1fb;display:flex;align-items:center;justify-content:center;flex:none}
+  .lvcard .lvtxt{flex:1;min-width:0}
+  .lvcard .lvtxt b{display:block;font-size:18px}
+  .lvcard .lvtxt small{color:var(--sub);font-size:13.5px}
+  .lvcard i{font-style:normal;background:var(--danger);color:#fff;border-radius:99px;min-width:24px;height:24px;padding:0 7px;display:flex;align-items:center;justify-content:center;font-size:13px}
+  .lvcard .lvarr{font-size:26px;color:var(--sub);line-height:1}
+  #lvDetail{z-index:62}   /* 從請假頁點紀錄：疊在請假頁上面 */
+  #lvMine li[data-lvid]::after{content:"›";color:var(--sub);font-size:20px;margin-left:2px}
   .lvhead{text-align:center}
   .lvhead .pill{font-size:15px;padding:5px 18px}
   .lvhead .st{margin-top:10px;font-size:20px;font-weight:700}
@@ -475,20 +485,11 @@
       <button type="button" class="allbtn on" id="absAll">缺曠總覽 <i id="absTotal">0</i></button>
     </div>
     <div id="absList"></div>
-    <div class="pcard">
-      <h3>請假</h3>
-      <form id="leaveForm">
-        <select id="lvType" aria-label="假別" required>
-          <option value="" disabled selected>請選擇假別</option>
-          <option>公假</option><option>臨時有事</option><option>事假</option><option>病假</option><option>喪假</option>
-        </select>
-        <div class="prowf"><label for="lvFrom">從</label><input type="date" id="lvFrom" required></div>
-        <div class="prowf"><label for="lvTo">到</label><input type="date" id="lvTo" required></div>
-        <div class="prowf"><input id="lvNote" placeholder="原因（可不填）" maxlength="200"></div>
-        <div class="prowf"><button class="pri" type="submit" style="width:100%">送出申請</button></div>
-      </form>
-      <ul class="plist" id="lvMine"></ul>
-    </div>
+    <button type="button" class="pcard lvcard" id="toLeave">
+      <span class="lvico">📝</span>
+      <span class="lvtxt"><b>請假</b><small id="lvCardSub">申請請假、查看紀錄與審核進度</small></span>
+      <i id="lvPend" hidden></i><span class="lvarr">›</span>
+    </button>
   </div>
 </div>
 
@@ -686,6 +687,24 @@
 <div class="salmodal" id="atDetail" role="dialog" aria-modal="true" aria-label="出勤明細">
   <div class="saltop"><button type="button" id="adBack">← 返回</button><b id="adTitle">出勤明細</b></div>
   <div class="salbox" id="adBody" style="padding-bottom:40px"></div>
+</div>
+<div class="salmodal" id="lvPage" role="dialog" aria-modal="true" aria-label="請假">
+  <div class="saltop"><button type="button" id="lvpBack">← 返回</button><b>請假</b></div>
+  <div class="salbox" style="padding-bottom:40px">
+    <div class="salsec"><h4>申請請假</h4>
+      <form id="leaveForm">
+      <select id="lvType" aria-label="假別" required>
+        <option value="" disabled selected>請選擇假別</option>
+        <option>公假</option><option>臨時有事</option><option>事假</option><option>病假</option><option>喪假</option>
+      </select>
+      <div class="prowf"><label for="lvFrom">從</label><input type="date" id="lvFrom" required></div>
+      <div class="prowf"><label for="lvTo">到</label><input type="date" id="lvTo" required></div>
+      <div class="prowf"><input id="lvNote" placeholder="原因（可不填）" maxlength="200"></div>
+      <div class="prowf"><button class="pri" type="submit" style="width:100%">送出申請</button></div>
+    </form>
+    </div>
+    <div class="salsec"><h4>我的請假紀錄</h4><ul class="plist" id="lvMine"></ul></div>
+  </div>
 </div>
 <div class="salmodal" id="lvDetail" role="dialog" aria-modal="true" aria-label="請假詳情">
   <div class="saltop"><button type="button" id="lvdBack">← 返回</button><b>請假詳情</b></div>
@@ -1563,6 +1582,9 @@ async function loadMine(){
   myLeaves = [...(lvMonth.data || []), ...(lv.data || [])].filter((r,i,a)=>a.findIndex(x=>x.id === r.id) === i);
   renderAbs();
   if(at.error) $("absList").innerHTML = `<div class="pcard" style="color:var(--danger)">讀取失敗，請稍後再試</div>`;
+  const pend = (lv.data || []).filter(r=>r.status === "pending").length;
+  $("lvPend").hidden = !pend; $("lvPend").textContent = pend;
+  $("lvCardSub").textContent = pend ? `${pend} 筆請假等待審核中` : "申請請假、查看紀錄與審核進度";
   $("lvMine").innerHTML = (lv.data || []).map(r=>`<li data-lvid="${r.id}"><span>${esc(r.type)} ${lvRange(r)}<small>${esc(r.note)}</small></span>
     <span>${LV_STATUS[r.status]}${r.status === "pending" ? ` <button type="button" data-cancel="${r.id}">取消</button>` : ""}</span></li>`).join("");
 }
@@ -1613,7 +1635,9 @@ function openLeave(id){
 }
 $("absList").addEventListener("click", e=>{ const c = e.target.closest("[data-lvid]"); if(c) openLeave(c.dataset.lvid); });
 $("lvdBack").onclick = ()=> closePage($("lvDetail"));
-window.addEventListener("hashchange", ()=> closePage($("lvDetail")));
+$("toLeave").onclick = ()=> openPage($("lvPage"));
+$("lvpBack").onclick = ()=> closePage($("lvPage"));
+window.addEventListener("hashchange", ()=> ["lvDetail","lvPage"].forEach(id=>closePage($(id))));
 
 $("lvMine").addEventListener("click", async e=>{
   if(!e.target.dataset.cancel){ const li = e.target.closest("[data-lvid]"); if(li) openLeave(li.dataset.lvid); return; }
