@@ -321,6 +321,7 @@
   .lvcard{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:0;cursor:pointer;color:var(--ink);transition:transform .12s}
   .lvcard:active{transform:scale(.98)}
   .lvcard .lvico{font-size:26px;width:48px;height:48px;border-radius:14px;background:#eef1fb;display:flex;align-items:center;justify-content:center;flex:none}
+  .lvcard .lvico img{width:36px;height:36px;display:block}
   .lvcard .lvtxt{flex:1;min-width:0}
   .lvcard .lvtxt b{display:block;font-size:18px}
   .lvcard .lvtxt small{color:var(--sub);font-size:13.5px}
@@ -489,12 +490,12 @@
     </div>
     <div id="absList"></div>
     <button type="button" class="pcard lvcard" id="toLeave">
-      <span class="lvico">📝</span>
+      <span class="lvico"><img src="icons/leave-apply.svg" alt=""></span>
       <span class="lvtxt"><b>請假</b><small>選擇假別、日期，送出申請</small></span>
       <span class="lvarr">›</span>
     </button>
     <button type="button" class="pcard lvcard" id="toLvList">
-      <span class="lvico" style="background:#eef7ee">📋</span>
+      <span class="lvico" style="background:#eef7ee"><img src="icons/leave-progress.svg" alt=""></span>
       <span class="lvtxt"><b>請假進度</b><small id="lvCardSub">查看申請狀態與審核時間</small></span>
       <i id="lvPend" hidden></i><span class="lvarr">›</span>
     </button>
