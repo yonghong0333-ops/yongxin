@@ -126,6 +126,8 @@
   .gbtn:hover{background:#f8f9fa;border-color:#c6c9ce;box-shadow:0 1px 3px rgba(60,64,67,.2)}
   .gbtn svg{width:22px;height:22px;flex:none}
   .msg{margin-top:14px;color:var(--danger);min-height:20px;font-size:14px}
+  #form .invalid{border-color:var(--danger)!important;box-shadow:0 0 0 3px rgba(201,48,44,.15)}
+  #form .ferr{color:var(--danger);font-size:13px;margin-top:5px;line-height:1.4}
   .note{margin-top:18px;color:var(--sub);font-size:12.5px;line-height:1.7}
   .note a{color:var(--pri);text-decoration:none}
   .note a:hover{text-decoration:underline}
@@ -545,7 +547,7 @@
   <div class="backbar"><button type="button" id="backBtn">← 返回列表</button></div>
   <div class="modal">
     <h2 id="formTitle">永鑫車業新車記錄表</h2>
-    <form id="form">
+    <form id="form" novalidate>
       <div class="grid">
         <label class="c3">日期 <b>*</b><input type="date" name="record_date" required></label>
         <label class="c3">車主姓名 <b>*</b><input name="owner_name" required></label>
@@ -577,7 +579,7 @@
         <label class="c2">室<input name="addr_room"></label>
 
         <div class="sec">車輛資料</div>
-        <label class="c6">聯絡電話 <b>*</b><input name="phone" required inputmode="tel"></label>
+        <label class="c6">聯絡電話<input name="phone" inputmode="tel"></label>
         <label class="c6">公司政府補助金額<input name="subsidy_amount" id="moneyInput" inputmode="numeric" pattern="[0-9,]*" autocomplete="off" placeholder="只能輸入數字"></label>
 
         <div class="c6">
@@ -1016,7 +1018,7 @@ function showForm(r){
   $("delBtn").style.display = r ? "" : "none";
   $("viewer").classList.remove("show");
   $("formTitle").textContent = r ? "編輯新車記錄" : "新增新車記錄";
-  f.reset(); $("formMsg").textContent = "";
+  f.reset(); $("formMsg").textContent = ""; clearErrs();
   const v = r || {record_date:new Date().toISOString().slice(0,10), has_old_car:false};
   [...TEXT_FIELDS,...DATE_FIELDS,...INT_FIELDS].forEach(k=>{ if(f.elements[k]) f.elements[k].value = v[k] ?? ""; });
   setAddr(v.addr_city, v.addr_district);
@@ -1310,6 +1312,29 @@ $("vDel").onclick = async ()=>{
   goList(); toast("已刪除"); load();
 };
 
+/* ---------- 欄位錯誤提示：紅框 + 下方原因 ---------- */
+const errBox = el => el.closest(".bd, .c6, label") || el.parentElement;
+function fieldErr(els, msg){
+  els = [].concat(els);
+  els.forEach(x=>x.classList.add("invalid"));
+  const box = errBox(els[0]);
+  if(box.querySelector(":scope > .ferr")) return;
+  const d = document.createElement("div"); d.className = "ferr"; d.textContent = msg;
+  box.appendChild(d);
+}
+function clearErrs(){
+  f.querySelectorAll(".ferr").forEach(d=>d.remove());
+  f.querySelectorAll(".invalid").forEach(x=>x.classList.remove("invalid"));
+}
+// 使用者一修改該欄，就把那一欄的紅框和說明拿掉
+["input","change"].forEach(ev => f.addEventListener(ev, e=>{
+  if(!e.target.classList || !e.target.classList.contains("invalid")) return;
+  const box = errBox(e.target);
+  box.querySelectorAll(".invalid").forEach(x=>x.classList.remove("invalid"));
+  box.querySelectorAll(":scope > .ferr").forEach(d=>d.remove());
+  if(!f.querySelector(".invalid")) $("formMsg").textContent = "";
+}));
+
 f.addEventListener("submit", async e=>{
   e.preventDefault(); $("formMsg").textContent="";
   const row = {};
@@ -1327,11 +1352,30 @@ f.addEventListener("submit", async e=>{
   row.has_old_car      = oc === "true" || oc === "scrapped";
   row.old_car_scrapped = oc === "scrapped";
 
-  if(rocPartial()){ $("formMsg").textContent = "民國出生日期不完整或不正確，請填完年、月、日（或改用西元）"; return; }
-  if(!row.brand){ $("formMsg").textContent = "請選擇廠牌款式（選「其他」請填寫內容）"; return; }
-  if(!/^[A-Z][0-9]{9}$/.test(row.national_id||"")){ $("formMsg").textContent = "身分證字號格式不正確（例：A123456789）"; return; }
-  if(row.vin && row.vin.length !== 17){ $("formMsg").textContent = `車身號碼必須是 17 碼英數字（目前 ${row.vin.length} 碼）`; return; }
-  if(row.engine_number && (row.engine_number.length < 7 || !/[0-9]/.test(row.engine_number))){ $("formMsg").textContent = "引擎號碼必須是 7–12 碼英數字，且至少含一個數字"; return; }
+  // 逐欄檢查：有問題的欄位框成紅色，並在下方寫原因
+  clearErrs();
+  const E = f.elements;
+  if(!row.record_date) fieldErr(E.record_date, "請選擇日期");
+  if(!row.owner_name) fieldErr(E.owner_name, "請填寫車主姓名");
+  if(rocPartial()) fieldErr(rocEls.filter(x=>!x.value).length ? rocEls.filter(x=>!x.value) : rocEls, "民國出生日期不完整或不正確，請選完年、月、日（或改填西元）");
+  else if(!row.birth_date) fieldErr([$("bdAd"), ...rocEls], "請填寫出生日期（西元或民國擇一）");
+  if(!row.national_id) fieldErr(E.national_id, "請填寫身分證字號");
+  else if(!/^[A-Z][0-9]{9}$/.test(row.national_id)) fieldErr(E.national_id, "身分證字號格式不正確（1 個英文字母 + 9 個數字，例：A123456789）");
+  if(!row.addr_city) fieldErr(E.addr_city, "請選擇縣市");
+  if(!row.addr_district) fieldErr(E.addr_district, "請選擇鄉鎮市區");
+  if(!row.brand){
+    const bs = document.querySelector("select[data-sel=brand]");
+    if(bs.value === "__other") fieldErr(document.querySelector("[data-other=brand]"), "選了「其他」，請填寫廠牌款式");
+    else fieldErr(bs, "請選擇廠牌款式");
+  }
+  if(row.vin && row.vin.length !== 17) fieldErr(E.vin, `車身號碼必須是 17 碼英數字（目前 ${row.vin.length} 碼）`);
+  if(row.engine_number && (row.engine_number.length < 7 || !/[0-9]/.test(row.engine_number))) fieldErr(E.engine_number, "引擎號碼必須是 7–12 碼英數字，且至少含一個數字");
+  const firstBad = f.querySelector(".invalid");
+  if(firstBad){
+    $("formMsg").textContent = "有欄位未填或有誤，請看紅框下方的說明";
+    firstBad.scrollIntoView({behavior:"smooth", block:"center"});
+    return;
+  }
 
   $("saveBtn").disabled = true;
   const res = editingId
