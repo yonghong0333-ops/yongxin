@@ -316,6 +316,20 @@
   .dcard>div:first-child{color:var(--sub);padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:12px}
   .dcard>div:last-child{text-align:left}
   .pill{display:inline-block;background:var(--c);color:#fff;border-radius:99px;padding:4px 16px;font-size:14px}
+  .dcard[data-lvid],#lvMine li[data-lvid]{cursor:pointer}
+  .dcard[data-lvid] .more,#lvMine .more{color:var(--sub);font-size:13px;margin-left:8px}
+  .lvsheet{position:fixed;inset:0;z-index:60;display:none;align-items:flex-end;justify-content:center;background:rgba(15,20,45,.45)}
+  .lvsheet.show{display:flex}
+  .lvsheet>div{background:var(--card);width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom,0px));max-height:85vh;overflow:auto}
+  .lvsheet h3{margin:0 0 4px;text-align:center}
+  .lvsheet .lvsub{text-align:center;color:var(--sub);font-size:14px;margin-bottom:14px}
+  .lvtl{list-style:none;margin:0;padding:0 0 0 18px;border-left:2px solid var(--line)}
+  .lvtl li{position:relative;padding:0 0 16px 6px}
+  .lvtl li::before{content:"";position:absolute;left:-25px;top:4px;width:12px;height:12px;border-radius:50%;background:var(--c,#3b5bdb)}
+  .lvtl b{display:block;font-size:15px}
+  .lvtl span{color:var(--sub);font-size:14px}
+  .lvdur{background:#eef2ff;color:#2340b8;border-radius:12px;padding:10px 14px;text-align:center;font-size:15px;margin:4px 0 14px}
+  .lvsheet button.close{width:100%}
   .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1b2140;color:#fff;padding:11px 20px;border-radius:12px;display:none;z-index:50;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 
   @media(max-width:700px){
@@ -477,6 +491,8 @@
   </div>
 </div>
 
+<div class="lvsheet" id="lvSheet"><div><h3 id="lvsTitle"></h3><div class="lvsub" id="lvsSub"></div><div id="lvsBody"></div>
+  <button type="button" class="close" id="lvsClose">關閉</button></div></div>
 <div class="overlay" id="punchAdmin">
   <div class="backbar"><button type="button" id="paBack">← 返回打卡系統</button></div>
   <div class="pcard"><h3>請假審核</h3><ul class="plist" id="lvAdmin"></ul></div>
@@ -1508,14 +1524,20 @@ function monthDays(ym){
 }
 const KINDS = {"曠職":"#4f9bd6","事假":"#9bb566","病假":"#d9414a","公假":"#e8714f","喪假":"#e6c33c","臨時有事":"#9b62b0"};
 let myRecords = [], myFilter = null;   // myFilter 為 null 代表總覽
+let myLeaves = [];                     // 自己的請假申請（含申請、審核時間）
+// 某一天的缺曠紀錄是哪一筆請假（曠職沒有對應的請假）
+const leaveFor = r => myLeaves.find(l=>l.status === "approved" && l.type === r.status && l.start_date <= r.day && r.day <= l.end_date);
 function renderAbs(){
   $("absTiles").innerHTML = Object.entries(KINDS).map(([k,c])=>`<button type="button" data-kind="${k}" class="${myFilter === k ? "on" : ""}" style="--c:${c}">
     <span>${k}</span><b>${myRecords.filter(r=>r.status === k).length}</b></button>`).join("");
   $("absTotal").textContent = myRecords.length;
   $("absAll").classList.toggle("on", !myFilter);
   const list = myRecords.filter(r=>!myFilter || r.status === myFilter).sort((a,b)=>b.day.localeCompare(a.day));
-  $("absList").innerHTML = list.map(r=>`<div class="pcard dcard"><div>${esc(r.day)}（${tpe(new Date(r.day + "T12:00:00+08:00"), {weekday:"short"})}）</div>
-      <div><span class="pill" style="--c:${KINDS[r.status] || "#888"}">${esc(r.status)}</span></div></div>`).join("")
+  $("absList").innerHTML = list.map(r=>{
+      const lv = leaveFor(r);
+      return `<div class="pcard dcard"${lv ? ` data-lvid="${lv.id}"` : ""}><div>${esc(r.day)}（${tpe(new Date(r.day + "T12:00:00+08:00"), {weekday:"short"})}）</div>
+      <div><span class="pill" style="--c:${KINDS[r.status] || "#888"}">${esc(r.status)}</span>${lv ? `<span class="more">查看申請與審核時間 ›</span>` : ""}</div></div>`;
+    }).join("")
     || `<div class="pcard" style="text-align:center;color:var(--sub)">這個月沒有${myFilter || "缺曠或請假"}紀錄</div>`;
 }
 $("absTiles").addEventListener("click", e=>{
@@ -1527,16 +1549,18 @@ async function loadMine(){
   if(!$("lvFrom").value) $("lvFrom").value = $("lvTo").value = todayTpe();
   if(!$("myMonth").value) $("myMonth").value = todayTpe().slice(0,7);
   const month = $("myMonth").value;
-  const [at, lv] = await Promise.all([
+  const [at, lv, lvMonth] = await Promise.all([
     sb.rpc("attendance", monthDays(month)),
-    sb.from("leave_requests").select("*").eq("email", myEmail).order("start_date",{ascending:false}).limit(10)
+    sb.from("leave_requests").select("*").eq("email", myEmail).order("start_date",{ascending:false}).limit(10),
+    sb.from("leave_requests").select("*").eq("email", myEmail).lte("start_date", monthDays(month).p_to).gte("end_date", monthDays(month).p_from)
   ]);
   if(month !== $("myMonth").value) return;            // 已經換查別的月份
   // 管理員讀得到全部，這裡只顯示自己的
   myRecords = at.error ? [] : at.data.filter(r=>r.email === myEmail);
+  myLeaves = [...(lvMonth.data || []), ...(lv.data || [])].filter((r,i,a)=>a.findIndex(x=>x.id === r.id) === i);
   renderAbs();
   if(at.error) $("absList").innerHTML = `<div class="pcard" style="color:var(--danger)">讀取失敗，請稍後再試</div>`;
-  $("lvMine").innerHTML = (lv.data || []).map(r=>`<li><span>${esc(r.type)} ${lvRange(r)}<small>${esc(r.note)}</small></span>
+  $("lvMine").innerHTML = (lv.data || []).map(r=>`<li data-lvid="${r.id}"><span>${esc(r.type)} ${lvRange(r)}<small>${esc(r.note)}</small></span>
     <span>${LV_STATUS[r.status]}${r.status === "pending" ? ` <button type="button" data-cancel="${r.id}">取消</button>` : ""}</span></li>`).join("");
 }
 $("myMonth").onchange = loadMine;
@@ -1551,8 +1575,45 @@ $("leaveForm").addEventListener("submit", async e=>{
   if(error) return toast(error.message);
   e.target.reset(); toast("已送出，等待審核"); loadMine(); if(isAdmin) countPending();
 });
+/* 請假詳情：申請時間、審核時間、審核花了多久 */
+const fullTime = t => {
+  const d = new Date(t), g = o => tpe(d, o);
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Taipei",year:"numeric",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).formatToParts(d).map(x=>[x.type,x.value]));
+  return `${parts.year}年${+parts.month}月${+parts.day}日 ${parts.hour}:${parts.minute}:${parts.second}（${g({weekday:"short"})}）`;
+};
+function spanText(ms){
+  let s = Math.max(0, Math.round(ms / 1000));
+  const d = Math.floor(s / 86400); s %= 86400;
+  const h = Math.floor(s / 3600); s %= 3600;
+  const m = Math.floor(s / 60); s %= 60;
+  return [d && `${d} 天`, h && `${h} 小時`, m && `${m} 分`, `${s} 秒`].filter(Boolean).join(" ");
+}
+function openLeave(id){
+  const r = myLeaves.find(x=>String(x.id) === String(id)); if(!r) return;
+  const c = KINDS[r.type] || "#3b5bdb";
+  $("lvsTitle").textContent = `${r.type}・${LV_STATUS[r.status] || r.status}`;
+  $("lvsSub").textContent = (r.start_date === r.end_date ? r.start_date : `${r.start_date} 到 ${r.end_date}`) + (r.note ? `｜${r.note}` : "");
+  const steps = [];
+  if(r.created_by) steps.push(`<li style="--c:${c}"><b>管理員代請假</b><span>${fullTime(r.created_at)}<br>由 ${esc(r.created_by)} 建立，直接通過</span></li>`);
+  else {
+    steps.push(`<li style="--c:#3b5bdb"><b>送出申請</b><span>${fullTime(r.created_at)}</span></li>`);
+    if(r.reviewed_at) steps.push(`<li style="--c:${r.status === "approved" ? "#2f9e44" : "#d9414a"}"><b>${r.status === "approved" ? "審核通過" : "審核未通過"}</b><span>${fullTime(r.reviewed_at)}${r.reviewed_by ? `<br>審核人：${esc(r.reviewed_by)}` : ""}</span></li>`);
+    else steps.push(`<li style="--c:#adb5bd"><b>等待審核中</b><span>還沒有人審核</span></li>`);
+  }
+  let dur = "";
+  if(!r.created_by && r.reviewed_at) dur = `審核花了 <b>${spanText(new Date(r.reviewed_at) - new Date(r.created_at))}</b>`;
+  else if(r.status === "pending") dur = `已等待 <b>${spanText(Date.now() - new Date(r.created_at))}</b>`;
+  $("lvsBody").innerHTML = (dur ? `<div class="lvdur">${dur}</div>` : "") + `<ul class="lvtl">${steps.join("")}</ul>`;
+  $("lvSheet").classList.add("show");
+}
+$("absList").addEventListener("click", e=>{ const c = e.target.closest("[data-lvid]"); if(c) openLeave(c.dataset.lvid); });
+$("lvsClose").onclick = ()=> $("lvSheet").classList.remove("show");
+$("lvSheet").addEventListener("click", e=>{ if(e.target.id === "lvSheet") $("lvSheet").classList.remove("show"); });
+window.addEventListener("hashchange", ()=> $("lvSheet").classList.remove("show"));
+
 $("lvMine").addEventListener("click", async e=>{
-  const id = e.target.dataset.cancel; if(!id || !confirm("確定取消這筆請假申請？")) return;
+  if(!e.target.dataset.cancel){ const li = e.target.closest("[data-lvid]"); if(li) openLeave(li.dataset.lvid); return; }
+  const id = e.target.dataset.cancel; if(!confirm("確定取消這筆請假申請？")) return;
   const {error} = await sb.from("leave_requests").delete().eq("id", id);
   if(error) return toast("取消失敗：" + error.message);
   loadMine(); if(isAdmin) countPending();
