@@ -36,6 +36,29 @@
   .salsec h4{margin:0 0 10px!important}
   .salbot{position:sticky;bottom:0;z-index:2;background:linear-gradient(rgba(243,245,251,0),var(--bg) 30%);padding:18px 16px calc(14px + env(safe-area-inset-bottom))}
   .salbot .salact{max-width:720px;margin:0 auto}
+  /* 出勤明細（全螢幕） */
+  #atList li[data-ad]{cursor:pointer;-webkit-tap-highlight-color:transparent}
+  #atList li[data-ad]:active{background:#f4f6fd}
+  .adgo{color:var(--pri);font-weight:600;white-space:nowrap}
+  .adtiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .adtiles div{background:#f6f7fd;border-radius:12px;padding:10px 6px;text-align:center;font-size:12.5px;color:var(--sub)}
+  .adtiles b{display:block;font-size:20px;color:var(--ink);margin-top:2px}
+  .adtiles .bad b{color:var(--danger)}
+  .adday{padding:11px 0;border-bottom:1px solid var(--line)}
+  .adday:last-child{border-bottom:0}
+  .adday .t{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .adday .t b{font-size:15px}
+  .adtag{font-size:12.5px;padding:2px 9px;border-radius:99px;background:#eef1fb;color:var(--navy);white-space:nowrap}
+  .adtag.bad{background:#fdecec;color:var(--danger)}
+  .adtag.off{background:#f1f1f4;color:#8a90a8}
+  .adtag.lv{background:#f4ecf8;color:#7d3f96}
+  .adps{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+  .adps span{font-size:13px;background:#f6f7fd;border:1px solid var(--line);border-radius:8px;padding:3px 8px}
+  .adps span b{font-weight:600;margin-left:4px}
+  .adwarn{color:var(--danger);font-size:12.5px;margin-top:5px}
+  .admon{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
+  .admon:last-child{border-bottom:0}
+  .admon small{display:block;color:var(--sub)}
   .salbox h3{margin:0 0 4px;color:var(--navy);font-size:17px}
   .salbox h4{margin:16px 0 8px;font-size:14px;color:var(--navy)}
   .salgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -627,6 +650,10 @@
     <button type="button" id="salCancel">取消</button>
     <button type="button" class="pri" id="salGo">產生 PDF</button>
   </div></div>
+</div>
+<div class="salmodal" id="atDetail" role="dialog" aria-modal="true" aria-label="出勤明細">
+  <div class="saltop"><button type="button" id="adBack">← 返回</button><b id="adTitle">出勤明細</b></div>
+  <div class="salbox" id="adBody" style="padding-bottom:40px"></div>
 </div>
 <div id="salaryPrint" aria-hidden="true"></div>
 
@@ -1533,15 +1560,19 @@ async function loadAttendance(){
   $("atYear").style.display = yearMode ? "" : "none";
   atCtx = atRange();
   if(yearMode) return loadYearAttendance(atCtx);
-  const {data,error} = await sb.rpc("attendance", monthDays($("atMonth").value));
+  const r = atCtx;
+  const [att, sum] = await Promise.all([sb.rpc("attendance", monthDays($("atMonth").value)), sb.rpc("attendance_summary", {p_from:r.p_from, p_to:r.p_to})]);
+  if(atCtx !== r) return;
+  const error = att.error || sum.error;
   if(error){ $("atList").innerHTML = `<li>讀取失敗：${esc(error.message)}</li>`; return; }
   const people = {};
-  data.forEach(r=>{ const p = people[r.email] ||= {email:r.email, name:r.name, by:{}, abs:[]}; (p.by[r.status] ||= []).push(md(r.day)); if(r.status === "曠職") p.abs.push(r.day); });
+  sum.data.forEach(x=>people[x.email] = {email:x.email, name:x.name, pres:x.present_days, req:x.required_days, by:{}, abs:[]});
+  att.data.forEach(x=>{ const p = people[x.email] ||= {email:x.email, name:x.name, by:{}, abs:[]}; (p.by[x.status] ||= []).push(md(x.day)); if(x.status === "曠職") p.abs.push(x.day); });
   const order = ["曠職","公假","臨時有事","事假","病假","喪假"];
-  $("atList").innerHTML = Object.values(people).map(p=>`<li style="flex-wrap:wrap"><span>${esc(p.name)}${order.filter(k=>p.by[k]).map(k=>
+  $("atList").innerHTML = Object.values(people).map(p=>`<li style="flex-wrap:wrap" data-ad="${esc(p.email)}"><span>${esc(p.name)} <span class="adgo">明細 ›</span>${p.req != null ? `<small>出勤 ${p.pres} 日 / 應出勤 ${p.req} 日</small>` : ""}${order.filter(k=>p.by[k]).map(k=>
       `<small${k === "曠職" ? ' style="color:var(--danger)"' : ""}>${k} ${p.by[k].length} 日：${p.by[k].join("、")}</small>`).join("")}</span>
       <span class="prowf" style="margin:0;flex-wrap:wrap">${p.abs.map(d=>`<button type="button" data-absemp="${esc(p.email)}" data-absday="${d}">${md(d)} 補請假</button>`).join("")}<button type="button" data-sal="${esc(p.email)}">薪資單 PDF</button></span></li>`).join("")
-    || `<li><small>這個月沒有曠職或請假</small></li>`;
+    || `<li><small>還沒有人員</small></li>`;
 }
 async function loadYearAttendance(r){
   $("atList").innerHTML = `<li><small>讀取中…</small></li>`;
@@ -1554,7 +1585,7 @@ async function loadYearAttendance(r){
   $("atList").innerHTML = sum.data.map(p=>{
     const parts = [ab[p.email] ? `<b style="color:var(--danger)">曠職 ${ab[p.email]} 日</b>` : ""]
       .concat(AT_LEAVES.filter(([,k])=>p[k]).map(([t,k])=>`${t} ${p[k]} 日`)).filter(Boolean);
-    return `<li style="flex-wrap:wrap"><span>${esc(p.name)}<small>${r.label}：出勤 ${p.present_days} 日 / 應出勤 ${p.required_days} 日</small>${parts.length ? `<small>${parts.join("・")}</small>` : ""}</span>
+    return `<li style="flex-wrap:wrap" data-ad="${esc(p.email)}"><span>${esc(p.name)} <span class="adgo">明細 ›</span><small>${r.label}：出勤 ${p.present_days} 日 / 應出勤 ${p.required_days} 日</small>${parts.length ? `<small>${parts.join("・")}</small>` : ""}</span>
       <span class="prowf" style="margin:0"><button type="button" data-sal="${esc(p.email)}">薪資單 PDF</button></span></li>`;
   }).join("") || `<li><small>還沒有人員</small></li>`;
 }
@@ -1564,11 +1595,124 @@ $("atMode").onchange = loadAttendance;
 $("atList").addEventListener("click", e=>{
   const {absemp, absday, sal} = e.target.dataset;
   if(sal) return openSalary(sal);
-  if(!absemp) return;
+  if(!absemp){
+    const li = e.target.closest("li[data-ad]");
+    if(li && !e.target.closest("button")) openAtDetail(li.dataset.ad);
+    return;
+  }
   $("alEmp").value = absemp; $("alFrom").value = absday; $("alTo").value = absday; $("alType").value = "";
   $("adminLeaveForm").scrollIntoView({behavior:"smooth", block:"center"});
   $("alType").focus(); toast("請選擇假別後送出");
 });
+
+/* 出勤明細：點出勤統計的員工進來，月看每天，年度看每月（點月份再看每天） */
+let adCur = null;
+const wkday = d => tpe(new Date(d + "T00:00:00+08:00"), {weekday:"short"});
+const durText = m => `${Math.floor(m/60)} 小時${m % 60 ? ` ${m % 60} 分` : ""}`;
+/* 工時：上班/回來 開始算，外出/下班 停止 */
+function workMins(ps, isToday){
+  let start = null, sum = 0;
+  ps.forEach(p=>{
+    const t = Date.parse(p.punched_at);
+    if(["in","urgent_back","meal_back"].includes(p.kind)){ if(start === null) start = t; }
+    else if(start !== null){ sum += t - start; start = null; }
+  });
+  const open = start !== null;
+  if(open && isToday) sum += Date.now() - start;
+  return {mins:Math.round(sum / 60000), open};
+}
+function openAtDetail(email){
+  const r = atCtx; if(!r) return;
+  adCur = {email, name:"", year:r.year ? r : null};
+  $("atDetail").classList.add("show"); document.body.classList.add("salopen");
+  r.year ? showAdYear(r) : showAdMonth(r);
+}
+function closeAtDetail(){ $("atDetail").classList.remove("show"); document.body.classList.remove("salopen"); adCur = null; }
+$("adBack").onclick = ()=>{
+  if(adCur && adCur.year && adCur.inMonth) return showAdYear(adCur.year);   // 從年度點進月份：先回年度
+  closeAtDetail();
+};
+async function showAdMonth(r){
+  const cur = adCur; cur.inMonth = !!cur.year;
+  $("atDetail").scrollTop = 0;
+  $("adTitle").textContent = `${cur.name || "出勤明細"}・${r.label}`;
+  $("adBody").innerHTML = `<div class="note">讀取中…</div>`;
+  const [start] = dayRange(r.p_from), [, end] = dayRange(r.p_to);
+  const [att, pun, hol, sum] = await Promise.all([
+    sb.rpc("attendance", {p_from:r.p_from, p_to:r.p_to}),
+    sb.from("punches").select("kind,punched_at").eq("email", cur.email).gte("punched_at", start).lt("punched_at", end).order("punched_at"),
+    sb.from("punch_holidays").select("day,note").gte("day", r.p_from).lte("day", r.p_to),
+    sb.rpc("attendance_summary", {p_from:r.p_from, p_to:r.p_to})
+  ]);
+  if(adCur !== cur) return;
+  const err = att.error || pun.error || hol.error || sum.error;
+  if(err){ $("adBody").innerHTML = `<div class="note">讀取失敗：${esc(err.message)}</div>`; return; }
+  const me = sum.data.find(x=>x.email === cur.email) || {};
+  cur.name = me.name || cur.name;
+  $("adTitle").textContent = `${cur.name}・${r.label}`;
+  const st = {}; att.data.filter(x=>x.email === cur.email).forEach(x=>st[x.day] = x.status);
+  const hd = {}; hol.data.forEach(h=>hd[h.day] = h.note || "公休");
+  const byDay = {}; pun.data.forEach(p=>(byDay[new Intl.DateTimeFormat("en-CA", {timeZone:"Asia/Taipei"}).format(new Date(p.punched_at))] ||= []).push(p));
+  const absN = Object.values(st).filter(v=>v === "曠職").length;
+  let totalMins = 0;
+  const today = todayTpe(), last = r.p_to < today ? r.p_to : today, rows = [];
+  for(let t = Date.parse(last + "T00:00:00Z"), s0 = Date.parse(r.p_from + "T00:00:00Z"); t >= s0; t -= 864e5){
+    const d = new Date(t).toISOString().slice(0,10), ps = byDay[d] || [];
+    const sun = new Date(t).getUTCDay() === 0, status = st[d];
+    let tag = "";
+    if(status === "曠職") tag = `<span class="adtag bad">曠職</span>`;
+    else if(status) tag = `<span class="adtag lv">${esc(status)}</span>`;
+    else if(hd[d]) tag = `<span class="adtag off">${esc(hd[d])}</span>`;
+    else if(sun) tag = `<span class="adtag off">週日公休</span>`;
+    let body = "";
+    if(ps.length){
+      const w = workMins(ps, d === today); totalMins += w.mins;
+      const wt = w.mins || !w.open ? `<span class="adtag">工時 ${durText(w.mins)}</span>` : "";
+      tag = [tag, wt].filter(Boolean).join(" ") || `<span class="adtag off">工時未完成</span>`;
+      body = `<div class="adps">${ps.map(p=>`<span>${kindText(p.kind)}<b>${hhmm(p.punched_at)}</b></span>`).join("")}</div>`
+        + (w.open && d !== today ? `<div class="adwarn">沒有打${ps[ps.length-1].kind === "in" || /_back$/.test(ps[ps.length-1].kind) ? "下班" : "回來"}卡（工時只算到最後一次打卡）</div>` : "");
+    }else if(!tag && d === today) tag = `<span class="adtag off">今天尚未打卡</span>`;
+    else if(!tag) tag = `<span class="adtag off">沒有打卡</span>`;
+    rows.push(`<div class="adday"><div class="t"><b>${md(d)}（${wkday(d)}）</b><span>${tag}</span></div>${body}</div>`);
+  }
+  const lv = AT_LEAVES.filter(([,k])=>me[k]).map(([t,k])=>`<div><span>${t}</span><b>${me[k]}</b></div>`).join("");
+  $("adBody").innerHTML = `
+    <div class="salsec"><div class="adtiles">
+      <div><span>應出勤</span><b>${me.required_days ?? "-"}</b></div>
+      <div><span>實際出勤</span><b>${me.present_days ?? "-"}</b></div>
+      <div class="${absN ? "bad" : ""}"><span>曠職</span><b>${absN}</b></div>
+      ${lv}
+      <div><span>總工時</span><b style="font-size:17px">${Math.floor(totalMins/60)}時${p2(totalMins % 60)}分</b></div>
+    </div></div>
+    <div class="salsec"><h4>每日紀錄</h4>${rows.join("") || `<div class="note" style="text-align:left">這段期間還沒開始</div>`}</div>
+    <div style="margin-top:14px"><button type="button" class="pri" style="width:100%;padding:13px" id="adSal">產生這個月的薪資單 PDF</button></div>`;
+  $("adSal").onclick = ()=>{ const keep = atCtx; atCtx = r; closeAtDetail(); openSalary(cur.email).finally(()=>{ atCtx = keep; }); };
+}
+async function showAdYear(r){
+  const cur = adCur; cur.inMonth = false;
+  $("atDetail").scrollTop = 0;
+  $("adTitle").textContent = `${cur.name || "出勤明細"}・${r.label}`;
+  $("adBody").innerHTML = `<div class="note">讀取中…</div>`;
+  const now = todayTpe().slice(0,7);
+  const ms = Array.from({length:12}, (_,i)=>`${r.y}-${p2(i+1)}`).filter(ym=>ym <= now);
+  const res = await Promise.all(ms.flatMap(ym=>{ const q = monthDays(ym); return [sb.rpc("attendance_summary", q), sb.rpc("attendance", q)]; }));
+  if(adCur !== cur) return;
+  const bad = res.find(x=>x.error);
+  if(bad){ $("adBody").innerHTML = `<div class="note">讀取失敗：${esc(bad.error.message)}</div>`; return; }
+  const rows = ms.map((ym,i)=>{
+    const me = res[i*2].data.find(x=>x.email === cur.email) || {};
+    cur.name = me.name || cur.name;
+    const absN = res[i*2+1].data.filter(x=>x.email === cur.email && x.status === "曠職").length;
+    const parts = [absN ? `<b style="color:var(--danger)">曠職 ${absN}</b>` : ""].concat(AT_LEAVES.filter(([,k])=>me[k]).map(([t,k])=>`${t} ${me[k]}`)).filter(Boolean);
+    return `<div class="admon" data-ym="${ym}"><span><b>${+ym.slice(5)} 月</b><small>出勤 ${me.present_days ?? 0} 日 / 應出勤 ${me.required_days ?? 0} 日${parts.length ? "・" + parts.join("・") : ""}</small></span><span class="adgo">每日 ›</span></div>`;
+  }).reverse();
+  $("adTitle").textContent = `${cur.name}・${r.label}`;
+  $("adBody").innerHTML = `<div class="salsec"><h4>各月份（點月份看每天）</h4>${rows.join("") || `<div class="note" style="text-align:left">這個年度還沒開始</div>`}</div>`;
+  $("adBody").querySelectorAll("[data-ym]").forEach(el=>el.onclick = ()=>{
+    const ym = el.dataset.ym;
+    showAdMonth({...monthDays(ym), label:`${+ym.slice(0,4)}年${+ym.slice(5)}月`, year:false});
+  });
+}
 
 /* 薪資確認單（依 永鑫員工薪資確認單 範本，列印成 PDF） */
 const SAL_ITEMS = [["本薪",""],["加班費",""],["半年獎金",""],["勞保","三個月繳一次錢"],["健保",""],["團保","一年一次錢"],["新車獎金",""],["過年紅包 / 半年獎金",""]];
