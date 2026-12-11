@@ -488,7 +488,6 @@
         <button type="button" class="pri" data-punch="urgent_back" style="grid-column:1/-1;background:#7d3f96;border-color:#7d3f96">臨時有事（回來）</button>
       </div>
       <div class="msg" id="pMsg" role="status"></div>
-      <div class="note" style="margin-top:4px">打卡時間 08:30–23:00，需連上店內 WiFi 並允許定位</div>
     </div>
     <div class="pcard"><h3>今天的紀錄</h3><ul class="plist" id="pToday"></ul></div>
     <button type="button" id="toAbs" style="width:100%;padding:16px;font-size:17px;font-weight:600">缺曠查詢</button>
@@ -496,7 +495,7 @@
 </div>
 
 <div class="overlay" id="absPage">
-  <div class="backbar"><button type="button" id="absBack">← 返回打卡</button></div>
+  <div class="backbar vbar"><button type="button" id="absBack">← 返回打卡</button><button type="button" class="adminonly" id="absAdmin">打卡管理</button></div>
   <div style="max-width:460px;margin:0 auto">
     <div class="pcard">
       <h3>缺曠查詢</h3>
@@ -1247,8 +1246,11 @@ async function route(){
   if($("app").style.display === "none") return hideForm();
   const h = location.hash, m = h.match(/^#\/edit\/(.+)$/), v = h.match(/^#\/view\/(.+)$/);
   if(!h.startsWith("#/") || h === "#/home" || (h === "#/punch" && !isAdmin)){ showPage("home"); }
-  else if(h === "#/clock"){ showPage("clockPage"); showClock(); }
-  else if(h === "#/absence"){ showPage("absPage"); loadMine(); }
+  else if(h === "#/clock"){
+    if(!(await clockOpen())) return location.replace("#/absence");   // 非打卡時間或公休日：直接到缺曠查詢
+    if(location.hash === "#/clock"){ showPage("clockPage"); showClock(); }
+  }
+  else if(h === "#/absence"){ showPage("absPage"); loadMine(); clockOpen().then(o=> $("absBack").textContent = o ? "← 返回打卡" : "← 返回首頁"); }
   else if(h === "#/new"){ showForm(null); }
   else if(h === "#/stats"){ showStats(); }
   else if(h === "#/punch"){ showPunchAdmin(); }
@@ -1544,6 +1546,21 @@ document.querySelectorAll("[data-punch]").forEach(btn => btn.onclick = async ()=
 });
 /* 打卡時段 08:30–23:00（資料庫也會檢查） */
 function inHours(){ const t = hhmm(new Date()); return t >= "08:30" && t <= "23:00"; }
+/* 現在能不能打卡：08:30–23:00、不是週日、也不是管理員設定的公休日 */
+const holCache = {};
+async function clockOpen(){
+  if(!inHours()) return false;
+  const day = todayTpe();
+  if(new Date(day + "T12:00:00Z").getUTCDay() === 0) return false;
+  if(!(day in holCache)){
+    try{
+      const {data,error} = await sb.from("punch_holidays").select("day").eq("day", day).limit(1);
+      if(error) return true;                     // 查不到就照常顯示打卡頁
+      holCache[day] = !!(data && data.length);
+    }catch(_){ return true; }
+  }
+  return !holCache[day];
+}
 /* 在首頁且人在店裡、連店內網路：自動跳出打卡畫面 */
 let autoBusy = false;
 const onHome = ()=> $("app").style.display !== "none" && $("home").classList.contains("show");
@@ -1624,7 +1641,8 @@ async function loadMine(){
 }
 $("myMonth").onchange = loadMine;
 $("toAbs").onclick = ()=>{ location.hash = "#/absence"; };
-$("absBack").onclick = ()=>{ location.hash = "#/clock"; };
+$("absBack").onclick = async ()=>{ location.hash = (await clockOpen()) ? "#/clock" : "#/home"; };
+$("absAdmin").onclick = ()=>{ location.hash = "#/punch"; };
 function showLvDays(){
   const a = $("lvFrom").value, b = $("lvTo").value;
   $("lvDays").textContent = a && b ? (b < a ? "結束日期不能早於開始日期" : `共 ${lvN(a,b)} 天`) : "請選擇日期";
@@ -2159,7 +2177,7 @@ $("saveRadius").onclick = ()=>{
   saveSettings({radius_m:n});
 };
 $("paDay").onchange = loadDay;
-$("paBack").onclick = ()=>{ location.hash = "#/clock"; };
+$("paBack").onclick = async ()=>{ location.hash = (await clockOpen()) ? "#/clock" : "#/absence"; };
 $("toAdmin").onclick = ()=>{ location.hash = "#/punch"; };
 
 /* ---------- CSV export (all matching rows) ---------- */
