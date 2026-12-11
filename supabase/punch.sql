@@ -399,3 +399,58 @@ end $$;
 drop trigger if exists punch_rename on public.punch_employees;
 create trigger punch_rename after update of name on public.punch_employees
   for each row execute function public.punch_rename_sync();
+
+-- ---------- 年度出勤統計與薪資確認單 ----------
+-- 員工的「薪資單姓名」，由管理員自行填寫（跟 Google 顯示名稱分開）
+alter table public.punch_employees add column if not exists full_name text not null default '';
+
+create or replace function public.admin_set_full_name(p_email text, p_name text)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception '只有管理員能填寫'; end if;
+  update public.punch_employees set full_name = left(coalesce(trim(p_name), ''), 60) where email = lower(p_email);
+  if not found then raise exception '找不到這位員工'; end if;
+end $$;
+
+-- 區間出勤統計（月或年）：應出勤 = 非週日、非公休日；實際出勤 = 有打卡的日數
+drop function if exists public.attendance_summary(date, date);
+create or replace function public.attendance_summary(p_from date, p_to date)
+returns table (email text, name text, full_name text, required_days int, present_days int,
+               gong int, urgent int, personal int, sick int, funeral int)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception '只有管理員能查看'; end if;
+  if p_from is null or p_to is null or p_to < p_from or p_to - p_from > 370 then
+    raise exception '日期範圍不正確';
+  end if;
+  return query
+  with days as (
+    select g::date as day from generate_series(p_from, p_to, interval '1 day') g
+    where extract(isodow from g) <> 7 and not exists (select 1 from public.punch_holidays h where h.day = g::date)
+  ),
+  emps as (select e.* from public.punch_employees e where e.active and e.role <> 'pending'),
+  lv as (
+    select e.email, r.type, count(*)::int as n
+    from emps e join public.leave_requests r on r.email = e.email and r.status = 'approved'
+    join days d on d.day between r.start_date and r.end_date
+    group by e.email, r.type
+  ),
+  pres as (
+    select e.email, count(distinct (p.punched_at at time zone 'Asia/Taipei')::date)::int as n
+    from emps e join public.punches p on p.email = e.email
+    where (p.punched_at at time zone 'Asia/Taipei')::date between p_from and p_to
+    group by e.email
+  )
+  select e.email, e.name, e.full_name, (select count(*)::int from days),
+         coalesce(pr.n, 0),
+         coalesce((select n from lv where lv.email = e.email and lv.type = '公假'), 0),
+         coalesce((select n from lv where lv.email = e.email and lv.type = '臨時有事'), 0),
+         coalesce((select n from lv where lv.email = e.email and lv.type = '事假'), 0),
+         coalesce((select n from lv where lv.email = e.email and lv.type = '病假'), 0),
+         coalesce((select n from lv where lv.email = e.email and lv.type = '喪假'), 0)
+  from emps e left join pres pr on pr.email = e.email
+  order by e.name;
+end $$;
+
+revoke execute on function public.admin_set_full_name(text, text), public.attendance_summary(date, date) from public, anon;
+grant execute on function public.admin_set_full_name(text, text), public.attendance_summary(date, date) to authenticated;
