@@ -329,14 +329,35 @@
         <button type="button" data-punch="out">下班打卡</button>
       </div>
       <div class="msg" id="pMsg" role="status"></div>
-      <div class="note" style="margin-top:4px">需連上店內 WiFi，並允許瀏覽器使用定位</div>
+      <div class="note" style="margin-top:4px">打卡時間 08:30–23:00，需連上店內 WiFi 並允許定位</div>
     </div>
     <div class="pcard"><h3>今天的紀錄</h3><ul class="plist" id="pToday"></ul></div>
+    <div class="pcard"><h3 id="absTitle">本月曠職</h3><div id="absDays" style="color:var(--sub)"></div></div>
+    <div class="pcard">
+      <h3>請假</h3>
+      <form id="leaveForm">
+        <select id="lvType" aria-label="假別" required>
+          <option value="" disabled selected>請選擇假別</option>
+          <option>公假</option><option>臨時有事</option><option>事假</option><option>病假</option><option>喪假</option>
+        </select>
+        <div class="prowf"><label for="lvFrom">從</label><input type="date" id="lvFrom" required></div>
+        <div class="prowf"><label for="lvTo">到</label><input type="date" id="lvTo" required></div>
+        <div class="prowf"><input id="lvNote" placeholder="原因（可不填）" maxlength="200"></div>
+        <div class="prowf"><button class="pri" type="submit" style="width:100%">送出申請</button></div>
+      </form>
+      <ul class="plist" id="lvMine"></ul>
+    </div>
   </div>
 </div>
 
 <div class="overlay" id="punchAdmin">
   <div class="backbar"><button type="button" id="paBack">← 返回打卡系統</button></div>
+  <div class="pcard"><h3>請假審核</h3><ul class="plist" id="lvAdmin"></ul></div>
+  <div class="pcard">
+    <h3>出勤統計</h3>
+    <input type="month" id="atMonth" aria-label="月份">
+    <ul class="plist" id="atList"></ul>
+  </div>
   <div class="pcard">
     <h3>打卡紀錄</h3>
     <input type="date" id="paDay" aria-label="日期">
@@ -349,6 +370,16 @@
       <input id="empName" placeholder="姓名" required>
       <input id="empEmail" type="email" placeholder="Google 帳號 (Gmail)" required>
       <select id="empRole" aria-label="角色" style="width:auto"><option value="tech">技師</option><option value="admin">管理員</option></select>
+      <button class="pri" type="submit">新增</button>
+    </form>
+  </div>
+  <div class="pcard">
+    <h3>公休日</h3>
+    <div class="note" style="text-align:left;margin-top:0">週日固定公休。國定假日或店休請在這裡加上，才不會記曠職。</div>
+    <ul class="plist" id="holList"></ul>
+    <form class="prowf" id="holForm">
+      <input type="date" id="holDay" aria-label="公休日期" required>
+      <input id="holNote" placeholder="說明（例：元旦）" maxlength="40">
       <button class="pri" type="submit">新增</button>
     </form>
   </div>
@@ -537,7 +568,7 @@ async function showApp(session){
   $("login").style.display = session ? "none" : "";
   $("app").style.display = inside ? "" : "none";
   $("waiting").style.display = session && !inside ? "" : "none";
-  if(inside){ $("who").textContent = session.user.email; load(); route(); if(admin) countPending(); return; }
+  if(inside){ $("who").textContent = session.user.email; load(); route(); if(admin) countPending(); autoPunch(); return; }
   hideForm();
   if(session) showWaiting(session, me);
 }
@@ -1161,7 +1192,7 @@ async function showClock(){
   $("pName").textContent = ""; $("pMsg").textContent = "";
   btns.forEach(b=>b.disabled = true);
   tick(); clearInterval(clockTimer); clockTimer = setInterval(tick, 1000);
-  loadToday();
+  loadToday(); loadMine();
   const {data,error} = await sb.rpc("punch_me");
   if(error || !data.name){
     $("pMsg").style.color = "var(--danger)";
@@ -1169,6 +1200,10 @@ async function showClock(){
     return;
   }
   $("pName").textContent = data.name;
+  if(!inHours()){
+    $("pMsg").style.color = "var(--sub)"; $("pMsg").textContent = "現在不是打卡時間（08:30–23:00）";
+    return;
+  }
   btns.forEach(b=>b.disabled = false);
 }
 async function loadToday(){
@@ -1199,6 +1234,109 @@ document.querySelectorAll("[data-punch]").forEach(btn => btn.onclick = async ()=
     all.forEach(b=>b.disabled = false);
   }
 });
+/* 打卡時段 08:30–23:00（資料庫也會檢查） */
+function inHours(){ const t = hhmm(new Date()); return t >= "08:30" && t <= "23:00"; }
+/* 在首頁且人在店裡、連店內網路：自動跳出打卡畫面 */
+let autoBusy = false;
+const onHome = ()=> $("app").style.display !== "none" && $("home").classList.contains("show");
+async function autoPunch(){
+  if(autoBusy || !onHome() || !inHours()) return;
+  autoBusy = true;
+  try{
+    const {data:me} = await sb.rpc("punch_me");
+    if(!me || !me.name) return;
+    const [from, to] = dayRange(todayTpe());
+    const {data:done} = await sb.from("punches").select("kind").eq("email", myEmail).eq("kind","out")
+      .gte("punched_at", from).lt("punched_at", to);
+    if(!done || done.length) return;                 // 已打下班卡就不再跳
+    const c = await getPos();
+    const {data:ready} = await sb.rpc("punch_ready", {p_lat:c.latitude, p_lng:c.longitude, p_accuracy:c.accuracy});
+    if(ready && onHome()) location.hash = "#/clock";
+  }catch(_){ /* 沒開定位等情況：留在首頁 */ }
+  finally{ autoBusy = false; }
+}
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) autoPunch(); });
+
+/* 請假與曠職 */
+const LV_STATUS = {pending:"待審核", approved:"已通過", rejected:"未通過"};
+const md = d => `${+d.slice(5,7)}/${+d.slice(8,10)}`;
+const lvRange = r => r.start_date === r.end_date ? md(r.start_date) : `${md(r.start_date)}–${md(r.end_date)}`;
+function monthDays(ym){
+  const [y,m] = ym.split("-").map(Number);
+  return {p_from:`${ym}-01`, p_to:`${ym}-${p2(new Date(y, m, 0).getDate())}`};
+}
+async function loadMine(){
+  if(!$("lvFrom").value) $("lvFrom").value = $("lvTo").value = todayTpe();
+  const [at, lv] = await Promise.all([
+    sb.rpc("attendance", monthDays(todayTpe().slice(0,7))),
+    sb.from("leave_requests").select("*").eq("email", myEmail).order("start_date",{ascending:false}).limit(10)
+  ]);
+  const abs = (at.data || []).filter(r=>r.email === myEmail && r.status === "曠職");
+  $("absTitle").textContent = at.error ? "本月曠職" : `本月曠職 ${abs.length} 日`;
+  $("absDays").textContent = at.error ? "讀取失敗" : abs.map(r=>md(r.day)).join("、") || "沒有曠職紀錄";
+  $("lvMine").innerHTML = (lv.data || []).map(r=>`<li><span>${esc(r.type)} ${lvRange(r)}<small>${esc(r.note)}</small></span>
+    <span>${LV_STATUS[r.status]}${r.status === "pending" ? ` <button type="button" data-cancel="${r.id}">取消</button>` : ""}</span></li>`).join("");
+}
+$("lvFrom").onchange = ()=>{ if($("lvTo").value < $("lvFrom").value) $("lvTo").value = $("lvFrom").value; };
+$("leaveForm").addEventListener("submit", async e=>{
+  e.preventDefault();
+  const btn = e.target.querySelector("button[type=submit]"); btn.disabled = true;
+  const {error} = await sb.rpc("request_leave", {p_type:$("lvType").value, p_from:$("lvFrom").value, p_to:$("lvTo").value, p_note:$("lvNote").value.trim()});
+  btn.disabled = false;
+  if(error) return toast(error.message);
+  e.target.reset(); toast("已送出，等待審核"); loadMine(); if(isAdmin) countPending();
+});
+$("lvMine").addEventListener("click", async e=>{
+  const id = e.target.dataset.cancel; if(!id || !confirm("確定取消這筆請假申請？")) return;
+  const {error} = await sb.from("leave_requests").delete().eq("id", id);
+  if(error) return toast("取消失敗：" + error.message);
+  loadMine(); if(isAdmin) countPending();
+});
+
+async function loadLeaveAdmin(){
+  const {data,error} = await sb.from("leave_requests").select("*").eq("status","pending").order("start_date");
+  $("lvAdmin").innerHTML = error ? `<li>讀取失敗：${esc(error.message)}</li>`
+    : data.length ? data.map(r=>`<li style="flex-wrap:wrap"><span>${esc(r.name)}・${esc(r.type)} ${lvRange(r)}<small>${esc(r.note)}</small></span>
+        <span class="prowf" style="margin:0"><button type="button" class="pri" data-lv="${r.id}" data-ok="1">通過</button><button type="button" class="danger" data-lv="${r.id}" data-ok="0">駁回</button></span></li>`).join("")
+    : `<li><small>沒有待審核的請假</small></li>`;
+}
+$("lvAdmin").addEventListener("click", async e=>{
+  const {lv, ok} = e.target.dataset; if(!lv) return;
+  const {error} = await sb.rpc("review_leave", {p_id:+lv, p_approve: ok === "1"});
+  if(error) toast(error.message);
+  loadLeaveAdmin(); loadAttendance(); countPending();
+});
+async function loadAttendance(){
+  if(!$("atMonth").value) $("atMonth").value = todayTpe().slice(0,7);
+  const {data,error} = await sb.rpc("attendance", monthDays($("atMonth").value));
+  if(error){ $("atList").innerHTML = `<li>讀取失敗：${esc(error.message)}</li>`; return; }
+  const people = {};
+  data.forEach(r=>{ const p = people[r.email] ||= {name:r.name, by:{}}; (p.by[r.status] ||= []).push(md(r.day)); });
+  const order = ["曠職","公假","臨時有事","事假","病假","喪假"];
+  $("atList").innerHTML = Object.values(people).map(p=>`<li><span>${esc(p.name)}${order.filter(k=>p.by[k]).map(k=>
+      `<small${k === "曠職" ? ' style="color:var(--danger)"' : ""}>${k} ${p.by[k].length} 日：${p.by[k].join("、")}</small>`).join("")}</span></li>`).join("")
+    || `<li><small>這個月沒有曠職或請假</small></li>`;
+}
+$("atMonth").onchange = loadAttendance;
+
+async function loadHolidays(){
+  const {data,error} = await sb.from("punch_holidays").select("*").gte("day", todayTpe().slice(0,4) + "-01-01").order("day");
+  $("holList").innerHTML = error ? `<li>讀取失敗：${esc(error.message)}</li>`
+    : data.map(h=>`<li><span>${esc(h.day)}<small>${esc(h.note)}</small></span><button type="button" data-hol="${esc(h.day)}">移除</button></li>`).join("");
+}
+$("holForm").addEventListener("submit", async e=>{
+  e.preventDefault();
+  const {error} = await sb.from("punch_holidays").upsert({day:$("holDay").value, note:$("holNote").value.trim()});
+  if(error) return toast("新增失敗：" + error.message);
+  e.target.reset(); loadHolidays(); loadAttendance();
+});
+$("holList").addEventListener("click", async e=>{
+  const day = e.target.dataset.hol; if(!day || !confirm(`移除公休日 ${day}？`)) return;
+  const {error} = await sb.from("punch_holidays").delete().eq("day", day);
+  if(error) return toast("移除失敗：" + error.message);
+  loadHolidays(); loadAttendance();
+});
+
 /* 管理者：打卡管理頁 */
 let settings = null;
 function showPunchAdmin(){
@@ -1207,7 +1345,7 @@ function showPunchAdmin(){
   $("punchAdmin").classList.add("show");
   window.scrollTo(0,0);
   if(!$("paDay").value) $("paDay").value = todayTpe();
-  loadDay(); loadEmployees(); loadSettings();
+  loadDay(); loadEmployees(); loadSettings(); loadLeaveAdmin(); loadAttendance(); loadHolidays();
 }
 async function loadDay(){
   if(!$("paDay").value) return;
@@ -1219,11 +1357,14 @@ async function loadDay(){
 }
 const ROLE_TEXT = {pending:"待審核", tech:"技師", admin:"管理員"};
 async function countPending(){
-  if(myEmail !== OWNER) return;
-  const {data,error} = await sb.from("punch_employees").select("email").eq("role","pending").eq("active",true);
-  if(error) return;
-  $("clockDesc").textContent = data.length ? `有 ${data.length} 個帳號等待審核` : "上班、下班打卡";
-  $("toAdmin").textContent = data.length ? `打卡管理（${data.length}）` : "打卡管理";
+  // 帳號審核只有 OWNER 能做；請假所有管理員都能審
+  const [acc, lv] = await Promise.all([
+    myEmail === OWNER ? sb.from("punch_employees").select("email").eq("role","pending").eq("active",true) : {data:[]},
+    sb.from("leave_requests").select("id").eq("status","pending")
+  ]);
+  const a = (acc.data || []).length, l = (lv.data || []).length;
+  $("clockDesc").textContent = [a && `${a} 個帳號待審核`, l && `${l} 筆請假待審核`].filter(Boolean).join("、") || "上班、下班打卡";
+  $("toAdmin").textContent = a + l ? `打卡管理（${a + l}）` : "打卡管理";
 }
 async function loadEmployees(){
   const owner = myEmail === OWNER;

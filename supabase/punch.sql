@@ -149,6 +149,9 @@ begin
     for update;   -- 避免連點兩下寫入兩筆
   if not found then raise exception '你不在員工名單內'; end if;
   if p_kind is null or p_kind not in ('in','out') then raise exception '打卡類型不正確'; end if;
+  if (now() at time zone 'Asia/Taipei')::time not between '08:30' and '23:00' then
+    raise exception '打卡時間是 08:30 到 23:00';
+  end if;
 
   select * into s from public.punch_settings where id = 1;
   if s.lat is null or s.lng is null or cardinality(s.networks) = 0 then
@@ -188,3 +191,140 @@ revoke execute on function public.punch_me(), public.client_network(),
   public.clock_punch(text, double precision, double precision, double precision) from public, anon;
 grant execute on function public.punch_me(), public.client_network(),
   public.clock_punch(text, double precision, double precision, double precision) to authenticated;
+
+-- ---------- 請假、公休、曠職 ----------
+create or replace function public.taipei_now() returns timestamp
+language sql stable set search_path = '' as $$ select now() at time zone 'Asia/Taipei' $$;
+
+-- 曠職從通過審核（或重新啟用）的隔天開始算
+alter table public.punch_employees add column if not exists joined_on date not null
+  default ((now() at time zone 'Asia/Taipei')::date);
+
+create or replace function public.punch_mark_joined() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if (old.role = 'pending' and new.role <> 'pending') or (not old.active and new.active) then
+    new.joined_on := public.taipei_now()::date;
+  end if;
+  return new;
+end $$;
+drop trigger if exists punch_joined on public.punch_employees;
+create trigger punch_joined before update on public.punch_employees
+  for each row execute function public.punch_mark_joined();
+
+-- 週日固定公休；國定假日、店休登記在這裡
+create table if not exists public.punch_holidays (
+  day  date primary key,
+  note text not null default ''
+);
+
+create table if not exists public.leave_requests (
+  id          bigint generated always as identity primary key,
+  email       text not null,
+  name        text not null,
+  type        text not null check (type in ('公假','臨時有事','事假','病假','喪假')),
+  start_date  date not null,
+  end_date    date not null check (end_date >= start_date),
+  note        text not null default '',
+  status      text not null default 'pending' check (status in ('pending','approved','rejected')),
+  created_at  timestamptz not null default now(),
+  reviewed_by text,
+  reviewed_at timestamptz
+);
+
+alter table public.punch_holidays enable row level security;
+alter table public.leave_requests enable row level security;
+
+drop policy if exists holidays_read on public.punch_holidays;
+create policy holidays_read on public.punch_holidays for select to authenticated using (public.is_staff());
+drop policy if exists holidays_admin on public.punch_holidays;
+create policy holidays_admin on public.punch_holidays
+  for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists leave_read on public.leave_requests;
+create policy leave_read on public.leave_requests for select to authenticated
+  using (public.is_admin() or email = lower(auth.jwt() ->> 'email'));
+-- 自己的申請在審核前可以取消
+drop policy if exists leave_cancel on public.leave_requests;
+create policy leave_cancel on public.leave_requests for delete to authenticated
+  using (status = 'pending' and email = lower(auth.jwt() ->> 'email'));
+
+revoke all on public.punch_holidays, public.leave_requests from anon, authenticated;
+grant select, insert, update, delete on public.punch_holidays to authenticated;
+grant select, delete on public.leave_requests to authenticated;
+
+create or replace function public.request_leave(p_type text, p_from date, p_to date, p_note text)
+returns void language plpgsql security definer set search_path = '' as $$
+declare me public.punch_employees; today date := public.taipei_now()::date;
+begin
+  select * into me from public.punch_employees
+    where email = lower(auth.jwt() ->> 'email') and active and role <> 'pending' for update;
+  if not found then raise exception '你不在員工名單內'; end if;
+  if p_from is null or p_to is null or p_to < p_from then raise exception '請假日期不正確'; end if;
+  if p_from < today - 30 or p_to > today + 180 or p_to - p_from > 30 then
+    raise exception '只能申請 30 天前到半年內，每次最多 31 天';
+  end if;
+  if exists (select 1 from public.leave_requests where email = me.email and status <> 'rejected'
+             and start_date <= p_to and end_date >= p_from) then
+    raise exception '這段日期已經請過假了';
+  end if;
+  insert into public.leave_requests (email, name, type, start_date, end_date, note)
+  values (me.email, me.name, p_type, p_from, p_to, left(coalesce(p_note, ''), 200));
+end $$;
+
+create or replace function public.review_leave(p_id bigint, p_approve boolean)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception '只有管理員能審核'; end if;
+  update public.leave_requests
+    set status = case when p_approve then 'approved' else 'rejected' end,
+        reviewed_by = lower(auth.jwt() ->> 'email'), reviewed_at = now()
+    where id = p_id and status = 'pending';
+  if not found then raise exception '這筆申請已經處理過或已取消'; end if;
+end $$;
+
+-- 出勤：回傳請假日與曠職日（員工只看得到自己的）
+-- 曠職 = 非週日、非公休、整天沒打卡、沒有通過的請假；當天要過 23:00 才算
+create or replace function public.attendance(p_from date, p_to date)
+returns table (email text, name text, day date, status text)
+language sql stable security definer set search_path = '' as $$
+  select e.email, e.name, d.day, coalesce(l.type, '曠職')
+  from public.punch_employees e
+  cross join lateral (select g::date as day
+                      from generate_series(p_from, least(p_to, p_from + 62), interval '1 day') g) d
+  left join lateral (select r.type from public.leave_requests r
+                     where r.email = e.email and r.status = 'approved'
+                       and d.day between r.start_date and r.end_date limit 1) l on true
+  where e.active and e.role <> 'pending'
+    and (public.is_admin() or e.email = lower(auth.jwt() ->> 'email'))
+    and extract(isodow from d.day) <> 7
+    and not exists (select 1 from public.punch_holidays h where h.day = d.day)
+    and (l.type is not null or (
+          d.day > e.joined_on
+          and (d.day < public.taipei_now()::date
+               or (d.day = public.taipei_now()::date and public.taipei_now()::time >= '23:00'))
+          and not exists (select 1 from public.punches p where p.email = e.email
+                          and (p.punched_at at time zone 'Asia/Taipei')::date = d.day)))
+  order by e.name, d.day
+$$;
+
+-- ---------- 現在能不能打卡（網頁用來自動跳出打卡畫面） ----------
+create or replace function public.punch_ready(p_lat double precision, p_lng double precision, p_accuracy double precision)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select coalesce((
+    select public.taipei_now()::time between '08:30' and '23:00'
+       and public.client_network() = any (s.networks)
+       and p_accuracy between 0 and 200
+       and 2 * 6371000 * asin(least(1, sqrt(
+             power(sin(radians(p_lat - s.lat) / 2), 2) +
+             cos(radians(s.lat)) * cos(radians(p_lat)) * power(sin(radians(p_lng - s.lng) / 2), 2)))) <= s.radius_m
+    from public.punch_settings s where s.id = 1
+      and exists (select 1 from public.punch_employees e
+                  where e.email = lower(auth.jwt() ->> 'email') and e.active and e.role <> 'pending')
+  ), false)
+$$;
+
+revoke execute on function public.request_leave(text, date, date, text), public.review_leave(bigint, boolean),
+  public.attendance(date, date), public.punch_ready(double precision, double precision, double precision) from public, anon;
+grant execute on function public.request_leave(text, date, date, text), public.review_leave(bigint, boolean),
+  public.attendance(date, date), public.punch_ready(double precision, double precision, double precision) to authenticated;
