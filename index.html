@@ -313,6 +313,7 @@
   .allbtn i{font-style:normal;background:var(--pri);color:#fff;border-radius:99px;min-width:32px;height:32px;padding:0 8px;display:flex;align-items:center;justify-content:center;font-size:15px}
   .tiles button.on,.allbtn.on{outline:2px solid var(--pri)}
   #absList{margin-top:14px}
+  .tunit{font-size:15px;font-weight:600;margin-left:3px}
   .drow{display:flex;align-items:center;gap:12px;padding:13px 2px;border-top:1px solid var(--line);-webkit-tap-highlight-color:transparent}
   .drow[data-lvid]{cursor:pointer}
   .drow[data-lvid]:active{background:#f5f7fd}
@@ -1602,7 +1603,7 @@ let myLeaves = [];                     // 自己的請假申請（含申請、�
 const leaveFor = r => myLeaves.find(l=>l.status === "approved" && l.type === r.status && l.start_date <= r.day && r.day <= l.end_date);
 function renderAbs(){
   $("absTiles").innerHTML = Object.entries(KINDS).map(([k,c])=>`<button type="button" data-kind="${k}" class="${myFilter === k ? "on" : ""}" style="--c:${c}">
-    <span>${k}</span><b>${myRecords.filter(r=>r.status === k).length}</b></button>`).join("");
+    <span>${k}</span><b>${myRecords.filter(r=>r.status === k).length}${k === "臨時有事" ? `<small class="tunit">次</small>` : ""}</b></button>`).join("");
   $("absTotal").textContent = myRecords.length;
   $("absAll").classList.toggle("on", !myFilter);
   const list = myRecords.filter(r=>!myFilter || r.status === myFilter).sort((a,b)=>b.day.localeCompare(a.day));
