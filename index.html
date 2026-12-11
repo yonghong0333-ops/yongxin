@@ -312,6 +312,19 @@
   .allbtn{width:100%;margin-top:16px;padding:14px;font-weight:700;font-size:17px;display:flex;align-items:center;justify-content:center;gap:10px}
   .allbtn i{font-style:normal;background:var(--pri);color:#fff;border-radius:99px;min-width:32px;height:32px;padding:0 8px;display:flex;align-items:center;justify-content:center;font-size:15px}
   .tiles button.on,.allbtn.on{outline:2px solid var(--pri)}
+  #absList{margin-top:14px}
+  .drow{display:flex;align-items:center;gap:12px;padding:13px 2px;border-top:1px solid var(--line);-webkit-tap-highlight-color:transparent}
+  .drow[data-lvid]{cursor:pointer}
+  .drow[data-lvid]:active{background:#f5f7fd}
+  .drow .dday{width:46px;flex:none;font-weight:700;color:var(--ink);line-height:1.15}
+  .drow .dday small{display:block;font-weight:400;color:var(--sub);font-size:12px}
+  .drow .pill{flex:none}
+  .drow .dnote{flex:1;min-width:0;color:var(--sub);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .drow .darr{font-size:22px;color:var(--sub);line-height:1}
+  .dempty{text-align:center;color:var(--sub);padding:16px 0 4px;border-top:1px solid var(--line)}
+  .lvcancel{display:block;width:100%;margin-top:16px;padding:13px;border-radius:14px;border:1px solid #f1c7c9;background:#fff;color:var(--danger);font-size:16px;font-weight:700}
+  .lvcancel:hover{background:#fff}
+  .lvcancel:active{background:#fdf0f0}
   .dcard{text-align:center}
   .dcard>div:first-child{color:var(--sub);padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:12px}
   .dcard>div:last-child{text-align:left}
@@ -490,8 +503,8 @@
       <input type="month" id="myMonth" aria-label="查詢月份">
       <div class="tiles" id="absTiles"></div>
       <button type="button" class="allbtn on" id="absAll">缺曠總覽 <i id="absTotal">0</i></button>
+      <div id="absList"></div>
     </div>
-    <div id="absList"></div>
     <button type="button" class="pcard lvcard" id="toLeave">
       <span class="lvico"><img src="icons/leave-apply.svg" alt=""></span>
       <span class="lvtxt"><b>請假</b><small>選擇假別、日期，送出申請</small></span>
@@ -712,7 +725,7 @@
       <div class="prowf"><label for="lvFrom">從</label><input type="date" id="lvFrom" required></div>
       <div class="prowf"><label for="lvTo">到</label><input type="date" id="lvTo" required></div>
       <div class="lvdays" id="lvDays">共 1 天</div>
-    <div class="prowf"><input id="lvNote" placeholder="原因（可不填）" maxlength="200"></div>
+    <div class="prowf"><input id="lvNote" placeholder="原因（必填）" maxlength="200" required></div>
       <div class="prowf"><button class="pri" type="submit" style="width:100%">送出申請</button></div>
     </form>
     </div>
@@ -1576,10 +1589,12 @@ function renderAbs(){
   const list = myRecords.filter(r=>!myFilter || r.status === myFilter).sort((a,b)=>b.day.localeCompare(a.day));
   $("absList").innerHTML = list.map(r=>{
       const lv = leaveFor(r);
-      return `<div class="pcard dcard"${lv ? ` data-lvid="${lv.id}"` : ""}><div>${esc(r.day)}（${tpe(new Date(r.day + "T12:00:00+08:00"), {weekday:"short"})}）</div>
-      <div><span class="pill" style="--c:${KINDS[r.status] || "#888"}">${esc(r.status)}</span>${lv ? `<span class="more">查看申請與審核時間 ›</span>` : ""}</div></div>`;
+      return `<div class="drow"${lv ? ` data-lvid="${lv.id}"` : ""}>
+        <div class="dday">${md(r.day)}<small>${tpe(new Date(r.day + "T12:00:00+08:00"), {weekday:"short"})}</small></div>
+        <span class="pill" style="--c:${KINDS[r.status] || "#888"}">${esc(r.status)}</span>
+        <span class="dnote">${lv && lv.note ? esc(lv.note) : ""}</span>${lv ? `<span class="darr">›</span>` : ""}</div>`;
     }).join("")
-    || `<div class="pcard" style="text-align:center;color:var(--sub)">這個月沒有${myFilter || "缺曠或請假"}紀錄</div>`;
+    || `<div class="dempty">這個月沒有${myFilter || "缺曠或請假"}紀錄</div>`;
 }
 $("absTiles").addEventListener("click", e=>{
   const b = e.target.closest("[data-kind]"); if(!b) return;
@@ -1600,12 +1615,12 @@ async function loadMine(){
   myRecords = at.error ? [] : at.data.filter(r=>r.email === myEmail);
   myLeaves = [...(lvMonth.data || []), ...(lv.data || [])].filter((r,i,a)=>a.findIndex(x=>x.id === r.id) === i);
   renderAbs();
-  if(at.error) $("absList").innerHTML = `<div class="pcard" style="color:var(--danger)">讀取失敗，請稍後再試</div>`;
+  if(at.error) $("absList").innerHTML = `<div class="dempty" style="color:var(--danger)">讀取失敗，請稍後再試</div>`;
   const pend = (lv.data || []).filter(r=>r.status === "pending").length;
   $("lvPend").hidden = !pend; $("lvPend").textContent = pend;
   $("lvCardSub").textContent = pend ? `${pend} 筆請假等待審核中` : "查看申請狀態與審核時間";
   $("lvMine").innerHTML = (lv.data || []).map(r=>`<li data-lvid="${r.id}"><span>${esc(r.type)} ${lvRange(r)}・${lvN(r.start_date, r.end_date)} 天<small>${esc(r.note)}</small></span>
-    <span>${LV_STATUS[r.status]}${r.status === "pending" ? ` <button type="button" data-cancel="${r.id}">取消</button>` : ""}</span></li>`).join("");
+    <span>${LV_STATUS[r.status]}</span></li>`).join("");
 }
 $("myMonth").onchange = loadMine;
 $("toAbs").onclick = ()=>{ location.hash = "#/absence"; };
@@ -1618,6 +1633,7 @@ $("lvFrom").onchange = ()=>{ if($("lvTo").value < $("lvFrom").value) $("lvTo").v
 $("lvTo").onchange = showLvDays;
 $("leaveForm").addEventListener("submit", async e=>{
   e.preventDefault();
+  if(!$("lvNote").value.trim()){ $("lvNote").value = ""; $("lvNote").focus(); return toast("請填寫請假原因"); }
   const btn = e.target.querySelector("button[type=submit]"); btn.disabled = true;
   const {error} = await sb.rpc("request_leave", {p_type:$("lvType").value, p_from:$("lvFrom").value, p_to:$("lvTo").value, p_note:$("lvNote").value.trim()});
   btn.disabled = false;
@@ -1654,7 +1670,8 @@ function openLeave(id){
   $("lvdBody").innerHTML = `<div class="salsec lvhead"><span class="pill" style="--c:${c}">${esc(r.type)}</span>
       <div class="st">${LV_STATUS[r.status] || esc(r.status)}</div><div class="rg">${range}</div>${r.note ? `<div class="nt">原因：${esc(r.note)}</div>` : ""}</div>`
     + (dur ? `<div class="salsec lvdur">${dur}</div>` : "")
-    + `<div class="salsec"><h4>時間紀錄</h4><ul class="lvtl">${steps.join("")}</ul></div>`;
+    + `<div class="salsec"><h4>時間紀錄</h4><ul class="lvtl">${steps.join("")}</ul></div>`
+    + (r.status === "pending" && !r.created_by ? `<button type="button" class="lvcancel" data-cancel="${r.id}">取消這筆申請</button>` : "");
   openLv("lvDetail");
 }
 $("absList").addEventListener("click", e=>{ const c = e.target.closest("[data-lvid]"); if(c) openLeave(c.dataset.lvid); });
@@ -1676,12 +1693,14 @@ $("toLvList").onclick = ()=> openLv("lvListPage");
 $("lvlBack").onclick = backLv;
 window.addEventListener("hashchange", ()=>{ lvStack.length = 0; ["lvDetail","lvPage","lvListPage"].forEach(id=>closePage($(id))); });
 
-$("lvMine").addEventListener("click", async e=>{
-  if(!e.target.dataset.cancel){ const li = e.target.closest("[data-lvid]"); if(li) openLeave(li.dataset.lvid); return; }
-  const id = e.target.dataset.cancel; if(!confirm("確定取消這筆請假申請？")) return;
-  const {error} = await sb.from("leave_requests").delete().eq("id", id);
+$("lvMine").addEventListener("click", e=>{ const li = e.target.closest("[data-lvid]"); if(li) openLeave(li.dataset.lvid); });
+$("lvdBody").addEventListener("click", async e=>{
+  const b = e.target.closest("[data-cancel]"); if(!b || !confirm("確定取消這筆請假申請？")) return;
+  b.disabled = true;
+  const {error} = await sb.from("leave_requests").delete().eq("id", b.dataset.cancel);
+  b.disabled = false;
   if(error) return toast("取消失敗：" + error.message);
-  loadMine(); if(isAdmin) countPending();
+  toast("已取消申請"); backLv(); loadMine(); if(isAdmin) countPending();
 });
 
 async function loadLeaveAdmin(){
