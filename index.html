@@ -1411,13 +1411,20 @@ async function loadAttendance(){
   const {data,error} = await sb.rpc("attendance", monthDays($("atMonth").value));
   if(error){ $("atList").innerHTML = `<li>讀取失敗：${esc(error.message)}</li>`; return; }
   const people = {};
-  data.forEach(r=>{ const p = people[r.email] ||= {name:r.name, by:{}}; (p.by[r.status] ||= []).push(md(r.day)); });
+  data.forEach(r=>{ const p = people[r.email] ||= {email:r.email, name:r.name, by:{}, abs:[]}; (p.by[r.status] ||= []).push(md(r.day)); if(r.status === "曠職") p.abs.push(r.day); });
   const order = ["曠職","公假","臨時有事","事假","病假","喪假"];
-  $("atList").innerHTML = Object.values(people).map(p=>`<li><span>${esc(p.name)}${order.filter(k=>p.by[k]).map(k=>
-      `<small${k === "曠職" ? ' style="color:var(--danger)"' : ""}>${k} ${p.by[k].length} 日：${p.by[k].join("、")}</small>`).join("")}</span></li>`).join("")
+  $("atList").innerHTML = Object.values(people).map(p=>`<li style="flex-wrap:wrap"><span>${esc(p.name)}${order.filter(k=>p.by[k]).map(k=>
+      `<small${k === "曠職" ? ' style="color:var(--danger)"' : ""}>${k} ${p.by[k].length} 日：${p.by[k].join("、")}</small>`).join("")}</span>
+      ${p.abs.length ? `<span class="prowf" style="margin:0;flex-wrap:wrap">${p.abs.map(d=>`<button type="button" data-absemp="${esc(p.email)}" data-absday="${d}">${md(d)} 補請假</button>`).join("")}</span>` : ""}</li>`).join("")
     || `<li><small>這個月沒有曠職或請假</small></li>`;
 }
 $("atMonth").onchange = loadAttendance;
+$("atList").addEventListener("click", e=>{
+  const {absemp, absday} = e.target.dataset; if(!absemp) return;
+  $("alEmp").value = absemp; $("alFrom").value = absday; $("alTo").value = absday; $("alType").value = "";
+  $("adminLeaveForm").scrollIntoView({behavior:"smooth", block:"center"});
+  $("alType").focus(); toast("請選擇假別後送出");
+});
 
 async function loadHolidays(){
   const {data,error} = await sb.from("punch_holidays").select("*").gte("day", todayTpe().slice(0,4) + "-01-01").order("day");
