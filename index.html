@@ -609,17 +609,10 @@
         <label class="c3">鄉鎮市區 <b>*</b>
           <select name="addr_district" id="addr_district" required></select>
         </label>
-        <label class="c3">村里<input name="addr_village"></label>
-        <label class="c3">路街<input name="addr_street"></label>
-        <label class="c2">段<input name="addr_section"></label>
-        <label class="c2">巷<input name="addr_lane"></label>
-        <label class="c2">弄<input name="addr_alley"></label>
-        <label class="c2">號<input name="addr_number"></label>
-        <label class="c2">樓<input name="addr_floor"></label>
-        <label class="c2">室<input name="addr_room"></label>
+        <label class="c6">地址 <b>*</b><input name="addr_street" required maxlength="120" placeholder="例：中正里 中山路一段 100 巷 5 號 3 樓"></label>
 
         <div class="sec">車輛資料</div>
-        <label class="c6">聯絡電話<input name="phone" inputmode="tel"></label>
+        <label class="c6">聯絡電話<input name="phone" inputmode="tel" placeholder="手機 09 開頭需 10 碼"></label>
         <label class="c6">公司政府補助金額<input name="subsidy_amount" id="moneyInput" inputmode="numeric" pattern="[0-9,]*" autocomplete="off" placeholder="只能輸入數字"></label>
 
         <div class="c6">
@@ -959,7 +952,9 @@ function setAddr(city, district){
 })();
 
 /* ---------- form ---------- */
-const TEXT_FIELDS = ["owner_name","national_id","phone","addr_city","addr_district","addr_village","addr_street","addr_section","addr_lane","addr_alley","addr_number","addr_floor","addr_room","plate_number","vin","engine_number","remarks"];
+const TEXT_FIELDS = ["owner_name","national_id","phone","addr_city","addr_district","addr_street","plate_number","vin","engine_number","remarks"];
+// 地址已改成一格（存在 addr_street）；舊的分欄位在儲存時清空，舊資料編輯時會合併進地址格
+const ADDR_PARTS = ["addr_village","addr_section","addr_lane","addr_alley","addr_number","addr_floor","addr_room"];
 const DATE_FIELDS = ["record_date","birth_date","issue_date"];
 const INT_FIELDS  = ["displacement","subsidy_amount"];
 const f = $("form");
@@ -1080,6 +1075,8 @@ $("bdAd").addEventListener("input", rocFromAd);
 })();
 f.querySelectorAll("[data-code]").forEach(el => { const n = +el.dataset.code; bindFilter(el, s => cleanCode(s, n)); });
 f.querySelectorAll("[data-digits]").forEach(el => { const n = +el.dataset.digits; bindFilter(el, s => cleanDigits(s, n)); });
+// 聯絡電話：09 開頭當手機，只留數字、最多 10 碼；其他號碼（市話等）照打
+bindFilter(f.elements.phone, s => { const h = toHalf(String(s ?? "")); return /^09/.test(h.trim()) ? cleanDigits(h, 10) : h; });
 
 function showForm(r){
   editingId = r ? r.id : null;
@@ -1089,6 +1086,8 @@ function showForm(r){
   f.reset(); $("formMsg").textContent = ""; clearErrs();
   const v = r || {record_date:new Date().toISOString().slice(0,10), has_old_car:false};
   [...TEXT_FIELDS,...DATE_FIELDS,...INT_FIELDS].forEach(k=>{ if(f.elements[k]) f.elements[k].value = v[k] ?? ""; });
+  f.elements.addr_street.value = [v.addr_village, v.addr_street, unit(v.addr_section,"段"), unit(v.addr_lane,"巷"), unit(v.addr_alley,"弄"),
+    unit(v.addr_number,"號"), unit(v.addr_floor,"樓"), unit(v.addr_room,"室")].map(x=>(x||"").trim()).join("");
   setAddr(v.addr_city, v.addr_district);
   rocFromAd();
   f.elements.subsidy_amount.value = money(v.subsidy_amount);
@@ -1410,6 +1409,7 @@ f.addEventListener("submit", async e=>{
   e.preventDefault(); $("formMsg").textContent="";
   const row = {};
   TEXT_FIELDS.forEach(k=>{ const s=f.elements[k].value.trim(); row[k]= s===""?null:s; });
+  ADDR_PARTS.forEach(k=>{ row[k] = null; });
   DATE_FIELDS.forEach(k=>{ row[k]= f.elements[k].value || null; });
   INT_FIELDS.forEach(k=>{ const s=toHalf(f.elements[k].value).replace(/[^0-9]/g,""); row[k]= s===""?null:parseInt(s,10); });
   if(row.national_id) row.national_id = row.national_id.toUpperCase();
@@ -1434,6 +1434,8 @@ f.addEventListener("submit", async e=>{
   else if(!/^[A-Z][0-9]{9}$/.test(row.national_id)) fieldErr(E.national_id, "身分證字號格式不正確（1 個英文字母 + 9 個數字，例：A123456789）");
   if(!row.addr_city) fieldErr(E.addr_city, "請選擇縣市");
   if(!row.addr_district) fieldErr(E.addr_district, "請選擇鄉鎮市區");
+  if(!row.addr_street) fieldErr(E.addr_street, "請填寫地址");
+  if(row.phone && /^09/.test(row.phone) && !/^09[0-9]{8}$/.test(row.phone)) fieldErr(E.phone, `手機號碼必須是 10 碼數字（目前 ${row.phone.length} 碼）`);
   if(!row.brand){
     const bs = document.querySelector("select[data-sel=brand]");
     if(bs.value === "__other") fieldErr(document.querySelector("[data-other=brand]"), "選了「其他」，請填寫廠牌款式");
@@ -2183,7 +2185,7 @@ $("toAdmin").onclick = ()=>{ location.hash = "#/punch"; };
 /* ---------- CSV export (all matching rows) ---------- */
 const CSV_COLS = [
   ["record_date","日期"],["owner_name","車主姓名"],["birth_date","出生日期"],["national_id","身分證字號"],
-  ["addr_city","縣市"],["addr_district","鄉鎮市區"],["addr_village","村里"],["addr_street","路街"],["addr_section","段"],
+  ["addr_city","縣市"],["addr_district","鄉鎮市區"],["addr_village","村里"],["addr_street","地址"],["addr_section","段"],
   ["addr_lane","巷"],["addr_alley","弄"],["addr_number","號"],["addr_floor","樓"],["addr_room","室"],
   ["phone","聯絡電話"],["subsidy_amount","公司政府補助金額"],["brand","廠牌款式"],["plate_number","牌照號碼"],
   ["vin","車身號碼"],["engine_number","引擎號碼"],["issue_date","發照日期"],["displacement","排氣量"],
