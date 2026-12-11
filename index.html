@@ -67,7 +67,7 @@
   .backbar{margin-bottom:12px}
   .modal{background:var(--card);border:1px solid var(--line);border-radius:18px;width:100%;padding:24px;box-shadow:var(--shadow)}
   .grid>*{min-width:0}
-  input[type=date]{min-width:0;max-width:100%;-webkit-appearance:none;appearance:none;min-height:42px}
+  input[type=date],input[type=month]{min-width:0;max-width:100%;-webkit-appearance:none;appearance:none;min-height:42px}
   .modal h2{margin:0;text-align:center;font-size:20px}
   .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:14px 12px;margin-top:18px}
   .grid label{font-size:13px;color:var(--sub);display:block}
@@ -206,6 +206,19 @@
   .card span{display:block;color:var(--sub);font-size:14px;margin-top:4px}
   header h1{cursor:pointer}
   body.tech .adminonly,body.tech #exportBtn,body.tech td.act button.danger,body.tech #delBtn,body.tech #vDel{display:none!important}
+  /* ---------- 缺曠查詢 ---------- */
+  .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px}
+  .tiles button,.allbtn{border:0;border-radius:8px;box-shadow:0 0 14px rgba(27,33,64,.13)}
+  .tiles button{padding:14px 2px;min-width:0}
+  .tiles span{display:block;font-size:16px;font-weight:600;white-space:nowrap}
+  .tiles b{display:block;font-size:22px;margin-top:8px;color:var(--c)}
+  .allbtn{width:100%;margin-top:16px;padding:14px;font-weight:700;font-size:17px;display:flex;align-items:center;justify-content:center;gap:10px}
+  .allbtn i{font-style:normal;background:var(--pri);color:#fff;border-radius:99px;min-width:32px;height:32px;padding:0 8px;display:flex;align-items:center;justify-content:center;font-size:15px}
+  .tiles button.on,.allbtn.on{outline:2px solid var(--pri)}
+  .dcard{text-align:center}
+  .dcard>div:first-child{color:var(--sub);padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:12px}
+  .dcard>div:last-child{text-align:left}
+  .pill{display:inline-block;background:var(--c);color:#fff;border-radius:99px;padding:4px 16px;font-size:14px}
   .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1b2140;color:#fff;padding:11px 20px;border-radius:12px;display:none;z-index:50;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 
   @media(max-width:700px){
@@ -342,8 +355,10 @@
     <div class="pcard">
       <h3>缺曠查詢</h3>
       <input type="month" id="myMonth" aria-label="查詢月份">
-      <ul class="plist" id="absList"></ul>
+      <div class="tiles" id="absTiles"></div>
+      <button type="button" class="allbtn on" id="absAll">缺曠總覽 <i id="absTotal">0</i></button>
     </div>
+    <div id="absList"></div>
     <div class="pcard">
       <h3>請假</h3>
       <form id="leaveForm">
@@ -1277,6 +1292,23 @@ function monthDays(ym){
   const [y,m] = ym.split("-").map(Number);
   return {p_from:`${ym}-01`, p_to:`${ym}-${p2(new Date(y, m, 0).getDate())}`};
 }
+const KINDS = {"曠職":"#4f9bd6","事假":"#9bb566","病假":"#d9414a","公假":"#e8714f","喪假":"#e6c33c","臨時有事":"#9b62b0"};
+let myRecords = [], myFilter = null;   // myFilter 為 null 代表總覽
+function renderAbs(){
+  $("absTiles").innerHTML = Object.entries(KINDS).map(([k,c])=>`<button type="button" data-kind="${k}" class="${myFilter === k ? "on" : ""}" style="--c:${c}">
+    <span>${k}</span><b>${myRecords.filter(r=>r.status === k).length}</b></button>`).join("");
+  $("absTotal").textContent = myRecords.length;
+  $("absAll").classList.toggle("on", !myFilter);
+  const list = myRecords.filter(r=>!myFilter || r.status === myFilter).sort((a,b)=>b.day.localeCompare(a.day));
+  $("absList").innerHTML = list.map(r=>`<div class="pcard dcard"><div>${esc(r.day)}（${tpe(new Date(r.day + "T12:00:00+08:00"), {weekday:"short"})}）</div>
+      <div><span class="pill" style="--c:${KINDS[r.status] || "#888"}">${esc(r.status)}</span></div></div>`).join("")
+    || `<div class="pcard" style="text-align:center;color:var(--sub)">這個月沒有${myFilter || "缺曠或請假"}紀錄</div>`;
+}
+$("absTiles").addEventListener("click", e=>{
+  const b = e.target.closest("[data-kind]"); if(!b) return;
+  myFilter = myFilter === b.dataset.kind ? null : b.dataset.kind; renderAbs();
+});
+$("absAll").onclick = ()=>{ myFilter = null; renderAbs(); };
 async function loadMine(){
   if(!$("lvFrom").value) $("lvFrom").value = $("lvTo").value = todayTpe();
   if(!$("myMonth").value) $("myMonth").value = todayTpe().slice(0,7);
@@ -1286,14 +1318,10 @@ async function loadMine(){
     sb.from("leave_requests").select("*").eq("email", myEmail).order("start_date",{ascending:false}).limit(10)
   ]);
   if(month !== $("myMonth").value) return;            // 已經換查別的月份
-  if(at.error) $("absList").innerHTML = `<li>讀取失敗</li>`;
-  else{
-    const mine = at.data.filter(r=>r.email === myEmail);   // 管理員讀得到全部，這裡只顯示自己的
-    const abs = mine.filter(r=>r.status === "曠職").length;
-    $("absList").innerHTML = `<li><b>曠職</b><b style="color:${abs ? "var(--danger)" : "inherit"}">${abs} 日</b></li>` +
-      (mine.map(r=>`<li><span>${md(r.day)}（${tpe(new Date(r.day + "T12:00:00+08:00"), {weekday:"short"})}）</span><span${r.status === "曠職" ? ' style="color:var(--danger)"' : ""}>${esc(r.status)}</span></li>`).join("")
-       || `<li><small>這個月沒有缺曠或請假</small></li>`);
-  }
+  // 管理員讀得到全部，這裡只顯示自己的
+  myRecords = at.error ? [] : at.data.filter(r=>r.email === myEmail);
+  renderAbs();
+  if(at.error) $("absList").innerHTML = `<div class="pcard" style="color:var(--danger)">讀取失敗，請稍後再試</div>`;
   $("lvMine").innerHTML = (lv.data || []).map(r=>`<li><span>${esc(r.type)} ${lvRange(r)}<small>${esc(r.note)}</small></span>
     <span>${LV_STATUS[r.status]}${r.status === "pending" ? ` <button type="button" data-cancel="${r.id}">取消</button>` : ""}</span></li>`).join("");
 }
