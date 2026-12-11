@@ -224,6 +224,7 @@
   .cdate{text-align:center;color:var(--sub);margin-bottom:16px}
   .pbtns{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .pbtns button{padding:22px 0;font-size:18px;font-weight:600}
+  .pbtns [hidden]{display:none}
   .plist{list-style:none;margin:0;padding:0}
   .plist li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
   .plist li:last-child{border-bottom:0}
@@ -373,7 +374,10 @@
       <div class="pbtns">
         <button type="button" class="pri" data-punch="in">上班打卡</button>
         <button type="button" data-punch="out">下班打卡</button>
-        <button type="button" data-punch="urgent" style="grid-column:1/-1;padding:15px 0;color:#7d3f96;border-color:#d9c2e3">臨時有事</button>
+        <button type="button" data-punch="meal" style="color:#b0601a;border-color:#ecd3bb">吃飯（外出）</button>
+        <button type="button" data-punch="urgent" style="color:#7d3f96;border-color:#d9c2e3">臨時有事（外出）</button>
+        <button type="button" class="pri" data-punch="meal_back" style="grid-column:1/-1;background:#b0601a;border-color:#b0601a">吃飯（回來）</button>
+        <button type="button" class="pri" data-punch="urgent_back" style="grid-column:1/-1;background:#7d3f96;border-color:#7d3f96">臨時有事（回來）</button>
       </div>
       <div class="msg" id="pMsg" role="status"></div>
       <div class="note" style="margin-top:4px">打卡時間 08:30–23:00，需連上店內 WiFi 並允許定位</div>
@@ -1282,7 +1286,18 @@ f.addEventListener("submit", async e=>{
 const tpe = (d, o) => new Intl.DateTimeFormat("zh-TW", {timeZone:"Asia/Taipei", ...o}).format(d);
 const hhmm = d => tpe(new Date(d), {hour:"2-digit", minute:"2-digit", hourCycle:"h23"});
 const todayTpe = () => new Intl.DateTimeFormat("en-CA", {timeZone:"Asia/Taipei"}).format(new Date());
-const kindText = k => ({in:"上班", out:"下班", urgent:"臨時有事"})[k] || k;
+const kindText = k => ({in:"上班", out:"下班", urgent:"臨時有事（外出）", urgent_back:"臨時有事（回來）", meal:"吃飯（外出）", meal_back:"吃飯（回來）"})[k] || k;
+/* 依今天最後一筆打卡決定下一步能按哪些鈕：外出了才會有回來，上班了才會有下班 */
+const nextKinds = last => ({urgent:["urgent_back"], meal:["meal_back"],
+  in:["out","meal","urgent"], urgent_back:["out","meal","urgent"], meal_back:["out","meal","urgent"]})[last] || ["in"];
+let lastKind = null, punchOk = false;
+function showPunchBtns(){
+  const ok = nextKinds(lastKind);
+  document.querySelectorAll("[data-punch]").forEach(b=>{ b.hidden = !ok.includes(b.dataset.punch); b.disabled = !punchOk; });
+  /* 只剩一顆鈕時讓它佔滿一整列 */
+  const vis = [...document.querySelectorAll("[data-punch]:not([hidden])")];
+  vis.forEach(b=>b.style.gridColumn = vis.length === 1 || (vis.length === 3 && b === vis[0]) ? "1/-1" : "");
+}
 const dayRange = day => { const from = new Date(day + "T00:00:00+08:00"); return [from.toISOString(), new Date(+from + 86400000).toISOString()]; };
 function getPos(){
   return new Promise((res, rej)=>{
@@ -1303,7 +1318,7 @@ function tick(){
 async function showClock(){
   const btns = document.querySelectorAll("[data-punch]");
   $("pName").textContent = ""; $("pMsg").textContent = "";
-  btns.forEach(b=>b.disabled = true);
+  punchOk = false; btns.forEach(b=>b.disabled = true);
   tick(); clearInterval(clockTimer); clockTimer = setInterval(tick, 1000);
   loadToday();
   const {data,error} = await sb.rpc("punch_me");
@@ -1317,7 +1332,7 @@ async function showClock(){
     $("pMsg").style.color = "var(--sub)"; $("pMsg").textContent = "現在不是打卡時間（08:30–23:00）";
     return;
   }
-  btns.forEach(b=>b.disabled = false);
+  punchOk = true; showPunchBtns();
 }
 async function loadToday(){
   const {data:{session}} = await sb.auth.getSession();
@@ -1326,12 +1341,13 @@ async function loadToday(){
   const {data,error} = await sb.from("punches").select("kind,punched_at")
     .eq("email", session.user.email.toLowerCase())   // 管理者讀得到全部，這裡只顯示自己的
     .gte("punched_at", from).lt("punched_at", to).order("punched_at");
+  if(!error){ lastKind = data.length ? data[data.length - 1].kind : null; showPunchBtns(); }
   $("pToday").innerHTML = error ? `<li>讀取失敗</li>`
     : data.length ? data.map(p=>`<li><span>${kindText(p.kind)}</span><b>${hhmm(p.punched_at)}</b></li>`).join("")
     : `<li><small>還沒有打卡</small></li>`;
 }
 document.querySelectorAll("[data-punch]").forEach(btn => btn.onclick = async ()=>{
-  if(btn.dataset.punch === "urgent" && !confirm("確定打「臨時有事」？今天會記為臨時有事。")) return;
+  if(btn.dataset.punch === "urgent" && !confirm("確定打「臨時有事（外出）」？今天會記為臨時有事，回來時記得按「臨時有事（回來）」。")) return;
   const all = document.querySelectorAll("[data-punch]"), msg = $("pMsg");
   all.forEach(b=>b.disabled = true);
   msg.style.color = "var(--sub)"; msg.textContent = "定位中…";
@@ -1341,11 +1357,11 @@ document.querySelectorAll("[data-punch]").forEach(btn => btn.onclick = async ()=
     if(error) throw new Error(error.message);
     msg.style.color = "#1d7a46";
     msg.textContent = `${kindText(data.kind)}打卡成功 ${hhmm(data.punched_at)}`;
-    loadToday();
+    lastKind = data.kind;
   }catch(e){
     msg.style.color = "var(--danger)"; msg.textContent = e.message;
   }finally{
-    all.forEach(b=>b.disabled = false);
+    showPunchBtns(); loadToday();
   }
 });
 /* 打卡時段 08:30–23:00（資料庫也會檢查） */
@@ -1360,9 +1376,11 @@ async function autoPunch(){
     const {data:me} = await sb.rpc("punch_me");
     if(!me || !me.name) return;
     const [from, to] = dayRange(todayTpe());
-    const {data:done} = await sb.from("punches").select("kind").eq("email", myEmail).in("kind",["out","urgent"])
-      .gte("punched_at", from).lt("punched_at", to);
-    if(!done || done.length) return;                 // 已下班或臨時有事就不再跳
+    const {data:done} = await sb.from("punches").select("kind").eq("email", myEmail)
+      .gte("punched_at", from).lt("punched_at", to).order("punched_at", {ascending:false}).limit(1);
+    const last = done && done.length ? done[0].kind : null;
+    /* 只在「該上班」或「外出該回來」時跳出；上班中或已下班就不跳 */
+    if(!done || ["in","out","urgent_back","meal_back"].includes(last)) return;
     const c = await getPos();
     const {data:ready} = await sb.rpc("punch_ready", {p_lat:c.latitude, p_lng:c.longitude, p_accuracy:c.accuracy});
     if(ready && onHome()) location.hash = "#/clock";

@@ -63,7 +63,7 @@ create table if not exists public.punches (
   id         bigint generated always as identity primary key,
   email      text not null,
   name       text not null,
-  kind       text not null,   -- in 上班 / out 下班 / urgent 臨時有事
+  kind       text not null,   -- in 上班 / out 下班 / urgent 臨時有事外出 / urgent_back 臨時有事回來 / meal 吃飯外出 / meal_back 吃飯回來
   punched_at timestamptz not null default now(),
   lat        double precision not null,
   lng        double precision not null,
@@ -72,7 +72,7 @@ create table if not exists public.punches (
   ip         text not null
 );
 alter table public.punches drop constraint if exists punches_kind_check;
-alter table public.punches add constraint punches_kind_check check (kind in ('in','out','urgent'));
+alter table public.punches add constraint punches_kind_check check (kind in ('in','out','urgent','urgent_back','meal','meal_back'));
 create index if not exists punches_time_idx  on public.punches (punched_at desc);
 create index if not exists punches_email_idx on public.punches (email, punched_at desc);
 
@@ -144,13 +144,13 @@ create or replace function public.clock_punch(p_kind text, p_lat double precisio
 returns public.punches
 language plpgsql security definer set search_path = '' as $$
 declare
-  me public.punch_employees; s public.punch_settings; net text; dist double precision; r public.punches;
+  me public.punch_employees; s public.punch_settings; net text; dist double precision; r public.punches; last_kind text;
 begin
   select * into me from public.punch_employees
     where email = lower(auth.jwt() ->> 'email') and active and role <> 'pending'
     for update;   -- 避免連點兩下寫入兩筆
   if not found then raise exception '你不在員工名單內'; end if;
-  if p_kind is null or p_kind not in ('in','out','urgent') then raise exception '打卡類型不正確'; end if;
+  if p_kind is null or p_kind not in ('in','out','urgent','urgent_back','meal','meal_back') then raise exception '打卡類型不正確'; end if;
   if (now() at time zone 'Asia/Taipei')::time not between '08:30' and '23:00' then
     raise exception '打卡時間是 08:30 到 23:00';
   end if;
@@ -181,16 +181,19 @@ begin
     raise exception '剛剛已經打過卡了';
   end if;
 
-  -- 臨時有事：要先打過今天的上班卡，且還沒下班
-  if p_kind = 'urgent' then
-    if not exists (select 1 from public.punches where email = me.email and kind = 'in'
-                   and (punched_at at time zone 'Asia/Taipei')::date = (now() at time zone 'Asia/Taipei')::date) then
-      raise exception '今天還沒打上班卡；整天不來請到「缺曠查詢」請假';
-    end if;
-    if exists (select 1 from public.punches where email = me.email and kind in ('out','urgent')
-               and (punched_at at time zone 'Asia/Taipei')::date = (now() at time zone 'Asia/Taipei')::date) then
-      raise exception '今天已經打過下班或臨時有事了';
-    end if;
+  -- 依今天最後一筆打卡決定能打什麼：外出了才能回來，上班了才能下班
+  select p.kind into last_kind from public.punches p
+    where p.email = me.email
+      and (p.punched_at at time zone 'Asia/Taipei')::date = (now() at time zone 'Asia/Taipei')::date
+    order by p.punched_at desc limit 1;
+  if last_kind = 'urgent' and p_kind <> 'urgent_back' then
+    raise exception '目前臨時有事外出中，請先按「臨時有事（回來）」';
+  elsif last_kind = 'meal' and p_kind <> 'meal_back' then
+    raise exception '目前吃飯外出中，請先按「吃飯（回來）」';
+  elsif (last_kind is null or last_kind = 'out') and p_kind <> 'in' then
+    raise exception '請先打上班卡';
+  elsif last_kind in ('in','urgent_back','meal_back') and p_kind not in ('out','urgent','meal') then
+    raise exception '已經在上班中了';
   end if;
 
   insert into public.punches (email, name, kind, lat, lng, accuracy_m, distance_m, ip)
