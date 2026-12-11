@@ -318,18 +318,19 @@
   .pill{display:inline-block;background:var(--c);color:#fff;border-radius:99px;padding:4px 16px;font-size:14px}
   .dcard[data-lvid],#lvMine li[data-lvid]{cursor:pointer}
   .dcard[data-lvid] .more,#lvMine .more{color:var(--sub);font-size:13px;margin-left:8px}
-  .lvsheet{position:fixed;inset:0;z-index:60;display:none;align-items:flex-end;justify-content:center;background:rgba(15,20,45,.45)}
-  .lvsheet.show{display:flex}
-  .lvsheet>div{background:var(--card);width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom,0px));max-height:85vh;overflow:auto}
-  .lvsheet h3{margin:0 0 4px;text-align:center}
-  .lvsheet .lvsub{text-align:center;color:var(--sub);font-size:14px;margin-bottom:14px}
+  .lvhead{text-align:center}
+  .lvhead .pill{font-size:15px;padding:5px 18px}
+  .lvhead .st{margin-top:10px;font-size:20px;font-weight:700}
+  .lvhead .rg{color:var(--sub);margin-top:4px}
+  .lvhead .nt{margin-top:8px;font-size:14px;color:var(--sub)}
   .lvtl{list-style:none;margin:0;padding:0 0 0 18px;border-left:2px solid var(--line)}
   .lvtl li{position:relative;padding:0 0 16px 6px}
   .lvtl li::before{content:"";position:absolute;left:-25px;top:4px;width:12px;height:12px;border-radius:50%;background:var(--c,#3b5bdb)}
   .lvtl b{display:block;font-size:15px}
   .lvtl span{color:var(--sub);font-size:14px}
-  .lvdur{background:#eef2ff;color:#2340b8;border-radius:12px;padding:10px 14px;text-align:center;font-size:15px;margin:4px 0 14px}
-  .lvsheet button.close{width:100%}
+  .lvdur{background:#eef2ff;color:#2340b8;border-radius:12px;padding:12px 14px;text-align:center;font-size:15px}
+  .lvdur b{font-size:18px}
+
   .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1b2140;color:#fff;padding:11px 20px;border-radius:12px;display:none;z-index:50;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 
   @media(max-width:700px){
@@ -491,8 +492,6 @@
   </div>
 </div>
 
-<div class="lvsheet" id="lvSheet"><div><h3 id="lvsTitle"></h3><div class="lvsub" id="lvsSub"></div><div id="lvsBody"></div>
-  <button type="button" class="close" id="lvsClose">關閉</button></div></div>
 <div class="overlay" id="punchAdmin">
   <div class="backbar"><button type="button" id="paBack">← 返回打卡系統</button></div>
   <div class="pcard"><h3>請假審核</h3><ul class="plist" id="lvAdmin"></ul></div>
@@ -687,6 +686,10 @@
 <div class="salmodal" id="atDetail" role="dialog" aria-modal="true" aria-label="出勤明細">
   <div class="saltop"><button type="button" id="adBack">← 返回</button><b id="adTitle">出勤明細</b></div>
   <div class="salbox" id="adBody" style="padding-bottom:40px"></div>
+</div>
+<div class="salmodal" id="lvDetail" role="dialog" aria-modal="true" aria-label="請假詳情">
+  <div class="saltop"><button type="button" id="lvdBack">← 返回</button><b>請假詳情</b></div>
+  <div class="salbox" id="lvdBody" style="padding-bottom:40px"></div>
 </div>
 <div id="salaryPrint" aria-hidden="true"></div>
 
@@ -1591,8 +1594,6 @@ function spanText(ms){
 function openLeave(id){
   const r = myLeaves.find(x=>String(x.id) === String(id)); if(!r) return;
   const c = KINDS[r.type] || "#3b5bdb";
-  $("lvsTitle").textContent = `${r.type}・${LV_STATUS[r.status] || r.status}`;
-  $("lvsSub").textContent = (r.start_date === r.end_date ? r.start_date : `${r.start_date} 到 ${r.end_date}`) + (r.note ? `｜${r.note}` : "");
   const steps = [];
   if(r.created_by) steps.push(`<li style="--c:${c}"><b>管理員代請假</b><span>${fullTime(r.created_at)}<br>由 ${esc(r.created_by)} 建立，直接通過</span></li>`);
   else {
@@ -1603,13 +1604,16 @@ function openLeave(id){
   let dur = "";
   if(!r.created_by && r.reviewed_at) dur = `審核花了 <b>${spanText(new Date(r.reviewed_at) - new Date(r.created_at))}</b>`;
   else if(r.status === "pending") dur = `已等待 <b>${spanText(Date.now() - new Date(r.created_at))}</b>`;
-  $("lvsBody").innerHTML = (dur ? `<div class="lvdur">${dur}</div>` : "") + `<ul class="lvtl">${steps.join("")}</ul>`;
-  $("lvSheet").classList.add("show");
+  const range = r.start_date === r.end_date ? r.start_date : `${r.start_date} 到 ${r.end_date}`;
+  $("lvdBody").innerHTML = `<div class="salsec lvhead"><span class="pill" style="--c:${c}">${esc(r.type)}</span>
+      <div class="st">${LV_STATUS[r.status] || esc(r.status)}</div><div class="rg">${range}</div>${r.note ? `<div class="nt">原因：${esc(r.note)}</div>` : ""}</div>`
+    + (dur ? `<div class="salsec lvdur">${dur}</div>` : "")
+    + `<div class="salsec"><h4>時間紀錄</h4><ul class="lvtl">${steps.join("")}</ul></div>`;
+  openPage($("lvDetail"));
 }
 $("absList").addEventListener("click", e=>{ const c = e.target.closest("[data-lvid]"); if(c) openLeave(c.dataset.lvid); });
-$("lvsClose").onclick = ()=> $("lvSheet").classList.remove("show");
-$("lvSheet").addEventListener("click", e=>{ if(e.target.id === "lvSheet") $("lvSheet").classList.remove("show"); });
-window.addEventListener("hashchange", ()=> $("lvSheet").classList.remove("show"));
+$("lvdBack").onclick = ()=> closePage($("lvDetail"));
+window.addEventListener("hashchange", ()=> closePage($("lvDetail")));
 
 $("lvMine").addEventListener("click", async e=>{
   if(!e.target.dataset.cancel){ const li = e.target.closest("[data-lvid]"); if(li) openLeave(li.dataset.lvid); return; }
