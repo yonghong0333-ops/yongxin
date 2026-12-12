@@ -507,6 +507,8 @@
   .sigpad{display:block;width:100%;height:190px;background:#fff;border:2px dashed #aab4de;border-radius:12px;touch-action:none;-webkit-user-select:none;user-select:none}
   #salMine li{cursor:pointer}
   #salaryPrint td img{max-height:12mm;display:block}
+  #punchAdmin .lvcard{margin-bottom:12px}
+  .apage .pcard{margin-top:0;margin-bottom:14px}
 </style>
 </head>
 <body>
@@ -679,79 +681,31 @@
 
 <div class="overlay" id="punchAdmin">
   <div class="backbar"><button type="button" id="paBack">← 返回首頁</button></div>
-  <div class="pcard"><h3>請假審核</h3><ul class="plist" id="lvAdmin"></ul></div>
-  <div class="pcard">
-    <h3>代員工請假</h3>
-    <form id="adminLeaveForm">
-      <select id="alEmp" aria-label="員工" required><option value="" disabled selected>請選擇員工</option></select>
-      <select id="alType" aria-label="假別" required>
-        <option value="" disabled selected>請選擇假別</option>
-        <option>公假</option><option>事假</option><option>病假</option><option>喪假</option>
-      </select>
-      <div class="prowf"><select id="alPart" aria-label="請假時段"><option value="full">全天（1 天）</option><option value="am">上午（0.5 天）</option><option value="pm">下午（0.5 天）</option></select></div>
-      <div class="prowf"><label for="alFrom">從</label><input type="date" id="alFrom" required></div>
-      <div class="prowf" id="alToRow"><label for="alTo">到</label><input type="date" id="alTo" required></div>
-      <div class="prowf"><input id="alNote" placeholder="原因（可不填）" maxlength="200"></div>
-      <div class="prowf"><button class="pri" type="submit" style="width:100%">送出（直接通過）</button></div>
-    </form>
-    <div class="note" style="text-align:left">代請的假會直接通過。下面是已通過、尚未結束的請假，填錯可以撤銷。</div>
-    <ul class="plist" id="lvApproved"></ul>
-  </div>
-  <div class="pcard">
-    <h3>出勤統計與公休日</h3>
-    <div class="prowf" style="margin-top:0">
-      <select id="atMode" aria-label="統計方式" style="width:auto"><option value="m">按月</option><option value="y">按年度</option></select>
-      <input type="month" id="atMonth" aria-label="月份">
-      <input type="number" id="atYear" aria-label="年度" min="2020" max="2100" style="display:none">
-    </div>
-    <div class="atholsum" id="atHolSum"></div>
-    <div class="prowf" id="atBatchRow"><button type="button" id="atBatch" style="width:100%">建立本月全部薪資單草稿</button></div>
-    <ul class="plist" id="atList"></ul>
-    <h4 class="athol">公休日</h4>
-    <div class="note" style="text-align:left;margin-top:0">每週固定公休（勾選的星期不算出勤、請假不計天數）：</div>
-    <div class="wdrow" id="wdRow"></div>
-    <div class="note" style="text-align:left">特別公休日（國定假日、店休等）：</div>
-    <form class="prowf" id="holForm"><input type="date" id="holDay" required aria-label="開始日"><span class="luto">到</span><input type="date" id="holDayTo" aria-label="結束日（連續多天才填）"><input id="holNote" maxlength="30" placeholder="說明（選填）"><button class="pri" type="submit">新增</button></form>
-    <div class="holLunar" id="holLunar"></div>
-    <div class="note" style="text-align:left">用農曆新增（例如春節初一到初五）：選好農曆日期，按「換算」會帶入上面的國曆日期，再按「新增」。只有一天的話，「到」的月份維持「—」。</div>
-    <div class="lunarrow"><span class="lulbl">從</span>
-      <input type="number" id="luYear" aria-label="農曆年" min="2000" max="2100" class="luyear">
-      <select id="luMonth" aria-label="農曆月"></select>
-      <label class="luleap"><input type="checkbox" id="luLeap">閏</label>
-      <select id="luDay" aria-label="農曆日"></select></div>
-    <div class="lunarrow"><span class="lulbl">到</span>
-      <select id="luMonth2" aria-label="結束農曆月"></select>
-      <label class="luleap"><input type="checkbox" id="luLeap2">閏</label>
-      <select id="luDay2" aria-label="結束農曆日"></select>
-      <button type="button" id="luGo">換算</button></div>
-    <ul class="plist" id="holList"></ul>
-  </div>
-  <div class="pcard">
-    <h3>出勤紀錄</h3>
-    <div class="note" style="text-align:left;margin-top:0">員工忘了打中午下班或晚上收工卡，按「修改」補上時間；整筆漏打按「＋ 補打卡」。</div>
-    <div class="prowf"><input type="date" id="paDay" aria-label="日期"><button type="button" class="pri" id="paAdd">＋ 補打卡</button></div>
-    <ul class="plist" id="paList"></ul>
-  </div>
-  <div class="pcard">
-    <h3>人員名單</h3>
-    <ul class="plist" id="empList"></ul>
-    <form class="prowf" id="empForm">
-      <input id="empName" placeholder="姓名" required>
-      <input id="empEmail" type="email" placeholder="Google 帳號 (Gmail)" required>
-      <select id="empRole" aria-label="角色" style="width:auto"><option value="tech">技師</option><option value="admin">管理員</option></select>
-      <button class="pri" type="submit">新增</button>
-    </form>
-  </div>
-  <div class="pcard">
-    <h3>店面位置與網路</h3>
-    <div id="setInfo"></div>
-    <div class="note" style="text-align:left">請人在店裡、手機連著店內 WiFi 時按下面的按鈕。店裡 IP 變動導致大家打不了卡時，重新設定一次即可。</div>
-    <div class="prowf">
-      <button type="button" class="pri" id="setHere">用目前位置和網路設定</button>
-      <button type="button" id="addNet">只新增目前網路</button>
-    </div>
-    <div class="prowf">可打卡範圍（公尺）<input id="setRadius" type="number" min="30" max="2000" inputmode="numeric"><button type="button" id="saveRadius">儲存範圍</button></div>
-  </div>
+  <button type="button" class="pcard lvcard" data-ap="apLeave">
+    <span class="lvico" style="background:#fdeeee;color:#c9302c"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4M16 2v4M3 9h18"/><rect x="3" y="4" width="18" height="17" rx="2"/><path d="m9 15 2 2 4-4"/></svg></span>
+    <span class="lvtxt"><b>請假審核與代請假</b><small id="amLvSub">審核申請、代員工請假</small></span>
+    <i id="amLv" hidden></i><span class="lvarr">›</span>
+  </button>
+  <button type="button" class="pcard lvcard" data-ap="apAtt">
+    <span class="lvico" style="background:#e8eefc;color:#2340b8"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>
+    <span class="lvtxt"><b>出勤統計與公休日</b><small id="amAttSub">按月／年度統計、薪資單、公休日</small></span>
+    <span class="lvarr">›</span>
+  </button>
+  <button type="button" class="pcard lvcard" data-ap="apPunch">
+    <span class="lvico" style="background:#e6f5ec;color:#1d7a46"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+    <span class="lvtxt"><b>出勤紀錄（補打卡）</b><small id="amPunchSub">修改打卡時間、補打卡</small></span>
+    <span class="lvarr">›</span>
+  </button>
+  <button type="button" class="pcard lvcard" data-ap="apEmp">
+    <span class="lvico" style="background:#f3eafa;color:#7d3f96"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M17 11a3 3 0 1 0 0-6M18.5 14.7c1.9.6 3.1 2.3 3.5 5.3"/></svg></span>
+    <span class="lvtxt"><b>人員名單</b><small id="amEmpSub">新增、停用、角色與審核</small></span>
+    <i id="amEmp" hidden></i><span class="lvarr">›</span>
+  </button>
+  <button type="button" class="pcard lvcard" data-ap="apStore">
+    <span class="lvico" style="background:#fff6e0;color:#b7791f"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span>
+    <span class="lvtxt"><b>店面位置與網路</b><small id="amStoreSub">打卡地點、店內 WiFi、範圍</small></span>
+    <span class="lvarr">›</span>
+  </button>
 </div>
 
 <div class="overlay" id="overlay">
@@ -854,6 +808,104 @@
   </div>
 </div>
 
+<div class="salmodal apage" id="apLeave" role="dialog" aria-modal="true" aria-label="請假審核與代請假">
+  <div class="saltop"><button type="button" data-apback>← 返回</button><b>請假審核與代請假</b></div>
+  <div class="salbox" style="padding-bottom:40px">
+  <div class="pcard"><h3>請假審核</h3><ul class="plist" id="lvAdmin"></ul></div>
+  <div class="pcard">
+    <h3>代員工請假</h3>
+    <form id="adminLeaveForm">
+      <select id="alEmp" aria-label="員工" required><option value="" disabled selected>請選擇員工</option></select>
+      <select id="alType" aria-label="假別" required>
+        <option value="" disabled selected>請選擇假別</option>
+        <option>公假</option><option>事假</option><option>病假</option><option>喪假</option>
+      </select>
+      <div class="prowf"><select id="alPart" aria-label="請假時段"><option value="full">全天（1 天）</option><option value="am">上午（0.5 天）</option><option value="pm">下午（0.5 天）</option></select></div>
+      <div class="prowf"><label for="alFrom">從</label><input type="date" id="alFrom" required></div>
+      <div class="prowf" id="alToRow"><label for="alTo">到</label><input type="date" id="alTo" required></div>
+      <div class="prowf"><input id="alNote" placeholder="原因（可不填）" maxlength="200"></div>
+      <div class="prowf"><button class="pri" type="submit" style="width:100%">送出（直接通過）</button></div>
+    </form>
+    <div class="note" style="text-align:left">代請的假會直接通過。下面是已通過、尚未結束的請假，填錯可以撤銷。</div>
+    <ul class="plist" id="lvApproved"></ul>
+  </div>
+  </div>
+</div>
+<div class="salmodal apage" id="apAtt" role="dialog" aria-modal="true" aria-label="出勤統計與公休日">
+  <div class="saltop"><button type="button" data-apback>← 返回</button><b>出勤統計與公休日</b></div>
+  <div class="salbox" style="padding-bottom:40px">
+  <div class="pcard">
+    <h3>出勤統計與公休日</h3>
+    <div class="prowf" style="margin-top:0">
+      <select id="atMode" aria-label="統計方式" style="width:auto"><option value="m">按月</option><option value="y">按年度</option></select>
+      <input type="month" id="atMonth" aria-label="月份">
+      <input type="number" id="atYear" aria-label="年度" min="2020" max="2100" style="display:none">
+    </div>
+    <div class="atholsum" id="atHolSum"></div>
+    <div class="prowf" id="atBatchRow"><button type="button" id="atBatch" style="width:100%">建立本月全部薪資單草稿</button></div>
+    <ul class="plist" id="atList"></ul>
+    <h4 class="athol">公休日</h4>
+    <div class="note" style="text-align:left;margin-top:0">每週固定公休（勾選的星期不算出勤、請假不計天數）：</div>
+    <div class="wdrow" id="wdRow"></div>
+    <div class="note" style="text-align:left">特別公休日（國定假日、店休等）：</div>
+    <form class="prowf" id="holForm"><input type="date" id="holDay" required aria-label="開始日"><span class="luto">到</span><input type="date" id="holDayTo" aria-label="結束日（連續多天才填）"><input id="holNote" maxlength="30" placeholder="說明（選填）"><button class="pri" type="submit">新增</button></form>
+    <div class="holLunar" id="holLunar"></div>
+    <div class="note" style="text-align:left">用農曆新增（例如春節初一到初五）：選好農曆日期，按「換算」會帶入上面的國曆日期，再按「新增」。只有一天的話，「到」的月份維持「—」。</div>
+    <div class="lunarrow"><span class="lulbl">從</span>
+      <input type="number" id="luYear" aria-label="農曆年" min="2000" max="2100" class="luyear">
+      <select id="luMonth" aria-label="農曆月"></select>
+      <label class="luleap"><input type="checkbox" id="luLeap">閏</label>
+      <select id="luDay" aria-label="農曆日"></select></div>
+    <div class="lunarrow"><span class="lulbl">到</span>
+      <select id="luMonth2" aria-label="結束農曆月"></select>
+      <label class="luleap"><input type="checkbox" id="luLeap2">閏</label>
+      <select id="luDay2" aria-label="結束農曆日"></select>
+      <button type="button" id="luGo">換算</button></div>
+    <ul class="plist" id="holList"></ul>
+  </div>
+  </div>
+</div>
+<div class="salmodal apage" id="apPunch" role="dialog" aria-modal="true" aria-label="出勤紀錄（補打卡）">
+  <div class="saltop"><button type="button" data-apback>← 返回</button><b>出勤紀錄（補打卡）</b></div>
+  <div class="salbox" style="padding-bottom:40px">
+  <div class="pcard">
+    <h3>出勤紀錄</h3>
+    <div class="note" style="text-align:left;margin-top:0">員工忘了打中午下班或晚上收工卡，按「修改」補上時間；整筆漏打按「＋ 補打卡」。</div>
+    <div class="prowf"><input type="date" id="paDay" aria-label="日期"><button type="button" class="pri" id="paAdd">＋ 補打卡</button></div>
+    <ul class="plist" id="paList"></ul>
+  </div>
+  </div>
+</div>
+<div class="salmodal apage" id="apEmp" role="dialog" aria-modal="true" aria-label="人員名單">
+  <div class="saltop"><button type="button" data-apback>← 返回</button><b>人員名單</b></div>
+  <div class="salbox" style="padding-bottom:40px">
+  <div class="pcard">
+    <h3>人員名單</h3>
+    <ul class="plist" id="empList"></ul>
+    <form class="prowf" id="empForm">
+      <input id="empName" placeholder="姓名" required>
+      <input id="empEmail" type="email" placeholder="Google 帳號 (Gmail)" required>
+      <select id="empRole" aria-label="角色" style="width:auto"><option value="tech">技師</option><option value="admin">管理員</option></select>
+      <button class="pri" type="submit">新增</button>
+    </form>
+  </div>
+  </div>
+</div>
+<div class="salmodal apage" id="apStore" role="dialog" aria-modal="true" aria-label="店面位置與網路">
+  <div class="saltop"><button type="button" data-apback>← 返回</button><b>店面位置與網路</b></div>
+  <div class="salbox" style="padding-bottom:40px">
+  <div class="pcard">
+    <h3>店面位置與網路</h3>
+    <div id="setInfo"></div>
+    <div class="note" style="text-align:left">請人在店裡、手機連著店內 WiFi 時按下面的按鈕。店裡 IP 變動導致大家打不了卡時，重新設定一次即可。</div>
+    <div class="prowf">
+      <button type="button" class="pri" id="setHere">用目前位置和網路設定</button>
+      <button type="button" id="addNet">只新增目前網路</button>
+    </div>
+    <div class="prowf">可打卡範圍（公尺）<input id="setRadius" type="number" min="30" max="2000" inputmode="numeric"><button type="button" id="saveRadius">儲存範圍</button></div>
+  </div>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
 <div class="salmodal" id="salModal" role="dialog" aria-modal="true" aria-label="薪資確認單">
   <div class="saltop"><button type="button" id="salBack">← 返回</button><b id="salTitle">薪資確認單</b></div>
@@ -2807,6 +2859,8 @@ async function countPending(){
   const a = (acc.data || []).length, l = (lv.data || []).length;
   $("clockDesc").textContent = [a && `${a} 個帳號待審核`, l && `${l} 筆請假待審核`].filter(Boolean).join("、") || "人員審核、請假、出勤";
   $("toAdmin").textContent = a + l ? `打卡管理（${a + l}）` : "打卡管理";
+  $("amLv").hidden = !l; $("amLv").textContent = l; $("amLvSub").textContent = l ? `${l} 筆請假等待審核` : "審核申請、代員工請假";
+  $("amEmp").hidden = !a; $("amEmp").textContent = a; $("amEmpSub").textContent = a ? `${a} 個帳號待審核` : "新增、停用、角色與審核";
 }
 async function loadEmployees(){
   const owner = myEmail === OWNER;
@@ -2945,6 +2999,11 @@ $("saveRadius").onclick = ()=>{
 };
 $("paDay").onchange = loadDay;
 $("paBack").onclick = goHome;
+/* 打卡管理：精簡選單，每一項點進去開自己的頁面 */
+document.querySelectorAll("[data-ap]").forEach(b=> b.onclick = ()=>openPage($(b.dataset.ap)));
+document.querySelectorAll("[data-apback]").forEach(b=> b.onclick = ()=>closePage(b.closest(".salmodal")));
+window.addEventListener("hashchange", ()=>document.querySelectorAll(".salmodal.show").forEach(el=>closePage(el)));
+
 $("toAdmin").onclick = ()=>{ location.hash = "#/punch"; };
 
 /* ---------- CSV export (all matching rows) ---------- */
