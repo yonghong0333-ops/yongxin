@@ -303,6 +303,11 @@
   .plist small{color:var(--sub);display:block}
   .prowf{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
   .prowf input{flex:1;min-width:140px;width:auto}
+  .holLunar{margin:6px 2px 0;font-size:13.5px;color:var(--pri);min-height:18px}
+  .lunarrow{flex-wrap:wrap}
+  .lunarrow select{width:auto}
+  .luleap{display:flex;align-items:center;gap:4px;white-space:nowrap}
+  .luleap input{width:auto}
   .wdrow{display:flex;flex-wrap:wrap;gap:8px}
   .wdrow label{cursor:pointer}
   .wdrow input{position:absolute;opacity:0;width:0;height:0}
@@ -632,6 +637,15 @@
     <div class="wdrow" id="wdRow"></div>
     <div class="note" style="text-align:left">特別公休日（國定假日、店休等）：</div>
     <form class="prowf" id="holForm"><input type="date" id="holDay" required><input id="holNote" maxlength="30" placeholder="說明（選填）"><button class="pri" type="submit">新增</button></form>
+    <div class="holLunar" id="holLunar"></div>
+    <div class="note" style="text-align:left">用農曆新增（例如春節、中元節）：選好農曆日期，按「換算」會帶入上面的國曆日期，再按「新增」。</div>
+    <div class="prowf lunarrow">
+      <input type="number" id="luYear" aria-label="年度" min="2000" max="2100" style="width:84px">
+      <select id="luMonth" aria-label="農曆月"></select>
+      <label class="luleap"><input type="checkbox" id="luLeap">閏</label>
+      <select id="luDay" aria-label="農曆日"></select>
+      <button type="button" id="luGo">換算</button>
+    </div>
     <ul class="plist" id="holList"></ul>
   </div>
   <div class="pcard">
@@ -1707,6 +1721,22 @@ let CAL = {off:[0], hol:new Map()};
 const WD = ["日","一","二","三","四","五","六"];
 const isWeeklyOff = d => CAL.off.includes(new Date(d + "T00:00:00Z").getUTCDay());
 const isOff = d => isWeeklyOff(d) || CAL.hol.has(d);
+/* 農曆（瀏覽器內建的農曆曆法，不用另外下載資料） */
+const LU_M = ["正","二","三","四","五","六","七","八","九","十","冬","臘"];
+const luDayName = n => n <= 10 ? "初" + "一二三四五六七八九十"[n-1] : n < 20 ? "十" + "一二三四五六七八九"[n-11] : n === 20 ? "二十" : n < 30 ? "廿" + "一二三四五六七八九"[n-21] : "三十";
+const luFmt = new Intl.DateTimeFormat("en-u-ca-chinese", {timeZone:"UTC", year:"numeric", month:"numeric", day:"numeric"});
+function lunarOf(d){
+  const o = Object.fromEntries(luFmt.formatToParts(new Date(d + "T00:00:00Z")).map(x=>[x.type, x.value]));
+  return {y:+o.relatedYear, m:parseInt(o.month, 10), leap:/bis/.test(o.month), d:+o.day};
+}
+const lunarText = d => { if(!d) return ""; const l = lunarOf(d); return `農曆${l.leap ? "閏" : ""}${LU_M[l.m-1]}月${luDayName(l.d)}`; };
+function solarFromLunar(y, m, leap, day){      // 農曆 y 年 m 月 day 日 → 國曆日期（找不到回傳 null，例如沒有那個閏月或沒有三十日）
+  for(let t = Date.parse(`${y}-01-01T00:00:00Z`), e = Date.parse(`${y+1}-03-01T00:00:00Z`); t < e; t += 864e5){
+    const d = new Date(t).toISOString().slice(0,10), l = lunarOf(d);
+    if(l.y === y && l.m === m && l.leap === leap && l.d === day) return d;
+  }
+  return null;
+}
 async function loadCalendar(){
   const {data,error} = await sb.rpc("punch_calendar");
   if(error || !data) return;
@@ -2327,9 +2357,19 @@ function renderHolidays(){
   if(!$("holList")) return;
   $("wdRow").innerHTML = WD.map((n,i)=>`<label><input type="checkbox" data-wd="${i}" ${CAL.off.includes(i) ? "checked" : ""}><span>週${n}</span></label>`).join("");
   const today = todayTpe(), list = [...CAL.hol].sort((a,b)=>a[0] < b[0] ? 1 : -1);
-  $("holList").innerHTML = list.map(([d,n])=>`<li><span>${d}（週${WD[new Date(d + "T00:00:00Z").getUTCDay()]}）<small>${esc(n)}</small></span>
+  $("holList").innerHTML = list.map(([d,n])=>`<li><span>${d}（週${WD[new Date(d + "T00:00:00Z").getUTCDay()]}）<small>${lunarText(d)}${n ? "・" + esc(n) : ""}</small></span>
     <span class="prowf" style="margin:0"><button type="button" class="danger" data-holdel="${d}">刪除</button></span></li>`).join("") || `<li><small>還沒有特別公休日</small></li>`;
 }
+$("luMonth").innerHTML = LU_M.map((n,i)=>`<option value="${i+1}">${n}月</option>`).join("");
+$("luDay").innerHTML = Array.from({length:30}, (_,i)=>`<option value="${i+1}">${luDayName(i+1)}</option>`).join("");
+$("luYear").value = todayTpe().slice(0,4);
+const showHolLunar = ()=>{ $("holLunar").textContent = $("holDay").value ? lunarText($("holDay").value) : ""; };
+$("holDay").onchange = $("holDay").oninput = showHolLunar;
+$("luGo").onclick = ()=>{
+  const d = solarFromLunar(+$("luYear").value, +$("luMonth").value, $("luLeap").checked, +$("luDay").value);
+  if(!d) return toast("這一年沒有這個農曆日期（沒有該閏月，或該月沒有三十日）");
+  $("holDay").value = d; showHolLunar();
+};
 $("wdRow").addEventListener("change", async e=>{
   const off = [...$("wdRow").querySelectorAll("input:checked")].map(x=>+x.dataset.wd);
   const {error} = await sb.from("punch_settings").update({off_days:off}).eq("id",1);
@@ -2340,7 +2380,7 @@ $("holForm").addEventListener("submit", async e=>{
   e.preventDefault();
   const {error} = await sb.from("punch_holidays").upsert({day:$("holDay").value, note:$("holNote").value.trim()});
   if(error) return toast("新增失敗：" + error.message);
-  e.target.reset(); toast("已新增"); loadCalendar(); loadAttendance();
+  e.target.reset(); showHolLunar(); toast("已新增"); loadCalendar(); loadAttendance();
 });
 $("holList").addEventListener("click", async e=>{
   const d = e.target.dataset.holdel; if(!d || !confirm(`刪除 ${d} 的公休？`)) return;
