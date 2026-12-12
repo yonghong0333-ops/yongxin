@@ -149,12 +149,36 @@
 .ssdoc.tap{cursor:pointer;position:relative;-webkit-tap-highlight-color:transparent}
 .ssdoc.tap:active{transform:scale(.99)}
 .ssdoc .tapfab{position:sticky;display:block;margin:0 0 12px auto;width:fit-content;padding:5px 12px;border-radius:99px;background:#eef1fb;border:1px solid #d9e0f7;color:var(--pri);font-size:13px;font-weight:600}
-.revbtn{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 12px;padding:12px 14px;text-align:left;border-radius:12px;background:#fff;border:1px solid #c5d3f7;color:var(--pri);font-weight:600}
-.revbtn small{display:block;font-weight:400;color:var(--sub);font-size:12.5px;margin-top:2px}
-.revbtn[hidden]{display:none}
-.revbtn .lvarr{margin-left:auto}
-#salReview{z-index:64}
-.revnote{padding:8px 12px;border-radius:10px;background:#fff6dc;color:#8a6410;font-size:13px;line-height:1.6;margin-bottom:10px}
+
+
+/* 管理員：目前進度（小圓點）＋右下角編輯鈕 */
+.salprog h4{margin:0 0 14px!important}
+.steps{display:flex;list-style:none;margin:0;padding:0}
+.steps li{flex:1;position:relative;text-align:center;min-width:0}
+.steps li+li::before{content:"";position:absolute;top:8px;right:50%;width:100%;height:2px;background:#d9deef}
+.steps li.done+li::before,.steps li.cur::before{background:var(--pri)}
+.steps li.fin+li::before{background:#1d7a46}
+.steps i{position:relative;z-index:1;display:block;width:18px;height:18px;margin:0 auto 8px;border-radius:50%;background:#fff;border:2px solid #c3c9e0}
+.steps li.done i{background:var(--pri);border-color:var(--pri)}
+.steps li.cur i{background:#fff;border-color:var(--pri);box-shadow:0 0 0 5px rgba(47,79,216,.18);animation:dotPulse 1.6s ease-in-out infinite}
+.steps li.fin i{background:#1d7a46;border-color:#1d7a46;box-shadow:0 0 0 5px rgba(29,122,70,.16)}
+.steps li.fin i::after{content:"";position:absolute;left:5px;top:1px;width:4px;height:9px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.steps b{display:block;font-size:14px;color:var(--ink)}
+.steps li.todo b{color:#9aa1bb;font-weight:500}
+.steps small{display:block;color:var(--sub);font-size:12px;margin-top:2px;min-height:15px}
+.progtxt{margin-top:14px;padding:10px 12px;border-radius:10px;font-size:13.5px;line-height:1.6}
+.progtxt.sent{background:#e8eefc;color:#2340b8}.progtxt.signed{background:#e6f5ec;color:#1d7a46}
+.progtxt.draft,.progtxt.none{background:#fff6dc;color:#8a6410}
+.progdoc{margin-top:16px}
+.progdoc>small{display:block;color:var(--sub);font-size:13px;margin-bottom:8px}
+@keyframes dotPulse{50%{box-shadow:0 0 0 8px rgba(47,79,216,.06)}}
+@media (prefers-reduced-motion:reduce){.steps li.cur i{animation:none}}
+.salbot{position:sticky}
+.salfab{position:absolute;right:16px;bottom:100%;margin-bottom:4px;width:56px;height:56px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:0 6px 18px rgba(47,79,216,.4)}
+.salfab:hover{background:var(--pri-d)}
+.salfab svg{width:24px;height:24px}
+.salfab[hidden]{display:none}
+#salEdit{z-index:64}
 
 /* ---------- login ---------- */
   #login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(160deg,#1f2a5a 0%,#2f4fd8 55%,#6b86f0 100%)}
@@ -963,7 +987,9 @@
   <div class="saltop"><button type="button" id="salBack">← 返回</button><b id="salTitle">薪資確認單</b></div>
   <div class="salbox">
     <div class="salstat" id="salStatus"></div>
-    <button type="button" class="revbtn" id="salReviewBtn" hidden><span>📱</span><span>技師審核畫面<small>看技師手機上看到的內容與簽名狀態</small></span><span class="lvarr">›</span></button>
+    <div class="salsec salprog" id="salProg" hidden></div>
+    <div id="salFormSlot"></div>
+    <div id="salFormWrap">
     <div class="note" style="margin-top:0;text-align:left">黃色欄位由管理員填寫（員工姓名、各項金額與備註、實領金額都是），空白的欄位會留白讓員工手寫。出勤天數已自動帶入，可以修改。</div>
     <div class="salsec"><h4>基本資料</h4>
     <div class="salgrid">
@@ -990,8 +1016,9 @@
     </div></div>
     <div class="note" style="text-align:left">「送出給技師」後，技師打開手機就會看到這張薪資單，核對後直接在螢幕上簽名送回；簽完內容就鎖定，雙方都留有一份。「下載 PDF」會直接下載檔案（iPhone 存在「檔案」App 的「下載項目」）。</div>
     <div style="margin-top:14px"><button type="button" class="danger" id="salDel" hidden>刪除這張薪資單</button></div>
+    </div>
   </div>
-  <div class="salbot"><div class="salact wrap">
+  <div class="salbot"><button type="button" class="salfab" id="salFab" aria-label="編輯薪資單" title="編輯" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></button><div class="salact wrap">
     <button type="button" id="salReopen" hidden>撤回重簽</button>
     <button type="button" id="salSave">儲存草稿</button>
     <button type="button" class="pri" id="salSend">送出給技師</button>
@@ -1073,15 +1100,10 @@
     <button type="button" class="pri" id="ssPdf" hidden>下載我的 PDF</button>
   </div></div>
 </div>
-<div class="salmodal" id="salReview" role="dialog" aria-modal="true" aria-label="技師審核畫面">
-  <div class="saltop"><button type="button" id="rvBack">← 返回</button><b id="rvTitle">技師審核畫面</b></div>
-  <div class="salbox" style="padding-bottom:40px">
-    <div class="revnote">這是技師打開手機看到的畫面（唯讀）。內容是「最後一次送出」的版本，你在上一頁還沒送出的修改不會出現在這裡。</div>
-    <div class="salstat" id="rvStat"></div>
-    <div class="ssdoc tap" id="rvDoc"></div>
-    <div id="rvSig" style="margin-top:14px"></div>
-    <div class="salact"><button type="button" id="rvFull">全螢幕看文件</button><button type="button" class="pri" id="rvPdf" hidden>下載已簽名 PDF</button></div>
-  </div>
+<div class="salmodal" id="salEdit" role="dialog" aria-modal="true" aria-label="編輯薪資確認單">
+  <div class="saltop"><button type="button" id="sdBack">← 返回</button><b id="sdTitle">編輯薪資單</b></div>
+  <div class="salbox" id="salEditBox"></div>
+  <div class="salbot"><div class="salact" id="salEditBar"></div></div>
 </div>
 <div class="salmodal" id="docView" role="dialog" aria-modal="true" aria-label="薪資確認單全螢幕">
   <div class="saltop"><button type="button" id="dvBack">← 返回</button><b id="dvTitle">薪資確認單</b></div>
@@ -2623,22 +2645,48 @@ async function openSalary(email){
 function salStatusRender(){
   const s = salCur.stmt, year = !!salCur.r.year, st = s ? s.status : "none";
   const t = ts => ts ? tpe(new Date(ts), {month:"numeric", day:"numeric", hour:"2-digit", minute:"2-digit", hourCycle:"h23"}) : "";
+  const prog = !year && (st === "sent" || st === "signed");
+  salCur.prog = prog;
+  /* 已送出／已簽名：主頁只看進度，編輯表單搬到右下角編輯鈕開的新頁面；草稿：表單直接顯示在主頁 */
+  if(prog){
+    $("salEditBox").appendChild($("salFormWrap"));
+    $("salEditBar").append($("salSave"), $("salSend"));
+  }else{
+    $("salFormSlot").after($("salFormWrap"));
+    $("salGo").before($("salSave"), $("salSend"));
+    if($("salEdit").classList.contains("show")) closePage($("salEdit"));
+  }
   const box = $("salStatus");
-  box.hidden = year; box.className = "salstat " + st;
+  box.hidden = year || prog; box.className = "salstat " + st;
   box.textContent = {
     none:"尚未儲存。填好後可以「儲存草稿」，或直接「送出給技師」請他確認簽名。",
-    draft:"草稿：技師還看不到。",
-    sent:`已送出（${t(s && s.sent_at)}），等技師在手機上簽名。`,
-    signed:`✅ 技師已簽名（${t(s && s.signed_at)}）。內容已鎖定；需要修改請先「撤回重簽」。`
-  }[st];
-  $("salReviewBtn").hidden = year || !(st === "sent" || st === "signed");
+    draft:"草稿：技師還看不到。"
+  }[st] || "";
+  const P = $("salProg"); P.hidden = year;
+  if(!year){
+    const cls = {none:["todo","todo","todo"], draft:["cur","todo","todo"], sent:["done","cur","todo"], signed:["done","done","fin"]}[st];
+    const times = ["", t(s && s.sent_at), t(s && s.signed_at)];
+    const names = ["草稿", "已送出", "技師已簽名"];
+    const txt = {
+      none:"還沒建立。", draft:"草稿：技師還看不到。",
+      sent:`已送出（${t(s && s.sent_at)}），等技師在手機上簽名。要修改內容，按右下角的編輯鈕。`,
+      signed:`✅ 技師已簽名（${t(s && s.signed_at)}）。內容已鎖定；需要修改請先「撤回重簽」。`
+    }[st];
+    P.innerHTML = `<h4>目前進度</h4><ol class="steps">${names.map((n,i)=>`<li class="${cls[i]}"><i></i><b>${n}</b><small>${esc(times[i])}</small></li>`).join("")}</ol>`
+      + (prog ? `<div class="progtxt ${st}">${txt}</div><div class="progdoc"><small>技師手機上看到的內容（點一下全螢幕看）</small><div class="ssdoc tap">${TAP_HINT}${salMobileHtml(s.data, s.signature, s.signed_at, st === "signed")}</div></div>`
+               : `<div class="progtxt ${st}">${txt}</div>`);
+  }
+  $("salFab").hidden = !(prog && st === "sent");
+  $("sdTitle").textContent = `編輯薪資單・${(s && s.data && s.data.name) || ""}`;
   $("salSave").hidden = $("salSend").hidden = year || st === "signed";
   $("salSend").textContent = st === "sent" ? "更新並重新送出" : "送出給技師";
   $("salReopen").hidden = year || !(st === "sent" || st === "signed");
   $("salDel").hidden = year || !s || st === "signed";
   $("salGo").textContent = st === "signed" ? "下載已簽名 PDF" : "下載 PDF";
-  document.querySelectorAll("#salModal .salbox input").forEach(i=>{ i.disabled = st === "signed"; });
+  document.querySelectorAll("#salFormWrap input").forEach(i=>{ i.disabled = st === "signed"; });
 }
+$("salFab").onclick = ()=>openPage($("salEdit"));
+$("sdBack").onclick = ()=>closePage($("salEdit"));
 async function salReload(){
   const {data} = await sb.from("salary_statements").select("*").eq("email", salCur.email).eq("period", salYm()).maybeSingle();
   salCur.stmt = data || null; salStatusRender();
@@ -2747,6 +2795,7 @@ async function salPersist(send){
   btns.forEach(b=>b.disabled = false);
   if(error) return toast(error.message);
   salCur.stmt = data; salStatusRender();
+  if($("salEdit").classList.contains("show")) closePage($("salEdit"));
   toast(send ? "已送出給技師，等他簽名" : "草稿已儲存");
 }
 $("salSave").onclick = ()=>salPersist(false);
@@ -2965,35 +3014,12 @@ $("ssDoc").addEventListener("click", ()=>{
   openDocView(s.data, s.status === "signed" ? s.signature : null, s.signed_at, `薪資確認單・${salMonthLabel(s.period)}`);
 });
 
-/* ---------- 管理員：技師審核畫面（送出後，看技師手機上看到的內容與簽名狀態） ---------- */
-function openReview(){
-  const s = salCur && salCur.stmt; if(!s || (s.status !== "sent" && s.status !== "signed")) return toast("這張薪資單還沒送出給技師");
-  const sent = s.status === "sent", signed = s.status === "signed";
-  const t = ts => ts ? tpe(new Date(ts), {month:"numeric", day:"numeric", hour:"2-digit", minute:"2-digit", hourCycle:"h23"}) : "";
-  $("rvTitle").textContent = `技師審核畫面・${salMonthLabel(s.period)}`;
-  $("rvStat").className = "salstat " + (sent ? "sent" : "signed");
-  $("rvStat").textContent = sent ? `已送出（${t(s.sent_at)}），技師還沒簽名。技師會看到：請核對下面的薪資與出勤，沒問題就在最下面簽名送出。`
-                                 : `✅ 技師已簽名（${t(s.signed_at)}），內容已鎖定。`;
-  $("rvDoc").innerHTML = TAP_HINT + salMobileHtml(s.data, s.signature, s.signed_at, signed);
-  $("rvSig").innerHTML = sent ? `<h4 style="margin:0 0 8px;font-size:14px;color:var(--navy)">請在下面簽名</h4><div class="smsigwait" style="height:120px;display:flex;align-items:center;justify-content:center">等技師在手機上簽名</div>` : "";
-  $("rvPdf").hidden = !signed;
-  openPage($("salReview"));
-}
-const rvFull = ()=>{
+/* ---------- 管理員：技師審核畫面（目前進度頁裡，點技師看到的內容 → 全螢幕） ---------- */
+const salFullView = ()=>{
   const s = salCur && salCur.stmt; if(!s) return;
   openDocView(s.data, s.status === "signed" ? s.signature : null, s.signed_at, `薪資確認單・${salMonthLabel(s.period)}`);
 };
-$("salReviewBtn").onclick = openReview;
-$("rvBack").onclick = ()=>closePage($("salReview"));
-$("rvDoc").addEventListener("click", rvFull);
-$("rvFull").onclick = rvFull;
-$("rvPdf").onclick = async ()=>{
-  const s = salCur && salCur.stmt; if(!s || s.status !== "signed") return;
-  const b = $("rvPdf"), old = b.textContent; b.disabled = true; b.textContent = "產生中…";
-  try{ await salDownload(s.data, s.signature, s.signed_at, salFname(s.data, "_已簽名")); toast("PDF 已下載"); }
-  catch(e){ toast("產生 PDF 失敗：" + (e && e.message || e)); }
-  finally{ b.disabled = false; b.textContent = old; }
-};
+$("salProg").addEventListener("click", e=>{ if(e.target.closest(".ssdoc")) salFullView(); });
 
 window.addEventListener("afterprint", ()=>{ document.body.classList.remove("salprint"); if(salCur && salCur.title) document.title = salCur.title; });
 
