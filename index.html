@@ -462,6 +462,12 @@
     input,select,textarea{font-size:16px}
   }
 
+  /* 備份與還原頁 */
+  #backupPage .bkh{margin:0 0 6px;font-size:16.5px}
+  #backupPage .bkdesc{color:var(--sub);font-size:13.5px;line-height:1.75;margin-bottom:12px}
+  #backupPage .bkrow{display:flex;gap:10px;flex-wrap:wrap}
+  #backupPage .bkrow button{min-width:160px;overflow-wrap:anywhere}
+  #backupPage .bkstat{margin-top:10px;color:var(--sub);font-size:13px;line-height:1.7}
   /* 備份 / 離線檢視 */
   #offLink{background:none;border:0;padding:4px 8px;color:var(--sub);font-size:13px;text-decoration:underline;cursor:pointer}
   #offv{display:none;position:fixed;inset:0;z-index:900;background:var(--bg,#f4f5fb);overflow:auto}
@@ -480,8 +486,7 @@
   #offv .ofcnt{color:var(--sub);font-size:13.5px;margin:8px 2px}
   #offv .ofdet{background:var(--card,#fff);border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-bottom:12px;line-height:1.9}
   #offv .ofdet b{color:#3a4470;display:inline-block;min-width:92px}
-  body.tech #backupBtn,body.tech #restoreBtn,body.tech #bkDirBtn,body.tech #autoBkBtn,body.tech #abStat{display:none!important}
-</style>
+  </style>
 </head>
 <body>
 
@@ -536,14 +541,8 @@
       </div>
       <button id="statsBtn">統計</button>
       <button id="exportBtn">匯出 CSV</button>
-      <button id="backupBtn" class="adminonly" title="把所有資料下載成一個備份檔存到電腦">備份下載</button>
-      <button id="bkDirBtn" class="adminonly" title="選一個資料夾（例如隨身碟），之後備份會直接存進去">備份位置</button>
-      <button id="autoBkBtn" class="adminonly" title="管理員頁面開著時，資料有變動就自動存一份到備份位置">自動備份：關</button>
-      <button id="restoreBtn" class="adminonly" title="用備份檔把資料寫回資料庫">還原備份</button>
-      <input type="file" id="restoreFile" accept=".json,application/json" style="display:none">
       <button class="pri" id="addBtn">＋ 新增記錄</button>
     </div>
-    <div class="adminonly" id="abStat" style="display:none;color:var(--sub);font-size:13px;margin:-4px 2px 10px"></div>
     <div class="chip" id="fchip"><span id="fchipText"></span><button type="button" id="fchipX" aria-label="清除篩選">✕</button></div>
     <div class="tablewrap">
       <table>
@@ -572,6 +571,41 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
       <b>打卡系統</b><span id="clockDesc">上班、下班打卡</span>
     </button>
+    <button type="button" class="card adminonly" data-go="#/backup">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v6c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-6M4.5 11.5v6c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-6"/></svg>
+      <b>備份與還原</b><span>下載備份、自動備份、還原</span>
+    </button>
+  </div>
+</div>
+
+<div class="overlay" id="backupPage">
+  <div class="backbar"><button type="button" id="bkBack">← 返回首頁</button></div>
+  <div class="pcard">
+    <h3 class="bkh">備份存放位置</h3>
+    <div class="bkdesc">選一個資料夾（例如隨身碟），備份檔會存進裡面的「永鑫車業備份」資料夾。只要設定一次，之後可以隨時改。需要電腦版 Chrome 或 Edge。</div>
+    <div class="bkrow"><button type="button" id="bkDirBtn">備份位置</button></div>
+  </div>
+  <div class="pcard">
+    <h3 class="bkh">立即備份</h3>
+    <div class="bkdesc">把新車記錄、人員、打卡、請假、公休日一次存成一個檔案。有選備份位置就直接存進去，沒有就下載到電腦。</div>
+    <div class="bkrow"><button type="button" class="pri" id="backupBtn">備份下載</button></div>
+  </div>
+  <div class="pcard">
+    <h3 class="bkh">自動備份</h3>
+    <div class="bkdesc">這個頁面所在的瀏覽器開著時，每 2 分鐘檢查一次，資料有變動就自動存一份。一天一個檔，同一天會覆蓋。</div>
+    <div class="bkrow"><button type="button" id="autoBkBtn">自動備份：關</button></div>
+    <div id="abStat" class="bkstat" style="display:none"></div>
+  </div>
+  <div class="pcard">
+    <h3 class="bkh">還原備份</h3>
+    <div class="bkdesc">選一個備份檔，把資料寫回資料庫。相同的紀錄會被備份內容覆蓋，備份裡沒有的資料不會被刪除。</div>
+    <div class="bkrow"><button type="button" id="restoreBtn">還原備份</button></div>
+    <input type="file" id="restoreFile" accept=".json,application/json" style="display:none">
+  </div>
+  <div class="pcard">
+    <h3 class="bkh">伺服器連不上時</h3>
+    <div class="bkdesc">不用登入、不用連線，直接打開備份檔查看新車記錄、出勤和請假，也能匯出 CSV。登入頁也有同樣的入口。</div>
+    <div class="bkrow"><button type="button" id="bkOffline">離線檢視備份檔</button></div>
   </div>
 </div>
 
@@ -1365,10 +1399,10 @@ function leaveList(){
   const mn = document.querySelector("main");
   if(mn.style.display !== "none") listY = window.scrollY;   // 記住列表捲動位置
   mn.style.display = "none";
-  ["statsPage","punchAdmin","home","clockPage","absPage"].forEach(id=>$(id).classList.remove("show"));
+  ["statsPage","punchAdmin","home","clockPage","absPage","backupPage"].forEach(id=>$(id).classList.remove("show"));
 }
 function hideForm(){
-  const pages = ["overlay","viewer","statsPage","punchAdmin","home","clockPage","absPage"];
+  const pages = ["overlay","viewer","statsPage","punchAdmin","home","clockPage","absPage","backupPage"];
   const was = pages.some(id=>$(id).classList.contains("show"));
   pages.forEach(id=>$(id).classList.remove("show"));
   const mn = document.querySelector("main");
@@ -1505,11 +1539,12 @@ async function getRecord(id){
 async function route(){
   if($("app").style.display === "none") return hideForm();
   const h = location.hash, m = h.match(/^#\/edit\/(.+)$/), v = h.match(/^#\/view\/(.+)$/);
-  if(!h.startsWith("#/") || h === "#/home" || (h === "#/punch" && !isAdmin)){ showPage("home"); }
+  if(!h.startsWith("#/") || h === "#/home" || ((h === "#/punch" || h === "#/backup") && !isAdmin)){ showPage("home"); }
   else if(isAdmin && (h === "#/clock" || h === "#/absence")){ return location.replace("#/punch"); }   // 管理員不打卡，直接進管理
   else if(h === "#/clock"){ showPage("clockPage"); showClock(); }      // 打卡不限時段，隨時都能進打卡頁
   else if(h === "#/absence"){ showPage("absPage"); loadMine(); }
   else if(h === "#/new"){ showForm(null); }
+  else if(h === "#/backup"){ showPage("backupPage"); bkDirLabel(); }
   else if(h === "#/stats"){ showStats(); }
   else if(h === "#/punch"){ showPunchAdmin(); }
   else if(m || v){
@@ -1537,7 +1572,7 @@ function showPage(id){
 }
 const goHome = ()=>{ location.hash = "#/home"; };
 $("home").addEventListener("click", e=>{ const c = e.target.closest("[data-go]"); if(c) location.hash = c.dataset.go; });
-["homeLink","listHome","clockBack"].forEach(id=>$(id).onclick = goHome);
+["homeLink","listHome","clockBack","bkBack"].forEach(id=>$(id).onclick = goHome);
 $("addBtn").onclick = ()=>{ location.hash = "#/new"; };
 
 /* ---------- 銷售統計（月份 × 廠牌） ---------- */
@@ -2698,6 +2733,7 @@ async function bkCollect(){
 }
 const bkJson = tables => JSON.stringify({app:"yongxin", version:1, exported_at:new Date().toISOString(), tables});
 const bkName = ()=>`永鑫車業備份_${todayTpe()}.json`;
+$("bkOffline").onclick = ()=>$("offLink").click();
 $("backupBtn").onclick = async ()=>{
   if(!isAdmin) return;
   const b = $("backupBtn"); b.disabled = true; b.textContent = "備份中…";
