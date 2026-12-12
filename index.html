@@ -99,33 +99,64 @@
     #salaryPrint{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   }
   #salaryPrint{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",Arial,sans-serif;color:#000;font-size:11pt;max-width:180mm;margin:0 auto}
-  #salaryPrint h1{margin:0;text-align:center;font-size:16pt;color:#1f4e79}
-  #salaryPrint .sub{text-align:center;font-size:10pt;color:#444;margin:2px 0 14px}
-  #salaryPrint table{width:100%;border-collapse:collapse;min-width:0;table-layout:fixed;margin-bottom:12px}
-  #salaryPrint td{border:1px solid #000;padding:4px 6px;white-space:normal;word-break:break-all;height:7mm;vertical-align:middle;text-align:left;background:transparent}
-  #salaryPrint td.h{background:#1f4e79;color:#fff;font-weight:700;text-align:center}
-  #salaryPrint td.sh{background:#d6e3f0;font-weight:700;text-align:center}
-  #salaryPrint td.y{background:#fff2cc}
-  #salaryPrint td.n{background:#e2efda;font-weight:700;font-size:12pt}
-  #salaryPrint td.amt{text-align:right}
-  #salaryPrint td.c{text-align:center}
-  #salaryPrint td.small{font-size:9pt;color:#555}
-  #salaryPrint .foot{display:block;margin-top:0;font-size:9pt;color:#555;text-align:left}
+  :is(#salaryPrint,.salview) h1{margin:0;text-align:center;font-size:16pt;color:#1f4e79}
+  :is(#salaryPrint,.salview) .sub{text-align:center;font-size:10pt;color:#444;margin:2px 0 14px}
+  :is(#salaryPrint,.salview) table{width:100%;border-collapse:collapse;min-width:0;table-layout:fixed;margin-bottom:12px}
+  :is(#salaryPrint,.salview) td{border:1px solid #000;padding:4px 6px;white-space:normal;word-break:break-all;height:7mm;vertical-align:middle;text-align:left;background:transparent}
+  :is(#salaryPrint,.salview) td.h{background:#1f4e79;color:#fff;font-weight:700;text-align:center}
+  :is(#salaryPrint,.salview) td.sh{background:#d6e3f0;font-weight:700;text-align:center}
+  :is(#salaryPrint,.salview) td.y{background:#fff2cc}
+  :is(#salaryPrint,.salview) td.n{background:#e2efda;font-weight:700;font-size:12pt}
+  :is(#salaryPrint,.salview) td.amt{text-align:right}
+  :is(#salaryPrint,.salview) td.c{text-align:center}
+  :is(#salaryPrint,.salview) td.small{font-size:9pt;color:#555}
+  :is(#salaryPrint,.salview) .foot{display:block;margin-top:0;font-size:9pt;color:#555;text-align:left}
   /* 手機版會把表格改成卡片（max-width:700px），薪資單一律維持表格，A4 直向一頁 */
   #salaryPrint{box-sizing:border-box;width:210mm;max-width:none;padding:12mm 15mm 0;font-size:10.5pt}
   #salaryPrint.salpdf{display:block;position:absolute;left:-10000px;top:0;background:#fff;padding-bottom:12mm}
-  #salaryPrint table{display:table!important;margin-bottom:9px}
-  #salaryPrint colgroup{display:table-column-group!important}
-  #salaryPrint col{display:table-column!important}
-  #salaryPrint tbody{display:table-row-group!important}
-  #salaryPrint tr{display:table-row!important;background:none!important;border:0!important;border-radius:0!important;padding:0!important;margin:0!important;box-shadow:none!important}
-  #salaryPrint td{display:table-cell!important;border:1px solid #000!important;padding:3px 6px!important;height:6.8mm;font-size:inherit}
-  #salaryPrint td::before{content:none!important}
-  #salaryPrint td.small{font-size:9pt}
-  #salaryPrint td.n{font-size:11.5pt}
-  #salaryPrint table,#salaryPrint tr{break-inside:avoid;page-break-inside:avoid}
+  :is(#salaryPrint,.salview) table{display:table!important;margin-bottom:9px}
+  :is(#salaryPrint,.salview) colgroup{display:table-column-group!important}
+  :is(#salaryPrint,.salview) col{display:table-column!important}
+  :is(#salaryPrint,.salview) tbody{display:table-row-group!important}
+  :is(#salaryPrint,.salview) tr{display:table-row!important;background:none!important;border:0!important;border-radius:0!important;padding:0!important;margin:0!important;box-shadow:none!important}
+  :is(#salaryPrint,.salview) td{display:table-cell!important;border:1px solid #000!important;padding:3px 6px!important;height:6.8mm;font-size:inherit}
+  :is(#salaryPrint,.salview) td::before{content:none!important}
+  :is(#salaryPrint,.salview) td.small{font-size:9pt}
+  :is(#salaryPrint,.salview) td.n{font-size:11.5pt}
+  :is(#salaryPrint,.salview) table,:is(#salaryPrint,.salview) tr{break-inside:avoid;page-break-inside:avoid}
 
-  /* ---------- login ---------- */
+  
+/* ---------- 全螢幕文件檢視（技師點文件卡片）／管理員的技師審核畫面 ---------- */
+#docView{z-index:66;background:#fff;display:none;flex-direction:column}
+#docView.show{display:flex}
+#docView .dvscroll{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y pinch-zoom;overscroll-behavior:contain}
+#docView .dvstage{margin:0 auto;position:relative}
+.salview{box-sizing:border-box;width:794px;padding:18px 20px 22px;background:#fff;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",Arial,sans-serif;color:#000;font-size:10.5pt;transform-origin:0 0;position:absolute;left:0;top:0}
+.salview h1{margin:0;text-align:center;font-size:16pt;color:#1f4e79}
+.salview .sub{text-align:center;font-size:10pt;color:#444;margin:2px 0 14px}
+.salview table{display:table;width:100%;border-collapse:collapse;min-width:0;table-layout:fixed;margin-bottom:9px}
+.salview colgroup{display:table-column-group}.salview col{display:table-column}.salview tbody{display:table-row-group}
+.salview td{display:table-cell;border:1px solid #000;padding:3px 6px;height:6.8mm;vertical-align:middle;text-align:left;word-break:break-all}
+.salview td.h{background:#1f4e79;color:#fff;font-weight:700;text-align:center}
+.salview td.sh{background:#d6e3f0;font-weight:700;text-align:center}
+.salview td.y{background:#fff2cc}.salview td.n{background:#e2efda;font-weight:700;font-size:11.5pt}
+.salview td.amt{text-align:right}.salview td.c{text-align:center}.salview td.small{font-size:9pt;color:#555}
+.salview td img{max-height:12mm;display:block}
+.salview .foot{display:block;font-size:9pt;color:#555}
+.dvbar{position:sticky;bottom:0;display:flex;gap:8px;justify-content:center;align-items:center;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(rgba(255,255,255,0),#fff 35%)}
+.dvbar button{min-width:56px;box-shadow:0 2px 8px rgba(27,33,64,.15)}
+.dvbar span{min-width:52px;text-align:center;color:var(--sub);font-size:14px}
+.ssdoc.tap{cursor:pointer;position:relative;-webkit-tap-highlight-color:transparent}
+.ssdoc.tap:active{transform:scale(.99)}
+.ssdoc .tapfab{position:sticky;display:block;margin:0 0 12px auto;width:fit-content;padding:5px 12px;border-radius:99px;background:#eef1fb;border:1px solid #d9e0f7;color:var(--pri);font-size:13px;font-weight:600}
+.revbtn{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 12px;padding:12px 14px;text-align:left;border-radius:12px;background:#fff;border:1px solid #c5d3f7;color:var(--pri);font-weight:600}
+.revbtn small{display:block;font-weight:400;color:var(--sub);font-size:12.5px;margin-top:2px}
+.revbtn[hidden]{display:none}
+.revbtn .lvarr{margin-left:auto}
+#salReview{z-index:64}
+.revnote{padding:8px 12px;border-radius:10px;background:#fff6dc;color:#8a6410;font-size:13px;line-height:1.6;margin-bottom:10px}
+
+/* ---------- login ---------- */
   #login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(160deg,#1f2a5a 0%,#2f4fd8 55%,#6b86f0 100%)}
   .login-card{width:100%;max-width:380px;background:#fff;border-radius:20px;padding:36px 28px 28px;box-shadow:0 20px 60px rgba(10,16,48,.35);text-align:center}
   .logo{display:block;width:140px;height:140px;object-fit:contain;margin:0 auto 18px}
@@ -932,6 +963,7 @@
   <div class="saltop"><button type="button" id="salBack">← 返回</button><b id="salTitle">薪資確認單</b></div>
   <div class="salbox">
     <div class="salstat" id="salStatus"></div>
+    <button type="button" class="revbtn" id="salReviewBtn" hidden><span>📱</span><span>技師審核畫面<small>看技師手機上看到的內容與簽名狀態</small></span><span class="lvarr">›</span></button>
     <div class="note" style="margin-top:0;text-align:left">黃色欄位由管理員填寫（員工姓名、各項金額與備註、實領金額都是），空白的欄位會留白讓員工手寫。出勤天數已自動帶入，可以修改。</div>
     <div class="salsec"><h4>基本資料</h4>
     <div class="salgrid">
@@ -1040,6 +1072,21 @@
     <button type="button" class="pri" id="ssSign" hidden>確認無誤，簽名送出</button>
     <button type="button" class="pri" id="ssPdf" hidden>下載我的 PDF</button>
   </div></div>
+</div>
+<div class="salmodal" id="salReview" role="dialog" aria-modal="true" aria-label="技師審核畫面">
+  <div class="saltop"><button type="button" id="rvBack">← 返回</button><b id="rvTitle">技師審核畫面</b></div>
+  <div class="salbox" style="padding-bottom:40px">
+    <div class="revnote">這是技師打開手機看到的畫面（唯讀）。內容是「最後一次送出」的版本，你在上一頁還沒送出的修改不會出現在這裡。</div>
+    <div class="salstat" id="rvStat"></div>
+    <div class="ssdoc tap" id="rvDoc"></div>
+    <div id="rvSig" style="margin-top:14px"></div>
+    <div class="salact"><button type="button" id="rvFull">全螢幕看文件</button><button type="button" class="pri" id="rvPdf" hidden>下載已簽名 PDF</button></div>
+  </div>
+</div>
+<div class="salmodal" id="docView" role="dialog" aria-modal="true" aria-label="薪資確認單全螢幕">
+  <div class="saltop"><button type="button" id="dvBack">← 返回</button><b id="dvTitle">薪資確認單</b></div>
+  <div class="dvscroll" id="dvScroll"><div class="dvstage" id="dvStage"><div class="salview" id="dvDoc"></div></div></div>
+  <div class="dvbar"><button type="button" id="dvOut" aria-label="縮小">－</button><span id="dvPct">100%</span><button type="button" id="dvIn" aria-label="放大">＋</button><button type="button" id="dvFit">符合寬度</button></div>
 </div>
 <div id="salaryPrint" aria-hidden="true"></div>
 
@@ -2584,6 +2631,7 @@ function salStatusRender(){
     sent:`已送出（${t(s && s.sent_at)}），等技師在手機上簽名。`,
     signed:`✅ 技師已簽名（${t(s && s.signed_at)}）。內容已鎖定；需要修改請先「撤回重簽」。`
   }[st];
+  $("salReviewBtn").hidden = year || !(st === "sent" || st === "signed");
   $("salSave").hidden = $("salSend").hidden = year || st === "signed";
   $("salSend").textContent = st === "sent" ? "更新並重新送出" : "送出給技師";
   $("salReopen").hidden = year || !(st === "sent" || st === "signed");
@@ -2852,8 +2900,9 @@ async function openSign(id){
     pick.value = String(s.id);
   }
   $("ssStat").className = "salstat " + (sent ? "sent" : "signed");
-  $("ssStat").textContent = sent ? "請核對下面的薪資與出勤，沒問題就在最下面簽名送出。" : "✅ 你已經簽名送回了，內容已鎖定。可以下載自己的 PDF 留存。";
-  $("ssDoc").innerHTML = salMobileHtml(s.data, s.signature, s.signed_at, signed);
+  $("ssStat").textContent = sent ? "請核對下面的薪資與出勤（點文件可以全螢幕放大看），沒問題就在最下面簽名送出。" : "✅ 你已經簽名送回了，內容已鎖定。可以下載自己的 PDF 留存。";
+  $("ssDoc").classList.add("tap");
+  $("ssDoc").innerHTML = TAP_HINT + salMobileHtml(s.data, s.signature, s.signed_at, signed);
   $("ssSignBox").hidden = !sent; $("ssSign").hidden = !sent; $("ssPdf").hidden = sent;
   openPage($("salSignPage"));
   if(sent) requestAnimationFrame(sigInit);
@@ -2874,6 +2923,73 @@ $("ssSign").onclick = async ()=>{
 $("ssPdf").onclick = async ()=>{
   const s = ssCur; if(!s) return;
   const b = $("ssPdf"), old = b.textContent; b.disabled = true; b.textContent = "產生中…";
+  try{ await salDownload(s.data, s.signature, s.signed_at, salFname(s.data, "_已簽名")); toast("PDF 已下載"); }
+  catch(e){ toast("產生 PDF 失敗：" + (e && e.message || e)); }
+  finally{ b.disabled = false; b.textContent = old; }
+};
+
+/* ---------- 全螢幕文件檢視（技師點文件卡片、管理員審核畫面都用這個） ---------- */
+const TAP_HINT = `<span class="tapfab">點一下，全螢幕看文件 ⤢</span>`;
+const dv = {s:1, fit:1, h:0};
+function dvApply(){
+  const doc = $("dvDoc"), st = $("dvStage");
+  doc.style.transform = `scale(${dv.s})`;
+  st.style.width = Math.round(794 * dv.s) + "px"; st.style.height = Math.round(dv.h * dv.s) + "px";
+  $("dvPct").textContent = Math.round(dv.s / dv.fit * 100) + "%";
+}
+function dvFit(){
+  const box = $("dvScroll"), W = box.clientWidth, H = box.clientHeight;
+  dv.h = $("dvDoc").offsetHeight || 1100;
+  dv.fit = Math.min(W / 794, H / dv.h);            // 整張文件一次看得到（直式手機會是填滿寬度）
+  dv.s = dv.fit; dvApply();
+  box.scrollTop = box.scrollLeft = 0;
+}
+function dvZoom(f){
+  const box = $("dvScroll"), cx = (box.scrollLeft + box.clientWidth / 2) / dv.s, cy = (box.scrollTop + box.clientHeight / 2) / dv.s;
+  dv.s = Math.max(dv.fit * .8, Math.min(dv.fit * 6, dv.s * f)); dvApply();
+  box.scrollLeft = cx * dv.s - box.clientWidth / 2; box.scrollTop = cy * dv.s - box.clientHeight / 2;
+}
+function openDocView(d, sig, signedAt, title){
+  $("dvTitle").textContent = title || "薪資確認單";
+  $("dvDoc").innerHTML = salaryHtml(d, sig, signedAt);
+  openPage($("docView"));
+  requestAnimationFrame(()=>requestAnimationFrame(dvFit));   // 等頁面排好版再量尺寸
+}
+$("dvBack").onclick = ()=>closePage($("docView"));
+$("dvIn").onclick = ()=>dvZoom(1.25);
+$("dvOut").onclick = ()=>dvZoom(.8);
+$("dvFit").onclick = dvFit;
+window.addEventListener("resize", ()=>{ if($("docView").classList.contains("show")) dvFit(); });
+$("ssDoc").addEventListener("click", ()=>{
+  const s = ssCur; if(!s) return;
+  openDocView(s.data, s.status === "signed" ? s.signature : null, s.signed_at, `薪資確認單・${salMonthLabel(s.period)}`);
+});
+
+/* ---------- 管理員：技師審核畫面（送出後，看技師手機上看到的內容與簽名狀態） ---------- */
+function openReview(){
+  const s = salCur && salCur.stmt; if(!s || (s.status !== "sent" && s.status !== "signed")) return toast("這張薪資單還沒送出給技師");
+  const sent = s.status === "sent", signed = s.status === "signed";
+  const t = ts => ts ? tpe(new Date(ts), {month:"numeric", day:"numeric", hour:"2-digit", minute:"2-digit", hourCycle:"h23"}) : "";
+  $("rvTitle").textContent = `技師審核畫面・${salMonthLabel(s.period)}`;
+  $("rvStat").className = "salstat " + (sent ? "sent" : "signed");
+  $("rvStat").textContent = sent ? `已送出（${t(s.sent_at)}），技師還沒簽名。技師會看到：請核對下面的薪資與出勤，沒問題就在最下面簽名送出。`
+                                 : `✅ 技師已簽名（${t(s.signed_at)}），內容已鎖定。`;
+  $("rvDoc").innerHTML = TAP_HINT + salMobileHtml(s.data, s.signature, s.signed_at, signed);
+  $("rvSig").innerHTML = sent ? `<h4 style="margin:0 0 8px;font-size:14px;color:var(--navy)">請在下面簽名</h4><div class="smsigwait" style="height:120px;display:flex;align-items:center;justify-content:center">等技師在手機上簽名</div>` : "";
+  $("rvPdf").hidden = !signed;
+  openPage($("salReview"));
+}
+const rvFull = ()=>{
+  const s = salCur && salCur.stmt; if(!s) return;
+  openDocView(s.data, s.status === "signed" ? s.signature : null, s.signed_at, `薪資確認單・${salMonthLabel(s.period)}`);
+};
+$("salReviewBtn").onclick = openReview;
+$("rvBack").onclick = ()=>closePage($("salReview"));
+$("rvDoc").addEventListener("click", rvFull);
+$("rvFull").onclick = rvFull;
+$("rvPdf").onclick = async ()=>{
+  const s = salCur && salCur.stmt; if(!s || s.status !== "signed") return;
+  const b = $("rvPdf"), old = b.textContent; b.disabled = true; b.textContent = "產生中…";
   try{ await salDownload(s.data, s.signature, s.signed_at, salFname(s.data, "_已簽名")); toast("PDF 已下載"); }
   catch(e){ toast("產生 PDF 失敗：" + (e && e.message || e)); }
   finally{ b.disabled = false; b.textContent = old; }
