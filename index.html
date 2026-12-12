@@ -304,10 +304,14 @@
   .prowf{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
   .prowf input{flex:1;min-width:140px;width:auto}
   .holLunar{margin:6px 2px 0;font-size:13.5px;color:var(--pri);min-height:18px}
-  .lunarrow{flex-wrap:wrap}
-  .lunarrow select{width:auto}
-  .luleap{display:flex;align-items:center;gap:4px;white-space:nowrap}
-  .luleap input{width:auto}
+  .lunarrow{display:flex;align-items:center;gap:8px;margin-top:10px}
+  .lunarrow select{width:auto;flex:none}
+  .lunarrow .luyear{width:96px;flex:none}
+  .lunarrow button{margin-left:auto;white-space:nowrap;flex:none;padding:9px 12px}
+  .lulbl,.luto{flex:none;color:var(--sub);font-size:14px}
+  .luleap{display:flex;align-items:center;gap:4px;white-space:nowrap;flex:none;margin:0}
+  .luleap input{width:18px;height:18px;flex:none;margin:0;padding:0}
+  #holForm{flex-wrap:wrap}
   .wdrow{display:flex;flex-wrap:wrap;gap:8px}
   .wdrow label{cursor:pointer}
   .wdrow input{position:absolute;opacity:0;width:0;height:0}
@@ -636,16 +640,20 @@
     <div class="note" style="text-align:left;margin-top:0">每週固定公休（勾選的星期不算出勤、請假不計天數）：</div>
     <div class="wdrow" id="wdRow"></div>
     <div class="note" style="text-align:left">特別公休日（國定假日、店休等）：</div>
-    <form class="prowf" id="holForm"><input type="date" id="holDay" required><input id="holNote" maxlength="30" placeholder="說明（選填）"><button class="pri" type="submit">新增</button></form>
+    <form class="prowf" id="holForm"><input type="date" id="holDay" required aria-label="開始日"><span class="luto">到</span><input type="date" id="holDayTo" aria-label="結束日（連續多天才填）"><input id="holNote" maxlength="30" placeholder="說明（選填）"><button class="pri" type="submit">新增</button></form>
     <div class="holLunar" id="holLunar"></div>
-    <div class="note" style="text-align:left">用農曆新增（例如春節、中元節）：選好農曆日期，按「換算」會帶入上面的國曆日期，再按「新增」。</div>
-    <div class="prowf lunarrow">
-      <input type="number" id="luYear" aria-label="年度" min="2000" max="2100" style="width:84px">
+    <div class="note" style="text-align:left">用農曆新增（例如春節初一到初五）：選好農曆日期，按「換算」會帶入上面的國曆日期，再按「新增」。只有一天的話，「到」的月份維持「—」。</div>
+    <div class="lunarrow"><span class="lulbl">從</span>
+      <input type="number" id="luYear" aria-label="農曆年" min="2000" max="2100" class="luyear">
       <select id="luMonth" aria-label="農曆月"></select>
       <label class="luleap"><input type="checkbox" id="luLeap">閏</label>
-      <select id="luDay" aria-label="農曆日"></select>
-      <button type="button" id="luGo">換算</button>
-    </div>
+      <select id="luDay" aria-label="農曆日"></select></div>
+    <div class="lunarrow"><span class="lulbl">到</span>
+      <select id="luMonth2" aria-label="結束農曆月"></select>
+      <label class="luleap"><input type="checkbox" id="luLeap2">閏</label>
+      <select id="luDay2" aria-label="結束農曆日"></select>
+      <button type="button" id="luGo">換算</button></div>
+  </div>
     <ul class="plist" id="holList"></ul>
   </div>
   <div class="pcard">
@@ -2361,14 +2369,25 @@ function renderHolidays(){
     <span class="prowf" style="margin:0"><button type="button" class="danger" data-holdel="${d}">刪除</button></span></li>`).join("") || `<li><small>還沒有特別公休日</small></li>`;
 }
 $("luMonth").innerHTML = LU_M.map((n,i)=>`<option value="${i+1}">${n}月</option>`).join("");
-$("luDay").innerHTML = Array.from({length:30}, (_,i)=>`<option value="${i+1}">${luDayName(i+1)}</option>`).join("");
+$("luDay").innerHTML = $("luDay2").innerHTML = Array.from({length:30}, (_,i)=>`<option value="${i+1}">${luDayName(i+1)}</option>`).join("");
+$("luMonth2").innerHTML = `<option value="">—</option>` + $("luMonth").innerHTML;
 $("luYear").value = todayTpe().slice(0,4);
-const showHolLunar = ()=>{ $("holLunar").textContent = $("holDay").value ? lunarText($("holDay").value) : ""; };
-$("holDay").onchange = $("holDay").oninput = showHolLunar;
+const showHolLunar = ()=>{
+  const a = $("holDay").value, b = $("holDayTo").value;
+  $("holLunar").textContent = a ? lunarText(a) + (b && b > a ? `　到　${lunarText(b)}` : "") : "";
+};
+$("holDay").onchange = $("holDayTo").onchange = showHolLunar;
 $("luGo").onclick = ()=>{
-  const d = solarFromLunar(+$("luYear").value, +$("luMonth").value, $("luLeap").checked, +$("luDay").value);
-  if(!d) return toast("這一年沒有這個農曆日期（沒有該閏月，或該月沒有三十日）");
-  $("holDay").value = d; showHolLunar();
+  const y = +$("luYear").value, a = solarFromLunar(y, +$("luMonth").value, $("luLeap").checked, +$("luDay").value);
+  if(!a) return toast("這一年沒有這個農曆日期（沒有該閏月，或該月沒有三十日）");
+  let b = "";
+  if($("luMonth2").value){
+    // 結束日比開始日早（例如臘月到正月）就算到隔年
+    b = solarFromLunar(y, +$("luMonth2").value, $("luLeap2").checked, +$("luDay2").value) || "";
+    if(b && b < a) b = solarFromLunar(y + 1, +$("luMonth2").value, $("luLeap2").checked, +$("luDay2").value) || "";
+    if(!b) return toast("結束的農曆日期找不到");
+  }
+  $("holDay").value = a; $("holDayTo").value = b; showHolLunar();
 };
 $("wdRow").addEventListener("change", async e=>{
   const off = [...$("wdRow").querySelectorAll("input:checked")].map(x=>+x.dataset.wd);
@@ -2378,9 +2397,13 @@ $("wdRow").addEventListener("change", async e=>{
 });
 $("holForm").addEventListener("submit", async e=>{
   e.preventDefault();
-  const {error} = await sb.from("punch_holidays").upsert({day:$("holDay").value, note:$("holNote").value.trim()});
+  const a = $("holDay").value, b = $("holDayTo").value || a;
+  if(b < a) return toast("結束日要晚於開始日");
+  const days = dayList(a, b);
+  if(days.length > 31) return toast("一次最多 31 天");
+  const {error} = await sb.from("punch_holidays").upsert(days.map(day=>({day, note:$("holNote").value.trim()})));
   if(error) return toast("新增失敗：" + error.message);
-  e.target.reset(); showHolLunar(); toast("已新增"); loadCalendar(); loadAttendance();
+  e.target.reset(); showHolLunar(); toast(`已新增 ${days.length} 天`); loadCalendar(); loadAttendance();
 });
 $("holList").addEventListener("click", async e=>{
   const d = e.target.dataset.holdel; if(!d || !confirm(`刪除 ${d} 的公休？`)) return;
