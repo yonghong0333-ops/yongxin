@@ -486,7 +486,28 @@
   #offv .ofcnt{color:var(--sub);font-size:13.5px;margin:8px 2px}
   #offv .ofdet{background:var(--card,#fff);border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-bottom:12px;line-height:1.9}
   #offv .ofdet b{color:#3a4470;display:inline-block;min-width:92px}
-  </style>
+  
+  /* 出勤統計與公休日、薪資單狀態、簽名 */
+  .athol{margin:22px 0 4px;padding-top:16px;border-top:1px solid var(--line);font-size:15px;color:var(--navy)}
+  .atholsum{font-size:13px;color:var(--sub);margin:8px 2px 0;line-height:1.6}
+  .salbadge{display:inline-block;margin-top:4px;padding:3px 10px;border-radius:99px;font-size:12px;line-height:1.4;border:1px solid var(--line);background:#f2f4fb;color:var(--sub)}
+  .salbadge.draft{background:#fff6dc;border-color:#f0dc9a;color:#8a6410}
+  .salbadge.sent{background:#e8eefc;border-color:#c5d3f7;color:#2340b8}
+  .salbadge.signed{background:#e6f5ec;border-color:#bfe3cc;color:#1d7a46}
+  .salstat{padding:10px 12px;border-radius:10px;font-size:13.5px;line-height:1.6;background:#f2f4fb;color:var(--sub);margin:0 0 10px}
+  .salstat[hidden]{display:none}
+  .salstat.draft{background:#fff6dc;color:#8a6410}
+  .salstat.sent{background:#e8eefc;color:#2340b8}
+  .salstat.signed{background:#e6f5ec;color:#1d7a46}
+  .salact.wrap{flex-wrap:wrap}
+  .salact.wrap button{flex:1 1 30%}
+  .salact button[hidden]{display:none}
+  .ssdoc{background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:var(--shadow)}
+  .ssdoc img{display:block;width:100%;height:auto;border-radius:8px}
+  .sigpad{display:block;width:100%;height:190px;background:#fff;border:2px dashed #aab4de;border-radius:12px;touch-action:none;-webkit-user-select:none;user-select:none}
+  #salMine li{cursor:pointer}
+  #salaryPrint td img{max-height:12mm;display:block}
+</style>
 </head>
 <body>
 
@@ -648,6 +669,11 @@
       <span class="lvtxt"><b>請假進度</b><small id="lvCardSub">查看申請狀態與審核時間</small></span>
       <i id="lvPend" hidden></i><span class="lvarr">›</span>
     </button>
+    <button type="button" class="pcard lvcard" id="toSal">
+      <span class="lvico" style="background:#fff6e0"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#b7791f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg></span>
+      <span class="lvtxt"><b>薪資確認單</b><small id="salCardSub">查看每月薪資、簽名確認</small></span>
+      <i id="salPend" hidden></i><span class="lvarr">›</span>
+    </button>
   </div>
 </div>
 
@@ -672,32 +698,16 @@
     <ul class="plist" id="lvApproved"></ul>
   </div>
   <div class="pcard">
-    <h3>出勤統計</h3>
+    <h3>出勤統計與公休日</h3>
     <div class="prowf" style="margin-top:0">
       <select id="atMode" aria-label="統計方式" style="width:auto"><option value="m">按月</option><option value="y">按年度</option></select>
       <input type="month" id="atMonth" aria-label="月份">
       <input type="number" id="atYear" aria-label="年度" min="2020" max="2100" style="display:none">
     </div>
+    <div class="atholsum" id="atHolSum"></div>
+    <div class="prowf" id="atBatchRow"><button type="button" id="atBatch" style="width:100%">建立本月全部薪資單草稿</button></div>
     <ul class="plist" id="atList"></ul>
-  </div>
-  <div class="pcard">
-    <h3>出勤紀錄</h3>
-    <div class="note" style="text-align:left;margin-top:0">員工忘了打中午下班或晚上收工卡，按「修改」補上時間；整筆漏打按「＋ 補打卡」。</div>
-    <div class="prowf"><input type="date" id="paDay" aria-label="日期"><button type="button" class="pri" id="paAdd">＋ 補打卡</button></div>
-    <ul class="plist" id="paList"></ul>
-  </div>
-  <div class="pcard">
-    <h3>人員名單</h3>
-    <ul class="plist" id="empList"></ul>
-    <form class="prowf" id="empForm">
-      <input id="empName" placeholder="姓名" required>
-      <input id="empEmail" type="email" placeholder="Google 帳號 (Gmail)" required>
-      <select id="empRole" aria-label="角色" style="width:auto"><option value="tech">技師</option><option value="admin">管理員</option></select>
-      <button class="pri" type="submit">新增</button>
-    </form>
-  </div>
-  <div class="pcard">
-    <h3>公休日</h3>
+    <h4 class="athol">公休日</h4>
     <div class="note" style="text-align:left;margin-top:0">每週固定公休（勾選的星期不算出勤、請假不計天數）：</div>
     <div class="wdrow" id="wdRow"></div>
     <div class="note" style="text-align:left">特別公休日（國定假日、店休等）：</div>
@@ -715,6 +725,22 @@
       <select id="luDay2" aria-label="結束農曆日"></select>
       <button type="button" id="luGo">換算</button></div>
     <ul class="plist" id="holList"></ul>
+  </div>
+  <div class="pcard">
+    <h3>出勤紀錄</h3>
+    <div class="note" style="text-align:left;margin-top:0">員工忘了打中午下班或晚上收工卡，按「修改」補上時間；整筆漏打按「＋ 補打卡」。</div>
+    <div class="prowf"><input type="date" id="paDay" aria-label="日期"><button type="button" class="pri" id="paAdd">＋ 補打卡</button></div>
+    <ul class="plist" id="paList"></ul>
+  </div>
+  <div class="pcard">
+    <h3>人員名單</h3>
+    <ul class="plist" id="empList"></ul>
+    <form class="prowf" id="empForm">
+      <input id="empName" placeholder="姓名" required>
+      <input id="empEmail" type="email" placeholder="Google 帳號 (Gmail)" required>
+      <select id="empRole" aria-label="角色" style="width:auto"><option value="tech">技師</option><option value="admin">管理員</option></select>
+      <button class="pri" type="submit">新增</button>
+    </form>
   </div>
   <div class="pcard">
     <h3>店面位置與網路</h3>
@@ -832,6 +858,7 @@
 <div class="salmodal" id="salModal" role="dialog" aria-modal="true" aria-label="薪資確認單">
   <div class="saltop"><button type="button" id="salBack">← 返回</button><b id="salTitle">薪資確認單</b></div>
   <div class="salbox">
+    <div class="salstat" id="salStatus"></div>
     <div class="note" style="margin-top:0;text-align:left">黃色欄位由管理員填寫（員工姓名、各項金額與備註、實領金額都是），空白的欄位會留白讓員工手寫。出勤天數已自動帶入，可以修改。</div>
     <div class="salsec"><h4>基本資料</h4>
     <div class="salgrid">
@@ -856,11 +883,14 @@
       <label class="salf">特休 / 年假（天）<input id="salAnn" inputmode="decimal" autocomplete="off"></label>
       <label class="salf">病假 / 事假（天）<input id="salLeave" inputmode="decimal" autocomplete="off"></label>
     </div></div>
-    <div class="note" style="text-align:left">按「產生 PDF」會直接下載 PDF 檔（iPhone 存在「檔案」App 的「下載項目」）。</div>
+    <div class="note" style="text-align:left">「送出給技師」後，技師打開手機就會看到這張薪資單，核對後直接在螢幕上簽名送回；簽完內容就鎖定，雙方都留有一份。「下載 PDF」會直接下載檔案（iPhone 存在「檔案」App 的「下載項目」）。</div>
+    <div style="margin-top:14px"><button type="button" class="danger" id="salDel" hidden>刪除這張薪資單</button></div>
   </div>
-  <div class="salbot"><div class="salact">
-    <button type="button" id="salCancel">取消</button>
-    <button type="button" class="pri" id="salGo">產生 PDF</button>
+  <div class="salbot"><div class="salact wrap">
+    <button type="button" id="salReopen" hidden>撤回重簽</button>
+    <button type="button" id="salSave">儲存草稿</button>
+    <button type="button" class="pri" id="salSend">送出給技師</button>
+    <button type="button" id="salGo">下載 PDF</button>
   </div></div>
 </div>
 <div class="salmodal" id="atDetail" role="dialog" aria-modal="true" aria-label="出勤明細">
@@ -914,6 +944,28 @@
       <div class="salact"><button type="button" class="danger" id="seDel">刪除這筆</button><button type="submit" class="pri">儲存</button></div>
     </form>
   </div>
+</div>
+<div class="salmodal" id="salListPage" role="dialog" aria-modal="true" aria-label="薪資確認單">
+  <div class="saltop"><button type="button" id="slBack">← 返回</button><b>薪資確認單</b></div>
+  <div class="salbox" style="padding-bottom:40px">
+    <div class="salsec"><h4>我的薪資確認單</h4><ul class="plist" id="salMine"></ul></div>
+  </div>
+</div>
+<div class="salmodal" id="salSignPage" role="dialog" aria-modal="true" aria-label="薪資確認單簽名">
+  <div class="saltop"><button type="button" id="ssBack">← 返回</button><b id="ssTitle">薪資確認單</b></div>
+  <div class="salbox" style="padding-bottom:150px">
+    <div class="salstat" id="ssStat"></div>
+    <div class="ssdoc" id="ssDoc"></div>
+    <div id="ssSignBox" hidden>
+      <h4>請在下面簽名</h4>
+      <canvas id="sigPad" class="sigpad" aria-label="簽名區"></canvas>
+      <div class="salact"><button type="button" id="sigClear">清除重簽</button></div>
+    </div>
+  </div>
+  <div class="salbot"><div class="salact">
+    <button type="button" class="pri" id="ssSign" hidden>確認無誤，簽名送出</button>
+    <button type="button" class="pri" id="ssPdf" hidden>下載我的 PDF</button>
+  </div></div>
 </div>
 <div id="salaryPrint" aria-hidden="true"></div>
 
@@ -1107,7 +1159,7 @@ async function showApp(session){
   $("login").style.display = session ? "none" : "";
   $("app").style.display = inside ? "" : "none";
   $("waiting").style.display = session && !inside ? "" : "none";
-  if(inside){ await loadCalendar(); $("who").textContent = session.user.email; load(); route(); if(admin) countPending(); autoPunch(); return; }
+  if(inside){ await loadCalendar(); $("who").textContent = session.user.email; load(); route(); if(admin) countPending(); else loadMySalary(); autoPunch(); return; }
   hideForm();
   if(session) showWaiting(session, me);
 }
@@ -1970,6 +2022,7 @@ async function loadMine(){
   }else renderMine(q, ses.data, lvMonth.data || []);
   const pend = (lv.data || []).filter(r=>r.status === "pending").length;
   $("lvPend").hidden = !pend; $("lvPend").textContent = pend;
+  loadMySalary();
   $("lvCardSub").textContent = pend ? `${pend} 筆請假等待審核中` : "查看申請狀態與審核結果";
   $("lvMine").innerHTML = (lv.data || []).map(r=>`<li data-lvid="${r.id}"><span>${esc(r.type)} ${lvRange(r)}・${lvLen(r)}<small>${esc(r.note)}</small></span>
     <span class="lvst ${r.status}">${LV_STATUS[r.status]}</span></li>`).join("") || `<li><small>還沒有請假紀錄</small></li>`;
@@ -2175,6 +2228,12 @@ function atRange(){
 }
 const statLine = p => `出勤 ${p.present_days} 天・工時 ${hmShort(p.work_minutes)}・請假 ${fmtDays(p.leave_days)} 天`;
 const leaveLine = p => AT_LEAVES.filter(([,k])=>+p[k]).map(([t,k])=>`${t} ${fmtDays(p[k])}`).join("・");
+/* 公休日跟出勤放一起看：這段期間的應出勤天數、每週公休、特別公休（改公休日時也會跟著更新） */
+function atHolSumRender(){
+  const r = atCtx; if(!r) return;
+  const ds = dayList(r.p_from, r.p_to), spec = ds.filter(d=>CAL.hol.has(d) && !isWeeklyOff(d)).length;
+  $("atHolSum").textContent = `${r.label}：應出勤 ${ds.filter(d=>!isOff(d)).length} 天（${CAL.off.length ? "每週公休：週" + CAL.off.map(i=>WD[i]).join("、週") : "每週無固定公休"}；特別公休 ${spec} 天）`;
+}
 async function loadAttendance(){
   if(!$("atMonth").value) $("atMonth").value = todayTpe().slice(0,7);
   if(!$("atYear").value) $("atYear").value = todayTpe().slice(0,4);
@@ -2183,17 +2242,29 @@ async function loadAttendance(){
   $("atYear").style.display = yearMode ? "" : "none";
   const r = atCtx = atRange();
   $("atList").innerHTML = `<li><small>讀取中…</small></li>`;
-  const {data, error} = await sb.rpc("attendance_stats", {p_from:r.p_from, p_to:r.p_to});
+  const ym = r.p_from.slice(0,7);
+  const [{data, error}, sres] = await Promise.all([
+    sb.rpc("attendance_stats", {p_from:r.p_from, p_to:r.p_to}),
+    r.year ? Promise.resolve({data:[]}) : sb.from("salary_statements").select("email,status").eq("period", ym)
+  ]);
   if(atCtx !== r) return;                                  // 讀取期間已切換月份或年度
+  atHolSumRender();
+  $("atBatchRow").style.display = r.year ? "none" : "";
   if(error){ $("atList").innerHTML = `<li>讀取失敗：${esc(error.message)}</li>`; return; }
-  $("atList").innerHTML = data.map(p=>`<li class="atrow"><div class="atmain" data-ad="${esc(p.email)}"><div class="atinfo"><b>${esc(p.name)}</b>
-      <small>${r.year ? r.label + "：" : ""}${statLine(p)}</small>${leaveLine(p) ? `<small>${leaveLine(p)}</small>` : ""}</div><button type="button" class="atgo">明細<i>›</i></button></div></li>`).join("")
-    || `<li><small>還沒有技師</small></li>`;
+  const stm = Object.fromEntries((sres.data || []).map(x=>[x.email, x.status]));
+  const BD = {none:"薪資單：未建立", draft:"薪資單：草稿", sent:"薪資單：待簽名", signed:"薪資單：已簽名"};
+  $("atList").innerHTML = data.map(p=>{
+    const st = stm[p.email] || "none";
+    return `<li class="atrow"><div class="atmain" data-ad="${esc(p.email)}"><div class="atinfo"><b>${esc(p.name)}</b>
+      <small>${r.year ? r.label + "：" : ""}${statLine(p)}</small>${leaveLine(p) ? `<small>${leaveLine(p)}</small>` : ""}${r.year ? "" : `<div><button type="button" class="salbadge ${st}" data-sal="${esc(p.email)}">${BD[st]}</button></div>`}</div><button type="button" class="atgo">明細<i>›</i></button></div></li>`;
+  }).join("") || `<li><small>還沒有技師</small></li>`;
 }
 $("atMonth").onchange = loadAttendance;
 $("atYear").onchange = loadAttendance;
 $("atMode").onchange = loadAttendance;
 $("atList").addEventListener("click", e=>{
+  const bd = e.target.closest("[data-sal]");
+  if(bd){ if(atCtx) adSalary(bd.dataset.sal, atCtx); return; }      // 點狀態標籤：直接開這個月的薪資單
   const row = e.target.closest("[data-ad]");
   if(row) openAtDetail(row.dataset.ad);
 });
@@ -2266,7 +2337,7 @@ async function showAdMonth(r, keepScroll){
       ${lvTiles}
     </div></div>
     <div class="salsec"><h4>每日紀錄（點時段可修改，＋補卡可新增一筆）</h4>${rows.join("") || `<div class="note" style="text-align:left">這段期間還沒開始</div>`}</div>
-    <div style="margin-top:14px"><button type="button" class="pri" style="width:100%;padding:14px;font-size:16px;border-radius:14px" id="adSal">薪資單 PDF・${r.label}</button></div>`;
+    <div style="margin-top:14px"><button type="button" class="pri" style="width:100%;padding:14px;font-size:16px;border-radius:14px" id="adSal">薪資單${r.year ? " PDF" : ""}・${r.label}</button></div>`;
   $("adSal").onclick = ()=>adSalary(cur.email, r);
 }
 $("adBody").addEventListener("click", e=>{
@@ -2297,7 +2368,7 @@ async function showAdYear(r){
       <div><span>總工時</span><b style="font-size:17px">${hmShort(yr.work_minutes ?? 0)}</b></div>
       <div><span>請假天數</span><b>${fmtDays(yr.leave_days ?? 0)}</b></div></div></div>
     <div class="salsec"><h4>各月份（點月份看每天）</h4>${rows.join("") || `<div class="note" style="text-align:left">這個年度還沒開始</div>`}</div>
-    <div style="margin-top:14px"><button type="button" class="pri" style="width:100%;padding:14px;font-size:16px;border-radius:14px" id="adSal">薪資單 PDF・${r.label}</button></div>`;
+    <div style="margin-top:14px"><button type="button" class="pri" style="width:100%;padding:14px;font-size:16px;border-radius:14px" id="adSal">薪資單${r.year ? " PDF" : ""}・${r.label}</button></div>`;
   $("adSal").onclick = ()=>adSalary(cur.email, r);
   $("adBody").querySelectorAll("[data-ym]").forEach(el=>el.onclick = ()=>{
     const ym = el.dataset.ym;
@@ -2360,37 +2431,94 @@ let salCur = null;
 /* 實領金額 = 本薪＋加班費＋各種獎金 − 勞保、健保、團保；改上面任何金額就重算，也可以直接改實領欄 */
 const SAL_DEDUCT = ["勞保","健保","團保"];
 const salNum = v => { const t = String(v).trim().replace(/,/g,""); return t !== "" && !isNaN(t) ? Number(t) : null; };
-function salNetCalc(){
+const salNetOf = items => {   // items：[{a, note}]，順序同 SAL_ITEMS；一格都沒填就回空字串
   let any = false, sum = 0;
   SAL_ITEMS.forEach(([n],i)=>{
-    const v = salNum($("salA"+i).value); if(v === null) return;
+    const v = salNum((items[i] || {}).a ?? ""); if(v === null) return;
     any = true; sum += SAL_DEDUCT.includes(n) ? -Math.abs(v) : v;
   });
-  $("salNet").value = any ? String(Math.round(sum * 100) / 100) : "";
-}
+  return any ? String(Math.round(sum * 100) / 100) : "";
+};
+function salNetCalc(){ $("salNet").value = salNetOf(SAL_ITEMS.map((_,i)=>({a:$("salA"+i).value}))); }
 SAL_ITEMS.forEach((_,i)=> $("salA"+i).addEventListener("input", salNetCalc));
+const SAL_CARRY = ["本薪","勞保","健保"];   // 建立新月份薪資單時，這幾項金額直接沿用上個月
+const salYm = () => salCur.r.p_from.slice(0,7);
+const salPrevYm = ym => { const [y,m] = ym.split("-").map(Number); return m === 1 ? `${y-1}-12` : `${y}-${p2(m-1)}`; };
+/* 依出勤統計＋（有的話）上個月薪資單，組出一張新的薪資單內容 */
+function buildSalaryData(x, r, prevData){
+  const today = todayTpe(), from = r.p_from, to = r.p_to < today ? r.p_to : today;
+  const ds = from <= to ? dayList(from, to) : [];
+  const hol = ds.filter(d=>CAL.hol.has(d) && !isWeeklyOff(d)).length;
+  const req = Math.max(0, ds.filter(d=>!isWeeklyOff(d)).length - hol);
+  const pi = prevData && prevData.items;
+  const items = SAL_ITEMS.map(([n,note],i)=>{
+    const keep = pi && pi[i] && SAL_CARRY.includes(n);
+    return {a: keep ? pi[i].a : "", note: keep ? pi[i].note : note};
+  });
+  return {name:x.full_name || x.name, period:r.label, year:!!r.year, items, net:salNetOf(items), netNote:"",
+    from, to, hol:String(hol), req:fmtDays(req), pres:String(x.present_days), ann:"", leave:fmtDays(Number(x.sick) + Number(x.personal))};
+}
+function salFormGet(){
+  return {
+    name:$("salName").value.trim(), period:$("salPeriod").value.trim(), year:!!salCur.r.year,
+    items:SAL_ITEMS.map((_,i)=>({a:$("salA"+i).value.trim(), note:$("salN"+i).value.trim()})),
+    net:$("salNet").value.trim(), netNote:$("salNetNote").value.trim(),
+    from:$("salFrom").value, to:$("salTo").value, hol:$("salHol").value.trim(),
+    req:$("salReq").value.trim(), pres:$("salPres").value.trim(), ann:$("salAnn").value.trim(), leave:$("salLeave").value.trim()
+  };
+}
+function salFormSet(d){
+  $("salName").value = d.name || ""; $("salPeriod").value = d.period || "";
+  SAL_ITEMS.forEach((_,i)=>{ const it = (d.items || [])[i] || {}; $("salA"+i).value = it.a ?? ""; $("salN"+i).value = it.note ?? ""; });
+  $("salNet").value = d.net ?? ""; $("salNetNote").value = d.netNote ?? "";
+  $("salFrom").value = d.from || ""; $("salTo").value = d.to || ""; $("salHol").value = d.hol ?? "0";
+  $("salReq").value = d.req ?? ""; $("salPres").value = d.pres ?? ""; $("salAnn").value = d.ann ?? ""; $("salLeave").value = d.leave ?? "";
+}
 async function openSalary(email){
   const r = atCtx; if(!r) return;
-  const {data,error} = await sb.rpc("attendance_stats", {p_from:r.p_from, p_to:r.p_to});
-  if(error) return toast(error.message);
-  const x = data.find(v=>v.email === email); if(!x) return toast("找不到這位員工");
+  const ym = r.p_from.slice(0,7);
+  const [st, cur, prev] = await Promise.all([
+    sb.rpc("attendance_stats", {p_from:r.p_from, p_to:r.p_to}),
+    r.year ? {data:null} : sb.from("salary_statements").select("*").eq("email", email).eq("period", ym).maybeSingle(),
+    r.year ? {data:null} : sb.from("salary_statements").select("data").eq("email", email).eq("period", salPrevYm(ym)).maybeSingle()
+  ]);
+  if(st.error) return toast(st.error.message);
+  if(cur.error) toast("讀取薪資單失敗：" + cur.error.message + "（資料表還沒建立的話，先到 Supabase 執行 supabase/salary.sql）");
+  const x = st.data.find(v=>v.email === email); if(!x) return toast("找不到這位員工");
   const unit = r.year ? "年度" : "本月";
-  salCur = {email, r, saved:x.full_name};
+  salCur = {email, r, saved:x.full_name, stmt:cur.data || null};
   $("salTitle").textContent = `薪資確認單・${x.name}`;
-  $("salName").value = x.full_name || x.name;
   $("salPeriodLabel").textContent = r.year ? "年度" : "發薪月份";
-  $("salPeriod").value = r.label;
   $("salDetailTitle").textContent = `${unit}薪資明細（元）`;
   $("salNetTitle").textContent = `${unit}實領金額`;
   $("salAttTitle").textContent = `${unit}出勤與休假（天）`;
   $("salReqLabel").textContent = `${unit}應出勤天數`;
-  SAL_ITEMS.forEach(([,note],i)=>{ $("salA"+i).value = ""; $("salN"+i).value = note; });
-  $("salNet").value = ""; $("salNetNote").value = "";
-  const today = todayTpe();
-  $("salFrom").value = r.p_from; $("salTo").value = r.p_to < today ? r.p_to : today;
-  $("salAnn").value = ""; salHolAuto();
-  salFill(x);
+  salFormSet(salCur.stmt ? salCur.stmt.data : buildSalaryData(x, r, prev.data && prev.data.data));
+  salStatusRender();
   openPage($("salModal"));
+}
+/* 依這張薪資單的狀態，決定顯示什麼訊息、哪些按鈕能按、欄位能不能改 */
+function salStatusRender(){
+  const s = salCur.stmt, year = !!salCur.r.year, st = s ? s.status : "none";
+  const t = ts => ts ? tpe(new Date(ts), {month:"numeric", day:"numeric", hour:"2-digit", minute:"2-digit", hourCycle:"h23"}) : "";
+  const box = $("salStatus");
+  box.hidden = year; box.className = "salstat " + st;
+  box.textContent = {
+    none:"尚未儲存。填好後可以「儲存草稿」，或直接「送出給技師」請他確認簽名。",
+    draft:"草稿：技師還看不到。",
+    sent:`已送出（${t(s && s.sent_at)}），等技師在手機上簽名。`,
+    signed:`✅ 技師已簽名（${t(s && s.signed_at)}）。內容已鎖定；需要修改請先「撤回重簽」。`
+  }[st];
+  $("salSave").hidden = $("salSend").hidden = year || st === "signed";
+  $("salSend").textContent = st === "sent" ? "更新並重新送出" : "送出給技師";
+  $("salReopen").hidden = year || !(st === "sent" || st === "signed");
+  $("salDel").hidden = year || !s || st === "signed";
+  $("salGo").textContent = st === "signed" ? "下載已簽名 PDF" : "下載 PDF";
+  document.querySelectorAll("#salModal .salbox input").forEach(i=>{ i.disabled = st === "signed"; });
+}
+async function salReload(){
+  const {data} = await sb.from("salary_statements").select("*").eq("email", salCur.email).eq("period", salYm()).maybeSingle();
+  salCur.stmt = data || null; salStatusRender();
 }
 /* 依「開始計算日～結算日」算：應出勤天數 = 期間天數 − 每週公休 − 特別公休；實際出勤與請假也照這段期間重算 */
 const salHolAuto = ()=>{   // 期間內的特別公休日（落在每週公休的不重複算）
@@ -2419,68 +2547,231 @@ async function salRecalc(){
 }
 ["salFrom","salTo"].forEach(id=> $(id).onchange = salRecalc);
 $("salHol").oninput = ()=>{ $("salReq").value = salReqDays(); };
-const salMoney = v => { const t = String(v).trim().replace(/,/g,""); return t !== "" && !isNaN(t) ? Number(t).toLocaleString("en-US") : v.trim(); };
-function salaryHtml(){
-  const unit = salCur.r.year ? "年度" : "本月";
-  const val = id => esc($(id).value.trim());
-  const rows = SAL_ITEMS.map(([n],i)=>`<tr><td>${esc(n)}</td><td class="y amt">${esc(salMoney($("salA"+i).value))}</td><td colspan="2" class="small y">${esc($("salN"+i).value.trim())}</td></tr>`).join("");
+const salMoney = v => { const t = String(v ?? "").trim().replace(/,/g,""); return t !== "" && !isNaN(t) ? Number(t).toLocaleString("en-US") : String(v ?? "").trim(); };
+const salDate = ts => {
+  if(!ts) return "　　　　年　　月　　日";
+  const o = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {timeZone:"Asia/Taipei", year:"numeric", month:"numeric", day:"numeric"}).formatToParts(new Date(ts)).map(x=>[x.type, x.value]));
+  return `${o.year} 年 ${o.month} 月 ${o.day} 日`;
+};
+/* 薪資確認單內容（d：薪資單資料；sig：簽名圖片 data URL，沒簽就不給；signedAt：簽名時間） */
+function salaryHtml(d, sig, signedAt){
+  const unit = d.year ? "年度" : "本月";
+  const v = x => esc(String(x ?? "").trim());
+  const okSig = typeof sig === "string" && /^data:image\/png;base64,[A-Za-z0-9+\/=]+$/.test(sig) ? sig : "";
+  const rows = SAL_ITEMS.map(([n],i)=>{ const it = (d.items || [])[i] || {}; return `<tr><td>${esc(n)}</td><td class="y amt">${esc(salMoney(it.a))}</td><td colspan="2" class="small y">${v(it.note)}</td></tr>`; }).join("");
   return `<h1>永鑫員工薪資確認單</h1><div class="sub">（員工簽名確認用）</div>
   <table><colgroup><col style="width:27%"><col style="width:23%"><col style="width:25%"><col style="width:25%"></colgroup>
   <tr><td class="h" colspan="4">基本資料</td></tr>
-  <tr><td>員工姓名</td><td class="y">${val("salName")}</td><td>${salCur.r.year ? "年度" : "發薪月份"}</td><td class="y">${val("salPeriod")}</td></tr></table>
+  <tr><td>員工姓名</td><td class="y">${v(d.name)}</td><td>${d.year ? "年度" : "發薪月份"}</td><td class="y">${v(d.period)}</td></tr></table>
   <table><colgroup><col style="width:27%"><col style="width:23%"><col style="width:25%"><col style="width:25%"></colgroup>
   <tr><td class="h" colspan="4">${unit}薪資明細</td></tr>
   <tr><td class="sh">項目</td><td class="sh">金額（元）</td><td class="sh" colspan="2">備註</td></tr>${rows}</table>
   <table><colgroup><col style="width:27%"><col style="width:23%"><col style="width:50%"></colgroup>
-  <tr><td class="n">${unit}實領金額</td><td class="y amt" style="font-size:14pt;font-weight:700;height:10mm">${esc(salMoney($("salNet").value))}</td><td class="n">備註　<span style="font-weight:400;font-size:10pt">${val("salNetNote")}</span></td></tr></table>
+  <tr><td class="n">${unit}實領金額</td><td class="y amt" style="font-size:14pt;font-weight:700;height:10mm">${esc(salMoney(d.net))}</td><td class="n">備註　<span style="font-weight:400;font-size:10pt">${v(d.netNote)}</span></td></tr></table>
   <table><colgroup><col style="width:27%"><col style="width:23%"><col style="width:25%"><col style="width:25%"></colgroup>
   <tr><td class="h" colspan="4">${unit}出勤與休假</td></tr>
-  <tr><td class="c">計算期間</td><td class="y c" colspan="3">${val("salFrom")} 至 ${val("salTo")}（${CAL.off.length ? "每週公休：週" + CAL.off.map(i=>WD[i]).join("、週") : "每週無固定公休"}，特別公休 ${esc(String(Number($("salHol").value) || 0))} 天）</td></tr>
-  <tr><td class="c">${unit}應出勤天數</td><td class="y c">${val("salReq")}</td><td class="c">實際出勤天數</td><td class="y c">${val("salPres")}</td></tr>
-  <tr><td class="c">特休 / 年假（天）</td><td class="y c">${val("salAnn")}</td><td class="c">病假 / 事假（天）</td><td class="y c">${val("salLeave")}</td></tr></table>
+  <tr><td class="c">計算期間</td><td class="y c" colspan="3">${v(d.from)} 至 ${v(d.to)}（${CAL.off.length ? "每週公休：週" + CAL.off.map(i=>WD[i]).join("、週") : "每週無固定公休"}，特別公休 ${esc(String(Number(d.hol) || 0))} 天）</td></tr>
+  <tr><td class="c">${unit}應出勤天數</td><td class="y c">${v(d.req)}</td><td class="c">實際出勤天數</td><td class="y c">${v(d.pres)}</td></tr>
+  <tr><td class="c">特休 / 年假（天）</td><td class="y c">${v(d.ann)}</td><td class="c">病假 / 事假（天）</td><td class="y c">${v(d.leave)}</td></tr></table>
   <table><colgroup><col style="width:27%"><col style="width:73%"></colgroup>
   <tr><td class="h" colspan="2">確認與簽名</td></tr>
   <tr><td colspan="2" style="height:16mm;font-size:10pt">本人已核對以上薪資明細及出勤紀錄無誤，特此確認。</td></tr></table>
   <table><colgroup><col style="width:27%"><col style="width:73%"></colgroup>
-  <tr><td style="height:14mm">員工簽名</td><td class="y"></td></tr>
-  <tr><td style="height:14mm">日期</td><td class="y">　　　　年　　月　　日</td></tr></table>
+  <tr><td style="height:14mm">員工簽名</td><td class="y">${okSig ? `<img src="${okSig}" alt="員工簽名">` : ""}</td></tr>
+  <tr><td style="height:14mm">日期</td><td class="y">${okSig ? salDate(signedAt) : "　　　　年　　月　　日"}</td></tr></table>
   <div class="foot">備註：黃色欄位請填寫。本單僅供薪資確認與簽名使用。</div>`;
 }
-$("salCancel").onclick = $("salBack").onclick = ()=>{ closePage($("salModal")); if(salCur && salCur.title) document.title = salCur.title; };
-$("salGo").onclick = async ()=>{
-  const name = $("salName").value.trim();
-  if(!name) return toast("請填寫員工姓名");
-  if(name !== salCur.saved){                                    // 記住這位員工的薪資單姓名，下次自動帶入
-    sb.rpc("admin_set_full_name", {p_email:salCur.email, p_name:name}).then(({error})=>{ if(error) toast("姓名沒存到：" + error.message); else salCur.saved = name; });
-  }
-  /* 直接產生 PDF 檔下載（不經過列印畫面） */
-  const btn = $("salGo"), old = btn.textContent, host = $("salaryPrint");
-  const fname = `永鑫員工薪資確認單_${name}_${$("salPeriod").value.trim() || salCur.r.label}`.replace(/[\\/:*?"<>|]/g,"") + ".pdf";
-  btn.disabled = true; btn.textContent = "產生中…";
+/* 把薪資單畫成圖（手機上預覽用），同一份也拿來做 PDF */
+async function salCanvas(d, sig, signedAt){
+  await loadScript(H2C_URL, ()=>window.html2canvas);
+  const host = $("salaryPrint");
+  host.innerHTML = salaryHtml(d, sig, signedAt);
+  host.classList.add("salpdf");
   try{
-    await loadScript(H2C_URL, ()=>window.html2canvas);
-    await loadScript(JSPDF_URL, ()=>window.jspdf);
-    host.innerHTML = salaryHtml();
-    host.classList.add("salpdf");
     if(document.fonts && document.fonts.ready) await document.fonts.ready;
-    const canvas = await window.html2canvas(host, {
+    await Promise.all([...host.querySelectorAll("img")].map(i=>i.decode ? i.decode().catch(()=>{}) : null));
+    return await window.html2canvas(host, {
       scale:3, backgroundColor:"#ffffff", useCORS:true, windowWidth:900,
       onclone:(doc)=>{ const el = doc.getElementById("salaryPrint"); if(el){ el.style.left = "0"; el.style.top = "0"; } }
     });
-    const { jsPDF } = window.jspdf;
-    const pdf = new jsPDF({unit:"mm", format:"a4", orientation:"portrait"});
-    let w = 210, h = canvas.height * w / canvas.width;
-    if(h > 297){ h = 297; w = canvas.width * h / canvas.height; }   // 保險：超過一頁就等比例縮小
-    pdf.addImage(canvas.toDataURL("image/jpeg", 0.95), "JPEG", (210 - w)/2, 0, w, h);
-    pdf.save(fname);
+  }finally{ host.classList.remove("salpdf"); host.innerHTML = ""; }
+}
+async function salDownload(d, sig, signedAt, fname){
+  const canvas = await salCanvas(d, sig, signedAt);
+  await loadScript(JSPDF_URL, ()=>window.jspdf);
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF({unit:"mm", format:"a4", orientation:"portrait"});
+  let w = 210, h = canvas.height * w / canvas.width;
+  if(h > 297){ h = 297; w = canvas.width * h / canvas.height; }   // 保險：超過一頁就等比例縮小
+  pdf.addImage(canvas.toDataURL("image/jpeg", 0.95), "JPEG", (210 - w)/2, 0, w, h);
+  pdf.save(fname);
+}
+const salFname = (d, tag) => `永鑫員工薪資確認單_${d.name}_${d.period}${tag || ""}`.replace(/[\\/:*?"<>|]/g,"") + ".pdf";
+function salRememberName(name){
+  if(name === salCur.saved) return;                                // 記住這位員工的薪資單姓名，下次自動帶入
+  sb.rpc("admin_set_full_name", {p_email:salCur.email, p_name:name}).then(({error})=>{ if(error) toast("姓名沒存到：" + error.message); else salCur.saved = name; });
+}
+async function salPersist(send){
+  const d = salFormGet();
+  if(!d.name) return toast("請填寫員工姓名");
+  if(send){
+    if(!d.net) return toast("請先填實領金額再送出");
+    if(!confirm(`確定把 ${d.period} 的薪資確認單送給 ${d.name} 簽名？\n送出後技師打開手機就會看到。`)) return;
+  }
+  salRememberName(d.name);
+  const btns = [$("salSave"), $("salSend")]; btns.forEach(b=>b.disabled = true);
+  const {data, error} = await sb.rpc("admin_save_salary", {p_email:salCur.email, p_period:salYm(), p_data:d, p_send:send});
+  btns.forEach(b=>b.disabled = false);
+  if(error) return toast(error.message);
+  salCur.stmt = data; salStatusRender();
+  toast(send ? "已送出給技師，等他簽名" : "草稿已儲存");
+}
+$("salSave").onclick = ()=>salPersist(false);
+$("salSend").onclick = ()=>salPersist(true);
+$("salReopen").onclick = async ()=>{
+  const s = salCur.stmt; if(!s) return;
+  if(!confirm(s.status === "signed" ? "撤回後，技師的簽名會清掉，要重新送出、重新簽名。確定嗎？" : "撤回後技師就看不到這張了，會變回草稿。確定嗎？")) return;
+  const {error} = await sb.rpc("admin_reopen_salary", {p_id:s.id});
+  if(error) return toast(error.message);
+  await salReload(); toast("已撤回，變回草稿");
+};
+$("salDel").onclick = async ()=>{
+  const s = salCur.stmt; if(!s || !confirm("確定刪除這張薪資單？")) return;
+  const {error} = await sb.rpc("admin_delete_salary", {p_id:s.id});
+  if(error) return toast(error.message);
+  await salReload(); toast("已刪除");
+};
+$("salBack").onclick = ()=>{ closePage($("salModal")); if(salCur && salCur.title) document.title = salCur.title; if(isAdmin && $("punchAdmin").classList.contains("show")) loadAttendance(); };
+$("salGo").onclick = async ()=>{
+  const s = salCur.stmt, signed = !!s && s.status === "signed";
+  const d = signed ? s.data : salFormGet();
+  if(!d.name) return toast("請填寫員工姓名");
+  if(!signed) salRememberName(d.name);
+  const btn = $("salGo"), old = btn.textContent;
+  btn.disabled = true; btn.textContent = "產生中…";
+  try{
+    await salDownload(d, signed ? s.signature : null, signed ? s.signed_at : null, salFname(d, signed ? "_已簽名" : ""));
     toast("PDF 已下載");
   }catch(err){
     toast("產生 PDF 失敗：" + (err && err.message || err));
-  }finally{
-    host.classList.remove("salpdf"); host.innerHTML = "";
-    btn.disabled = false; btn.textContent = old;
-  }
+  }finally{ btn.disabled = false; btn.textContent = old; }
 };
+
+/* 一次幫所有技師建立這個月的薪資單草稿：出勤天數自動帶入，本薪、勞保、健保沿用上個月；草稿技師看不到 */
+$("atBatch").onclick = async ()=>{
+  const r = atCtx; if(!r || r.year) return;
+  const ym = r.p_from.slice(0,7), b = $("atBatch");
+  b.disabled = true;
+  try{
+    const [st, ex, pv] = await Promise.all([
+      sb.rpc("attendance_stats", {p_from:r.p_from, p_to:r.p_to}),
+      sb.from("salary_statements").select("email").eq("period", ym),
+      sb.from("salary_statements").select("email,data").eq("period", salPrevYm(ym))
+    ]);
+    if(st.error) throw new Error(st.error.message);
+    if(ex.error) throw new Error(ex.error.message + "（資料表還沒建立的話，先到 Supabase 執行 supabase/salary.sql）");
+    const have = new Set(ex.data.map(e=>e.email)), prev = Object.fromEntries((pv.data || []).map(e=>[e.email, e.data]));
+    const todo = st.data.filter(x=>!have.has(x.email));
+    if(!todo.length) return toast(`${r.label}每位技師都已經有薪資單了`);
+    if(!confirm(`幫 ${todo.map(x=>x.name).join("、")} 建立 ${r.label} 薪資單草稿？\n出勤天數會自動帶入，本薪、勞保、健保沿用上個月。草稿技師看不到，要自己打開補加班費、獎金再送出。`)) return;
+    let done = 0;
+    for(const x of todo){
+      const {error} = await sb.rpc("admin_save_salary", {p_email:x.email, p_period:ym, p_data:buildSalaryData(x, r, prev[x.email]), p_send:false});
+      if(error) throw new Error(`${x.name}：${error.message}`);
+      done++;
+    }
+    toast(`已建立 ${done} 張草稿`); loadAttendance();
+  }catch(e){ toast("建立失敗：" + e.message); }
+  finally{ b.disabled = false; }
+};
+
+/* ---------- 員工：看薪資單、手機簽名、留存 ---------- */
+const salMonthLabel = p => `${+p.slice(0,4)}年${+p.slice(5)}月`;
+const SAL_ST = {sent:["待簽名","pending"], signed:["已簽名","approved"]};
+async function loadMySalary(){
+  const {data, error} = await sb.from("salary_statements").select("id,period,data,status,sent_at,signed_at").eq("email", myEmail).order("period", {ascending:false});
+  if(error){ $("salMine").innerHTML = `<li><small>讀取失敗，請稍後再試</small></li>`; return; }
+  const pend = data.filter(s=>s.status === "sent").length;
+  $("salPend").hidden = !pend; $("salPend").textContent = pend;
+  $("salCardSub").textContent = pend ? `${pend} 張薪資單等你簽名` : "查看每月薪資、簽名確認";
+  if(!isAdmin) $("clockDesc").textContent = pend ? `有 ${pend} 張薪資單等你簽名` : "上班、下班打卡";
+  $("salMine").innerHTML = data.map(s=>`<li data-sid="${s.id}"><span>${salMonthLabel(s.period)}薪資確認單<small>${s.data && s.data.net ? "實領 " + esc(salMoney(s.data.net)) + " 元" : ""}</small></span>
+    <span class="lvst ${SAL_ST[s.status][1]}">${SAL_ST[s.status][0]}</span></li>`).join("") || `<li><small>還沒有薪資單</small></li>`;
+}
+$("toSal").onclick = ()=>{ openPage($("salListPage")); loadMySalary(); };
+$("slBack").onclick = ()=>closePage($("salListPage"));
+$("ssBack").onclick = ()=>{ ssCur = null; closePage($("salSignPage")); };
+$("salMine").addEventListener("click", e=>{ const li = e.target.closest("[data-sid]"); if(li) openSign(li.dataset.sid); });
+
+/* 簽名板：手指／觸控筆／滑鼠都能簽，匯出成縮小的 PNG */
+const sp = {c:$("sigPad"), ctx:null, drawn:false, down:false, w:0};
+function sigInit(){
+  const c = sp.c, r = c.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 3);
+  if(!r.width) return;
+  c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr);
+  const x = sp.ctx = c.getContext("2d");
+  x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  x.lineWidth = 2.8; x.lineCap = x.lineJoin = "round"; x.strokeStyle = "#111";
+  sp.drawn = false; sp.w = r.width;
+}
+const sigPos = e => { const r = sp.c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+sp.c.addEventListener("pointerdown", e=>{
+  if(!sp.ctx || (!sp.drawn && Math.abs(sp.c.getBoundingClientRect().width - sp.w) > 1)) sigInit();   // 畫面尺寸變了（動畫剛結束、轉向）就重設
+  e.preventDefault(); sp.c.setPointerCapture(e.pointerId); sp.down = true;
+  const [x, y] = sigPos(e); sp.ctx.beginPath(); sp.ctx.moveTo(x, y); sp.ctx.lineTo(x + .01, y + .01); sp.ctx.stroke(); sp.drawn = true;
+});
+sp.c.addEventListener("pointermove", e=>{
+  if(!sp.down) return; e.preventDefault();
+  const [x, y] = sigPos(e); sp.ctx.lineTo(x, y); sp.ctx.stroke();
+});
+["pointerup","pointercancel"].forEach(t=>sp.c.addEventListener(t, ()=>{ sp.down = false; }));
+$("sigClear").onclick = sigInit;
+function sigExport(){
+  const W = 600, H = Math.round(W * sp.c.height / sp.c.width), t = document.createElement("canvas");
+  t.width = W; t.height = H;
+  t.getContext("2d").drawImage(sp.c, 0, 0, W, H);
+  return t.toDataURL("image/png");
+}
+let ssCur = null;
+async function openSign(id){
+  const {data:s, error} = await sb.from("salary_statements").select("*").eq("id", id).maybeSingle();
+  if(error || !s) return toast("讀取失敗，請稍後再試");
+  ssCur = s;
+  const sent = s.status === "sent";
+  $("ssTitle").textContent = `薪資確認單・${salMonthLabel(s.period)}`;
+  $("ssStat").className = "salstat " + (sent ? "sent" : "signed");
+  $("ssStat").textContent = sent ? "請核對下面的薪資與出勤，沒問題就在最下面簽名送出（可以雙指放大看細節）。" : "✅ 你已經簽名送回了，內容已鎖定。可以下載自己的 PDF 留存。";
+  $("ssSignBox").hidden = !sent; $("ssSign").hidden = !sent; $("ssPdf").hidden = sent;
+  $("ssDoc").innerHTML = `<div class="dempty" style="padding:40px 0;text-align:center;color:var(--sub)">產生文件中…</div>`;
+  openPage($("salSignPage"));
+  if(sent) requestAnimationFrame(sigInit);
+  try{
+    const c = await salCanvas(s.data, s.signature, s.signed_at);
+    if(ssCur !== s) return;
+    $("ssDoc").innerHTML = `<img alt="薪資確認單" src="${c.toDataURL("image/jpeg", 0.92)}">`;
+  }catch(err){ if(ssCur === s) $("ssDoc").innerHTML = `<div class="dempty" style="padding:30px 0;text-align:center;color:var(--danger)">文件產生失敗：${esc(err && err.message || err)}</div>`; }
+}
+$("ssSign").onclick = async ()=>{
+  const s = ssCur; if(!s || s.status !== "sent") return;
+  if(!sp.drawn) return toast("請先在上面的框裡簽名");
+  if(!confirm("簽名送出後，這張薪資單的內容就鎖定了。\n確定薪資和出勤都沒問題嗎？")) return;
+  const b = $("ssSign"); b.disabled = true; b.textContent = "送出中…";
+  try{
+    const {error} = await sb.rpc("sign_salary", {p_id:s.id, p_signature:sigExport()});
+    if(error) throw new Error(error.message);
+    toast("已簽名送回！可以下載自己的 PDF 留存");
+    await openSign(s.id); loadMySalary();
+  }catch(e){ toast(e.message); }
+  finally{ b.disabled = false; b.textContent = "確認無誤，簽名送出"; }
+};
+$("ssPdf").onclick = async ()=>{
+  const s = ssCur; if(!s) return;
+  const b = $("ssPdf"), old = b.textContent; b.disabled = true; b.textContent = "產生中…";
+  try{ await salDownload(s.data, s.signature, s.signed_at, salFname(s.data, "_已簽名")); toast("PDF 已下載"); }
+  catch(e){ toast("產生 PDF 失敗：" + (e && e.message || e)); }
+  finally{ b.disabled = false; b.textContent = old; }
+};
+
 window.addEventListener("afterprint", ()=>{ document.body.classList.remove("salprint"); if(salCur && salCur.title) document.title = salCur.title; });
 
 /* 管理者：打卡管理頁 */
@@ -2567,6 +2858,7 @@ function renderHolidays(){
   const today = todayTpe(), list = [...CAL.hol].sort((a,b)=>a[0] < b[0] ? 1 : -1);
   $("holList").innerHTML = list.map(([d,n])=>`<li><span>${d}（週${WD[new Date(d + "T00:00:00Z").getUTCDay()]}）<small>${lunarText(d)}${n ? "・" + esc(n) : ""}</small></span>
     <span class="prowf" style="margin:0"><button type="button" class="danger" data-holdel="${d}">刪除</button></span></li>`).join("") || `<li><small>還沒有特別公休日</small></li>`;
+  if(typeof atHolSumRender === "function") atHolSumRender();
 }
 $("luMonth").innerHTML = LU_M.map((n,i)=>`<option value="${i+1}">${n}月</option>`).join("");
 $("luDay").innerHTML = $("luDay2").innerHTML = Array.from({length:30}, (_,i)=>`<option value="${i+1}">${luDayName(i+1)}</option>`).join("");
@@ -2676,8 +2968,8 @@ $("exportBtn").onclick = async ()=>{
 };
 
 /* ---------- 備份下載 / 還原備份（管理員） ---------- */
-const BK_TABLES = [["vehicle_records",["record_date","id"]],["punch_employees",["email"]],["punch_sessions",["id"]],["leave_requests",["id"]],["punch_holidays",["day"]],["punch_settings",["id"]],["punches",["id"]]];
-const BK_OPTIONAL = ["punches"];
+const BK_TABLES = [["vehicle_records",["record_date","id"]],["punch_employees",["email"]],["punch_sessions",["id"]],["leave_requests",["id"]],["punch_holidays",["day"]],["punch_settings",["id"]],["punches",["id"]],["salary_statements",["id"]]];
+const BK_OPTIONAL = ["punches","salary_statements"];
 async function bkFetchAll(table, cols){
   let all = [], from = 0;
   while(true){
@@ -2764,7 +3056,7 @@ $("restoreFile").onchange = async e=>{
   catch(err){ toast(err instanceof SyntaxError ? "檔案內容讀不懂，可能不是完整的備份檔" : err.message); return; }
   const t = bk.tables, n = k => (t[k]||[]).length;
   const when = bk.exported_at ? tpe(new Date(bk.exported_at), {year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}) : "不明";
-  if(!confirm(`備份時間：${when}\n新車記錄 ${n("vehicle_records")} 筆、人員 ${n("punch_employees")} 位、打卡 ${n("punch_sessions")} 筆、請假 ${n("leave_requests")} 筆、公休日 ${n("punch_holidays")} 天\n\n還原會把這些資料寫回資料庫：相同的紀錄會被備份內容覆蓋，備份裡沒有的資料不會被刪除。\n確定要還原嗎？`)) return;
+  if(!confirm(`備份時間：${when}\n新車記錄 ${n("vehicle_records")} 筆、人員 ${n("punch_employees")} 位、打卡 ${n("punch_sessions")} 筆、請假 ${n("leave_requests")} 筆、公休日 ${n("punch_holidays")} 天、薪資單 ${n("salary_statements")} 張\n\n還原會把這些資料寫回資料庫：相同的紀錄會被備份內容覆蓋，備份裡沒有的資料不會被刪除。\n確定要還原嗎？`)) return;
   const b = $("restoreBtn"); b.disabled = true; b.textContent = "還原中…";
   try{
     const cars = t.vehicle_records || [];
@@ -2776,6 +3068,11 @@ $("restoreFile").onchange = async e=>{
     ["punch_employees","punch_sessions","leave_requests","punch_holidays","punch_settings"].forEach(k=>{ att[k] = t[k] || []; });
     const {data,error} = await sb.rpc("admin_restore_attendance", {p: att});
     if(error) throw new Error("出勤資料：" + error.message);
+    const sal = t.salary_statements || [];
+    if(sal.length){
+      const {error:se} = await sb.rpc("admin_restore_salary", {p: sal});
+      if(se) throw new Error("薪資單：" + se.message);
+    }
     await loadCalendar(); load();
     toast(`還原完成：新車 ${cars.length} 筆、人員 ${data.employees}、打卡 ${data.sessions}、請假 ${data.leaves}、公休日 ${data.holidays}`);
   }catch(err){ toast("還原失敗：" + err.message); }
