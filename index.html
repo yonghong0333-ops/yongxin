@@ -440,7 +440,7 @@
   .lvrow .endbtn.on + input[type=time]{display:none}
   .lvall{display:flex;gap:8px;align-items:center;margin-top:12px}
   .lvall input{width:20px;height:20px;margin:0}
-  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1b2140;color:#fff;padding:11px 20px;border-radius:12px;display:none;z-index:50;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1b2140;color:#fff;padding:11px 20px;border-radius:12px;display:none;z-index:200;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 
   @media(max-width:700px){
     .c3,.c6,.c2{grid-column:span 12}
@@ -2615,7 +2615,7 @@ async function salPersist(send){
   const d = salFormGet();
   if(!d.name) return toast("請填寫員工姓名");
   if(send){
-    if(!d.net) return toast("請先填實領金額再送出");
+    if(!d.net){ toast("請先填實領金額再送出"); $("salNet").scrollIntoView({block:"center"}); $("salNet").focus(); return; }
     if(!confirm(`確定把 ${d.period} 的薪資確認單送給 ${d.name} 簽名？\n送出後技師打開手機就會看到。`)) return;
   }
   salRememberName(d.name);
