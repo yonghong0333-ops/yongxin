@@ -738,6 +738,10 @@
     </div></div>
     <div class="salsec"><h4 id="salAttTitle">本月出勤與休假（天）</h4>
     <div class="salgrid">
+      <label class="salf">開始計算日<input type="date" id="salFrom"></label>
+      <label class="salf">結算日<input type="date" id="salTo"></label>
+      <label class="salf">其他公休（天）<input id="salHol" inputmode="decimal" autocomplete="off" value="0"></label>
+      <label class="salf">週日<select id="salSun"><option value="1">公休（不計）</option><option value="0">要上班</option></select></label>
       <label class="salf"><span id="salReqLabel">本月應出勤天數</span><input id="salReq" inputmode="decimal" autocomplete="off"></label>
       <label class="salf">實際出勤天數<input id="salPres" inputmode="decimal" autocomplete="off"></label>
       <label class="salf">特休 / 年假（天）<input id="salAnn" inputmode="decimal" autocomplete="off"></label>
@@ -2121,10 +2125,35 @@ async function openSalary(email){
   $("salReqLabel").textContent = `${unit}應出勤天數`;
   SAL_ITEMS.forEach(([,note],i)=>{ $("salA"+i).value = ""; $("salN"+i).value = note; });
   $("salNet").value = ""; $("salNetNote").value = "";
-  $("salReq").value = ""; $("salPres").value = x.present_days;   // 已不設公休日，應出勤天數由管理員自行填寫
-  $("salAnn").value = ""; $("salLeave").value = fmtDays(Number(x.sick) + Number(x.personal));
+  const today = todayTpe();
+  $("salFrom").value = r.p_from; $("salTo").value = r.p_to < today ? r.p_to : today;
+  $("salHol").value = "0"; $("salSun").value = "1"; $("salAnn").value = "";
+  salFill(x);
   openPage($("salModal"));
 }
+/* 依「開始計算日～結算日」算：應出勤天數 = 期間天數 − 週日（可選）− 其他公休；實際出勤與請假也照這段期間重算 */
+function salReqDays(){
+  const a = $("salFrom").value, b = $("salTo").value;
+  if(!a || !b || b < a) return "";
+  const hol = Number($("salHol").value) || 0;
+  const n = dayList(a, b).filter(d=> $("salSun").value === "1" ? !isSun(d) : true).length;
+  return fmtDays(Math.max(0, n - hol));
+}
+function salFill(x){
+  $("salReq").value = salReqDays();
+  $("salPres").value = x.present_days;
+  $("salLeave").value = fmtDays(Number(x.sick) + Number(x.personal));
+}
+async function salRecalc(){
+  const a = $("salFrom").value, b = $("salTo").value;
+  if(!salCur || !a || !b || b < a) return toast("結算日要晚於開始計算日");
+  $("salReq").value = salReqDays();
+  const {data,error} = await sb.rpc("attendance_stats", {p_from:a, p_to:b});
+  if(error) return toast(error.message);
+  const x = data.find(v=>v.email === salCur.email); if(x) salFill(x);
+}
+["salFrom","salTo","salSun"].forEach(id=> $(id).onchange = salRecalc);
+$("salHol").oninput = ()=>{ $("salReq").value = salReqDays(); };
 const salMoney = v => { const t = String(v).trim().replace(/,/g,""); return t !== "" && !isNaN(t) ? Number(t).toLocaleString("en-US") : v.trim(); };
 function salaryHtml(){
   const unit = salCur.r.year ? "年度" : "本月";
@@ -2141,6 +2170,7 @@ function salaryHtml(){
   <tr><td class="n">${unit}實領金額</td><td class="y amt" style="font-size:14pt;font-weight:700;height:10mm">${esc(salMoney($("salNet").value))}</td><td class="n">備註　<span style="font-weight:400;font-size:10pt">${val("salNetNote")}</span></td></tr></table>
   <table><colgroup><col style="width:27%"><col style="width:23%"><col style="width:25%"><col style="width:25%"></colgroup>
   <tr><td class="h" colspan="4">${unit}出勤與休假</td></tr>
+  <tr><td class="c">計算期間</td><td class="y c" colspan="3">${val("salFrom")} 至 ${val("salTo")}（${$("salSun").value === "1" ? "週日公休" : "週日上班"}，其他公休 ${esc(String(Number($("salHol").value) || 0))} 天）</td></tr>
   <tr><td class="c">${unit}應出勤天數</td><td class="y c">${val("salReq")}</td><td class="c">實際出勤天數</td><td class="y c">${val("salPres")}</td></tr>
   <tr><td class="c">特休 / 年假（天）</td><td class="y c">${val("salAnn")}</td><td class="c">病假 / 事假（天）</td><td class="y c">${val("salLeave")}</td></tr></table>
   <table><colgroup><col style="width:27%"><col style="width:73%"></colgroup>
