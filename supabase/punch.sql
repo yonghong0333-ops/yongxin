@@ -514,3 +514,65 @@ language sql stable security definer set search_path = '' as $$
 $$;
 revoke execute on function public.punch_calendar() from public, anon;
 grant execute on function public.punch_calendar() to authenticated;
+
+-- =====================================================================
+-- 從備份檔還原出勤資料（管理員）：相同編號／帳號的資料以備份為準，不會刪除目前多出來的資料
+-- =====================================================================
+create or replace function public.admin_restore_attendance(p jsonb)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare n_emp int := 0; n_ses int := 0; n_lv int := 0; n_hol int := 0; st jsonb;
+begin
+  if not public.is_admin() then raise exception '只有管理員能還原'; end if;
+
+  insert into public.punch_employees (email, name, active, created_at, role, joined_on, full_name)
+  select lower(e.email), e.name, coalesce(e.active, true), coalesce(e.created_at, now()), coalesce(e.role, 'tech'),
+         coalesce(e.joined_on, (now() at time zone 'Asia/Taipei')::date), coalesce(e.full_name, '')
+  from jsonb_populate_recordset(null::public.punch_employees, coalesce(p->'punch_employees', '[]'::jsonb)) e
+  where e.email is not null and e.name is not null
+  on conflict (email) do update set name = excluded.name, active = excluded.active, role = excluded.role,
+    joined_on = excluded.joined_on, full_name = excluded.full_name;
+  get diagnostics n_emp = row_count;
+
+  insert into public.punch_sessions (id, email, name, clock_in, clock_out, in_distance_m, in_ip, out_distance_m, out_ip, edited_by, edited_at)
+  overriding system value
+  select s.id, s.email, s.name, s.clock_in, s.clock_out, s.in_distance_m, s.in_ip, s.out_distance_m, s.out_ip, s.edited_by, s.edited_at
+  from jsonb_populate_recordset(null::public.punch_sessions, coalesce(p->'punch_sessions', '[]'::jsonb)) s
+  where s.id is not null and s.email is not null and s.clock_in is not null
+  on conflict (id) do update set email = excluded.email, name = excluded.name, clock_in = excluded.clock_in, clock_out = excluded.clock_out,
+    in_distance_m = excluded.in_distance_m, in_ip = excluded.in_ip, out_distance_m = excluded.out_distance_m, out_ip = excluded.out_ip,
+    edited_by = excluded.edited_by, edited_at = excluded.edited_at;
+  get diagnostics n_ses = row_count;
+  perform setval(pg_get_serial_sequence('public.punch_sessions', 'id'), greatest((select max(id) from public.punch_sessions), 1));
+
+  insert into public.leave_requests (id, email, name, type, start_date, end_date, note, status, created_at, reviewed_by, reviewed_at, created_by, start_time, end_time, day_part, reject_reason)
+  overriding system value
+  select l.id, l.email, l.name, l.type, l.start_date, l.end_date, coalesce(l.note, ''), coalesce(l.status, 'pending'), coalesce(l.created_at, now()),
+         l.reviewed_by, l.reviewed_at, l.created_by, l.start_time, l.end_time, coalesce(l.day_part, 'full'), l.reject_reason
+  from jsonb_populate_recordset(null::public.leave_requests, coalesce(p->'leave_requests', '[]'::jsonb)) l
+  where l.id is not null and l.email is not null
+  on conflict (id) do update set email = excluded.email, name = excluded.name, type = excluded.type, start_date = excluded.start_date,
+    end_date = excluded.end_date, note = excluded.note, status = excluded.status, reviewed_by = excluded.reviewed_by,
+    reviewed_at = excluded.reviewed_at, created_by = excluded.created_by, day_part = excluded.day_part, reject_reason = excluded.reject_reason;
+  get diagnostics n_lv = row_count;
+  perform setval(pg_get_serial_sequence('public.leave_requests', 'id'), greatest((select max(id) from public.leave_requests), 1));
+
+  insert into public.punch_holidays (day, note)
+  select h.day, coalesce(h.note, '') from jsonb_populate_recordset(null::public.punch_holidays, coalesce(p->'punch_holidays', '[]'::jsonb)) h
+  where h.day is not null
+  on conflict (day) do update set note = excluded.note;
+  get diagnostics n_hol = row_count;
+
+  st := p->'punch_settings'->0;
+  if st is not null then
+    update public.punch_settings s set
+      lat = (st->>'lat')::double precision, lng = (st->>'lng')::double precision,
+      radius_m = coalesce((st->>'radius_m')::int, s.radius_m),
+      networks = coalesce(array(select jsonb_array_elements_text(st->'networks')), s.networks),
+      off_days = coalesce(array(select (jsonb_array_elements_text(st->'off_days'))::int), s.off_days)
+    where s.id = 1;
+  end if;
+
+  return jsonb_build_object('employees', n_emp, 'sessions', n_ses, 'leaves', n_lv, 'holidays', n_hol);
+end $$;
+revoke execute on function public.admin_restore_attendance(jsonb) from public, anon;
+grant execute on function public.admin_restore_attendance(jsonb) to authenticated;

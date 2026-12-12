@@ -461,6 +461,26 @@
     .modal{padding:18px 16px;border-radius:16px}
     input,select,textarea{font-size:16px}
   }
+
+  /* 備份 / 離線檢視 */
+  #offLink{background:none;border:0;padding:4px 8px;color:var(--sub);font-size:13px;text-decoration:underline;cursor:pointer}
+  #offv{display:none;position:fixed;inset:0;z-index:900;background:var(--bg,#f4f5fb);overflow:auto}
+  #offv.show{display:block}
+  #offv .ofwrap{max-width:1200px;margin:0 auto;padding:16px 16px 60px}
+  #offv .ofhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  #offv .ofhead h2{margin:0;font-size:19px;flex:1;min-width:200px}
+  #offv .ofwarn{background:#fff8e6;border:1px solid #f0dca0;color:#7a5b00;border-radius:12px;padding:10px 14px;font-size:13.5px;line-height:1.7;margin-bottom:12px}
+  #offv .ofpick{background:var(--card,#fff);border:1px dashed var(--line);border-radius:16px;padding:28px 18px;text-align:center;line-height:1.9;color:var(--sub)}
+  #offv .oftabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  #offv .oftabs button.on{background:#2f4fdb;border-color:#2f4fdb;color:#fff}
+  #offv .ofbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+  #offv .ofbar input,#offv .ofbar select{padding:9px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff}
+  #offv .ofbar input{flex:1;min-width:200px}
+  #offv table{min-width:0}
+  #offv .ofcnt{color:var(--sub);font-size:13.5px;margin:8px 2px}
+  #offv .ofdet{background:var(--card,#fff);border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-bottom:12px;line-height:1.9}
+  #offv .ofdet b{color:#3a4470;display:inline-block;min-width:92px}
+  body.tech #backupBtn,body.tech #restoreBtn{display:none!important}
 </style>
 </head>
 <body>
@@ -481,6 +501,7 @@
     </button>
     <div class="msg" id="loginMsg"></div>
     <div class="note">新帳號登入後需經審核才能使用<br>本系統供永鑫車業內部管理新車登記資料使用</div>
+    <div class="note"><button type="button" id="offLink">伺服器連不上？用電腦裡的備份檔查看資料</button></div>
     <div class="note"><a href="/privacy">隱私權政策</a>　・　<a href="/terms">服務條款</a></div>
   </div>
 </div>
@@ -515,6 +536,9 @@
       </div>
       <button id="statsBtn">統計</button>
       <button id="exportBtn">匯出 CSV</button>
+      <button id="backupBtn" class="adminonly" title="把所有資料下載成一個備份檔存到電腦">備份下載</button>
+      <button id="restoreBtn" class="adminonly" title="用備份檔把資料寫回資料庫">還原備份</button>
+      <input type="file" id="restoreFile" accept=".json,application/json" style="display:none">
       <button class="pri" id="addBtn">＋ 新增記錄</button>
     </div>
     <div class="chip" id="fchip"><span id="fchipText"></span><button type="button" id="fchipX" aria-label="清除篩選">✕</button></div>
@@ -754,6 +778,19 @@
   <div class="stwrap"><table class="stable"><thead id="sHead"></thead><tbody id="sBody"></tbody></table></div>
   <div class="sthint">依「日期」欄位統計。點任一數字可查看那些記錄。</div>
 </div>
+<div id="offv" aria-hidden="true">
+  <div class="ofwrap">
+    <div class="ofhead">
+      <h2>離線檢視（備份檔）</h2>
+      <button type="button" id="ofPick">選擇備份檔</button>
+      <button type="button" id="ofClose">關閉</button>
+    </div>
+    <div class="ofwarn">這裡只讀取電腦裡的備份檔，不會連到伺服器，也不能修改資料。資料只存在這個分頁，關閉或重新整理就清掉。<br>伺服器恢復後，用管理員帳號登入，按「還原備份」就能把資料寫回去。</div>
+    <input type="file" id="ofFile" accept=".json,application/json" style="display:none">
+    <div id="ofBody"><div class="ofpick">請選擇之前「備份下載」存下來的檔案<br>（檔名像：永鑫車業備份_2026-12-12.json）</div></div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 <div class="salmodal" id="salModal" role="dialog" aria-modal="true" aria-label="薪資確認單">
   <div class="saltop"><button type="button" id="salBack">← 返回</button><b id="salTitle">薪資確認單</b></div>
@@ -844,6 +881,120 @@
 <div id="salaryPrint" aria-hidden="true"></div>
 
 <script>
+/* ======== 離線檢視：不依賴 supabase，伺服器或 CDN 壞掉也能開 ======== */
+const oldCarText = r => r.old_car_scrapped ? "舊車已報廢" : (r.has_old_car ? "有" : "無");
+const CSV_COLS = [
+  ["record_date","日期"],["owner_name","車主姓名"],["birth_date","出生日期"],["national_id","身分證字號"],
+  ["addr_city","縣市"],["addr_district","鄉鎮市區"],["addr_village","村里"],["addr_street","地址"],["addr_section","段"],
+  ["addr_lane","巷"],["addr_alley","弄"],["addr_number","號"],["addr_floor","樓"],["addr_room","室"],
+  ["phone","聯絡電話"],["subsidy_amount","公司政府補助金額"],["brand","廠牌款式"],["plate_number","牌照號碼"],
+  ["vin","車身號碼"],["engine_number","引擎號碼"],["issue_date","發照日期"],["displacement","排氣量"],
+  ["dealer","經銷商"],["has_old_car","有沒有舊車"],["remarks","備註"],["created_at","建立時間"]
+];
+
+(function(){
+  const g = id => document.getElementById(id);
+  const h = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const tz = (d,o) => new Intl.DateTimeFormat("zh-TW",{timeZone:"Asia/Taipei",...o}).format(new Date(d));
+  const dayOf = t => new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Taipei"}).format(new Date(t));
+  const hm = t => tz(t,{hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+  const mins = x => x.clock_out ? Math.max(0,Math.round((Date.parse(x.clock_out)-Date.parse(x.clock_in))/60000)) : 0;
+  const hmt = m => `${Math.floor(m/60)} 小時 ${m%60} 分`;
+  const money = v => (v||v===0) ? String(v).replace(/\B(?=(\d{3})+(?!\d))/g,",") : "";
+  const LV = {full:"全天",am:"上午",pm:"下午"}, ST = {pending:"待審核",approved:"已核准",rejected:"已駁回"};
+  let D = null, tab = "car", sel = null;
+
+  function parse(text){
+    const o = JSON.parse(text);
+    if(!o || o.app !== "yongxin" || !o.tables) throw new Error("這不是永鑫車業的備份檔");
+    return o;
+  }
+  window.yxParseBackup = parse;
+
+  function csvDownload(name, head, rows){
+    const cell = v => { if(v===null||v===undefined) return ""; if(typeof v==="boolean") v = v?"有":"無"; v=String(v); return /[",\n]/.test(v)?`"${v.replace(/"/g,'""')}"`:v; };
+    const csv = "﻿" + [head.join(","), ...rows.map(r=>r.map(cell).join(","))].join("\r\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+    a.download = name; a.click();
+  }
+
+  function render(){
+    const body = g("ofBody");
+    if(!D){ return; }
+    const t = D.tables, when = D.exported_at ? tz(D.exported_at,{year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}) : "不明";
+    const cnt = k => (t[k]||[]).length;
+    body.innerHTML = `<div class="ofcnt">備份時間：${h(when)}　新車記錄 ${cnt("vehicle_records")} 筆・打卡 ${cnt("punch_sessions")} 筆・請假 ${cnt("leave_requests")} 筆</div>
+      <div class="oftabs">
+        <button type="button" data-t="car" class="${tab==="car"?"on":""}">新車記錄</button>
+        <button type="button" data-t="att" class="${tab==="att"?"on":""}">出勤打卡</button>
+        <button type="button" data-t="lv" class="${tab==="lv"?"on":""}">請假</button>
+      </div><div id="ofTab"></div>`;
+    body.querySelectorAll(".oftabs button").forEach(b=>b.onclick=()=>{ tab=b.dataset.t; sel=null; render(); });
+    ({car:tabCar, att:tabAtt, lv:tabLv})[tab]();
+  }
+
+  function tabCar(){
+    const rows = (D.tables.vehicle_records||[]).slice().sort((a,b)=>String(b.record_date).localeCompare(String(a.record_date)));
+    g("ofTab").innerHTML = `<div class="ofbar"><input id="ofQ" placeholder="搜尋車主、牌照、車身號碼、電話…"><button type="button" id="ofCsv">匯出 CSV</button></div>
+      <div id="ofDet"></div><div class="tablewrap"><table><thead><tr><th>日期</th><th>車主姓名</th><th>聯絡電話</th><th>廠牌</th><th>牌照號碼</th><th>車身號碼</th><th>發照日期</th><th>排氣量</th><th>經銷商</th><th>補助金額</th><th>舊車</th></tr></thead><tbody id="ofRows"></tbody></table></div><div class="ofcnt" id="ofN"></div>`;
+    let shown = rows;
+    const draw = ()=>{
+      const q = g("ofQ").value.trim().toLowerCase();
+      shown = !q ? rows : rows.filter(r=>[r.owner_name,r.plate_number,r.vin,r.phone,r.engine_number,r.national_id].some(v=>String(v||"").toLowerCase().includes(q)));
+      g("ofRows").innerHTML = shown.slice(0,500).map((r,i)=>`<tr data-i="${i}" style="cursor:pointer"><td>${h(r.record_date)}</td><td><b>${h(r.owner_name)}</b></td><td>${h(r.phone)}</td><td>${h(r.brand)}</td><td>${h(r.plate_number)}</td><td>${h(r.vin)}</td><td>${h(r.issue_date)}</td><td>${h(r.displacement)}</td><td>${h(r.dealer)}</td><td>${h(money(r.subsidy_amount))}</td><td>${h(oldCarText(r))}</td></tr>`).join("") || `<tr><td colspan="11" style="text-align:center;color:var(--sub)">沒有資料</td></tr>`;
+      g("ofN").textContent = `共 ${shown.length} 筆` + (shown.length>500?"（畫面只列前 500 筆，請用搜尋縮小，匯出 CSV 則是全部）":"");
+      g("ofRows").querySelectorAll("tr[data-i]").forEach(tr=>tr.onclick=()=>{
+        const r = shown[+tr.dataset.i];
+        const addr = ["addr_city","addr_district","addr_village","addr_street"].map(k=>r[k]||"").join("")
+          + [["addr_section","段"],["addr_lane","巷"],["addr_alley","弄"],["addr_number","號"],["addr_floor","樓"],["addr_room","室"]].map(([k,u])=>r[k]?r[k]+(String(r[k]).endsWith(u)?"":u):"").join("");
+        g("ofDet").innerHTML = `<div class="ofdet"><b>車主</b>${h(r.owner_name)}　<b>出生日期</b>${h(r.birth_date)}　<b>身分證</b>${h(r.national_id)}<br><b>地址</b>${h(addr)}<br><b>電話</b>${h(r.phone)}　<b>廠牌款式</b>${h(r.brand)}　<b>牌照</b>${h(r.plate_number)}<br><b>車身號碼</b>${h(r.vin)}　<b>引擎號碼</b>${h(r.engine_number)}<br><b>發照日期</b>${h(r.issue_date)}　<b>排氣量</b>${h(r.displacement)}　<b>經銷商</b>${h(r.dealer)}<br><b>補助金額</b>${h(money(r.subsidy_amount))}　<b>舊車</b>${h(oldCarText(r))}<br><b>備註</b>${h(r.remarks)}</div>`;
+        g("ofDet").scrollIntoView({block:"nearest"});
+      });
+    };
+    g("ofQ").oninput = draw; draw();
+    g("ofCsv").onclick = ()=>{ csvDownload(`永鑫車業新車記錄_離線_${dayOf(Date.now())}.csv`, CSV_COLS.map(c=>c[1]), shown.map(r=>CSV_COLS.map(c=>c[0]==="has_old_car"?oldCarText(r):r[c[0]]))); };
+  }
+
+  function tabAtt(){
+    const ses = D.tables.punch_sessions||[];
+    const months = [...new Set(ses.map(x=>dayOf(x.clock_in).slice(0,7)))].sort().reverse();
+    if(!months.length){ g("ofTab").innerHTML = `<div class="ofpick">備份裡沒有打卡資料</div>`; return; }
+    g("ofTab").innerHTML = `<div class="ofbar"><select id="ofM">${months.map(m=>`<option>${m}</option>`).join("")}</select><button type="button" id="ofCsv">匯出這個月 CSV</button></div><div id="ofSum"></div><div class="tablewrap"><table><thead><tr><th>日期</th><th>姓名</th><th>上班</th><th>下班</th><th>工時</th></tr></thead><tbody id="ofRows"></tbody></table></div>`;
+    let list = [];
+    const draw = ()=>{
+      const m = g("ofM").value;
+      list = ses.filter(x=>dayOf(x.clock_in).startsWith(m)).sort((a,b)=>a.clock_in<b.clock_in?-1:1);
+      const per = {};
+      list.forEach(x=>{ const k = x.name||x.email; (per[k] ||= {d:new Set(),m:0}); per[k].d.add(dayOf(x.clock_in)); per[k].m += mins(x); });
+      g("ofSum").innerHTML = `<div class="ofdet">` + (Object.entries(per).map(([k,v])=>`<b>${h(k)}</b>出勤 ${v.d.size} 天・總工時 ${hmt(v.m)}`).join("<br>") || "沒有資料") + `</div>`;
+      g("ofRows").innerHTML = list.map(x=>`<tr><td>${dayOf(x.clock_in)}</td><td>${h(x.name||x.email)}</td><td>${hm(x.clock_in)}</td><td>${x.clock_out?hm(x.clock_out):"（沒打下班）"}</td><td>${x.clock_out?hmt(mins(x)):""}</td></tr>`).join("");
+    };
+    g("ofM").onchange = draw; draw();
+    g("ofCsv").onclick = ()=>csvDownload(`永鑫車業打卡_${g("ofM").value}.csv`, ["日期","姓名","Email","上班","下班","工時(分鐘)"], list.map(x=>[dayOf(x.clock_in),x.name,x.email,hm(x.clock_in),x.clock_out?hm(x.clock_out):"",x.clock_out?mins(x):""]));
+  }
+
+  function tabLv(){
+    const lv = (D.tables.leave_requests||[]).slice().sort((a,b)=>String(b.start_date).localeCompare(String(a.start_date)));
+    g("ofTab").innerHTML = `<div class="tablewrap"><table><thead><tr><th>姓名</th><th>類別</th><th>日期</th><th>時段</th><th>狀態</th><th>事由</th><th>駁回原因</th></tr></thead><tbody>${
+      lv.map(x=>`<tr><td>${h(x.name||x.email)}</td><td>${h(x.type)}</td><td>${h(x.start_date)}${x.end_date&&x.end_date!==x.start_date?" ~ "+h(x.end_date):""}</td><td>${h(LV[x.day_part]||"全天")}</td><td>${h(ST[x.status]||x.status)}</td><td>${h(x.note)}</td><td>${h(x.reject_reason)}</td></tr>`).join("") || `<tr><td colspan="7" style="text-align:center;color:var(--sub)">備份裡沒有請假資料</td></tr>`}</tbody></table></div>`;
+  }
+
+  const ov = g("offv");
+  const open = ()=>{ ov.classList.add("show"); ov.setAttribute("aria-hidden","false"); };
+  g("offLink").onclick = open;
+  window.addEventListener("load", ()=>{ if(typeof supabase === "undefined") g("loginMsg").textContent = "連不上伺服器元件，可以改用備份檔查看資料"; });
+  g("ofClose").onclick = ()=>{ ov.classList.remove("show"); ov.setAttribute("aria-hidden","true"); };
+  g("ofPick").onclick = ()=>g("ofFile").click();
+  g("ofBody").addEventListener("click", e=>{ if(e.target.closest(".ofpick")) g("ofFile").click(); });
+  g("ofFile").onchange = async e=>{
+    const f = e.target.files[0]; e.target.value = ""; if(!f) return;
+    try{ D = parse(await f.text()); tab = "car"; render(); }
+    catch(err){ alert(err instanceof SyntaxError ? "檔案內容讀不懂，可能不是完整的備份檔" : err.message); }
+  };
+})();
+</script>
+<script>
 const SUPABASE_URL = "https://vuffwrcaanoiaymibofm.supabase.co";
 const SUPABASE_KEY = "sb_publishable_sg_pMhNDAhnDM4VJYIsbDw_0dzF00e-";
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -859,7 +1010,6 @@ let page = 0, total = 0, editingId = null, term = "";
 const $ = id => document.getElementById(id);
 // 千分位：12000 → 12,000
 // 舊車狀態：有 / 無 / 舊車已報廢
-const oldCarText = r => r.old_car_scrapped ? "舊車已報廢" : (r.has_old_car ? "有" : "無");
 const money = v => { const d = String(v ?? "").replace(/[^0-9]/g, "").replace(/^0+(?=\d)/, ""); return d ? d.replace(/\B(?=(\d{3})+(?!\d))/g, ",") : ""; };
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";setTimeout(()=>e.style.display="none",2200)}
@@ -933,7 +1083,7 @@ function showWaiting(session, me){
 }
 $("waitRetry").onclick = async ()=>{ const {data} = await sb.auth.getSession(); showApp(data.session); };
 $("waitLogout").onclick = ()=>$("logout").click();
-sb.auth.getSession().then(({data})=>showApp(data.session));
+sb.auth.getSession().then(({data})=>showApp(data.session)).catch(()=>{ $("login").style.display = ""; $("loginMsg").textContent = "連不上伺服器，可以改用備份檔查看資料"; });
 sb.auth.onAuthStateChange((_e,s)=>{ if(!s) showApp(null); });
 
 $("googleBtn").addEventListener("click", async ()=>{
@@ -2468,14 +2618,7 @@ $("paBack").onclick = goHome;
 $("toAdmin").onclick = ()=>{ location.hash = "#/punch"; };
 
 /* ---------- CSV export (all matching rows) ---------- */
-const CSV_COLS = [
-  ["record_date","日期"],["owner_name","車主姓名"],["birth_date","出生日期"],["national_id","身分證字號"],
-  ["addr_city","縣市"],["addr_district","鄉鎮市區"],["addr_village","村里"],["addr_street","地址"],["addr_section","段"],
-  ["addr_lane","巷"],["addr_alley","弄"],["addr_number","號"],["addr_floor","樓"],["addr_room","室"],
-  ["phone","聯絡電話"],["subsidy_amount","公司政府補助金額"],["brand","廠牌款式"],["plate_number","牌照號碼"],
-  ["vin","車身號碼"],["engine_number","引擎號碼"],["issue_date","發照日期"],["displacement","排氣量"],
-  ["dealer","經銷商"],["has_old_car","有沒有舊車"],["remarks","備註"],["created_at","建立時間"]
-];
+// CSV_COLS 在上面獨立的離線檢視 script 裡
 $("exportBtn").onclick = async ()=>{
   $("exportBtn").disabled = true;
   let all = [], from = 0;
@@ -2492,6 +2635,62 @@ $("exportBtn").onclick = async ()=>{
   a.href = URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
   a.download = `永鑫車業新車記錄_${new Date().toISOString().slice(0,10)}.csv`; a.click();
   $("exportBtn").disabled = false; toast(`已匯出 ${all.length} 筆`);
+};
+
+/* ---------- 備份下載 / 還原備份（管理員） ---------- */
+const BK_TABLES = [["vehicle_records",["record_date","id"]],["punch_employees",["email"]],["punch_sessions",["id"]],["leave_requests",["id"]],["punch_holidays",["day"]],["punch_settings",["id"]],["punches",["id"]]];
+const BK_OPTIONAL = ["punches"];
+async function bkFetchAll(table, cols){
+  let all = [], from = 0;
+  while(true){
+    let q = sb.from(table).select("*"); cols.forEach(c=>{ q = q.order(c,{ascending:true}); });
+    const {data,error} = await q.range(from, from+999);
+    if(error) throw new Error(`${table}：${error.message}`);
+    all = all.concat(data); if(data.length<1000) break; from += 1000;
+  }
+  return all;
+}
+$("backupBtn").onclick = async ()=>{
+  if(!isAdmin) return;
+  const b = $("backupBtn"); b.disabled = true; b.textContent = "備份中…";
+  try{
+    const tables = {};
+    for(const [t,cols] of BK_TABLES){
+      try{ tables[t] = await bkFetchAll(t, cols); }
+      catch(e){ if(BK_OPTIONAL.includes(t)) tables[t] = []; else throw e; }
+    }
+    const json = JSON.stringify({app:"yongxin", version:1, exported_at:new Date().toISOString(), tables});
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([json],{type:"application/json"}));
+    a.download = `永鑫車業備份_${todayTpe()}.json`; a.click();
+    toast(`已下載備份：新車 ${tables.vehicle_records.length} 筆、打卡 ${tables.punch_sessions.length} 筆、請假 ${tables.leave_requests.length} 筆`);
+  }catch(e){ toast("備份失敗：" + e.message); }
+  finally{ b.disabled = false; b.textContent = "備份下載"; }
+};
+$("restoreBtn").onclick = ()=>{ if(isAdmin) $("restoreFile").click(); };
+$("restoreFile").onchange = async e=>{
+  const f = e.target.files[0]; e.target.value = ""; if(!f || !isAdmin) return;
+  let bk;
+  try{ bk = window.yxParseBackup(await f.text()); }
+  catch(err){ toast(err instanceof SyntaxError ? "檔案內容讀不懂，可能不是完整的備份檔" : err.message); return; }
+  const t = bk.tables, n = k => (t[k]||[]).length;
+  const when = bk.exported_at ? tpe(new Date(bk.exported_at), {year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}) : "不明";
+  if(!confirm(`備份時間：${when}\n新車記錄 ${n("vehicle_records")} 筆、人員 ${n("punch_employees")} 位、打卡 ${n("punch_sessions")} 筆、請假 ${n("leave_requests")} 筆、公休日 ${n("punch_holidays")} 天\n\n還原會把這些資料寫回資料庫：相同的紀錄會被備份內容覆蓋，備份裡沒有的資料不會被刪除。\n確定要還原嗎？`)) return;
+  const b = $("restoreBtn"); b.disabled = true; b.textContent = "還原中…";
+  try{
+    const cars = t.vehicle_records || [];
+    for(let i=0; i<cars.length; i+=200){
+      const {error} = await sb.from("vehicle_records").upsert(cars.slice(i,i+200), {onConflict:"id"});
+      if(error) throw new Error("新車記錄：" + error.message);
+    }
+    const att = {};
+    ["punch_employees","punch_sessions","leave_requests","punch_holidays","punch_settings"].forEach(k=>{ att[k] = t[k] || []; });
+    const {data,error} = await sb.rpc("admin_restore_attendance", {p: att});
+    if(error) throw new Error("出勤資料：" + error.message);
+    await loadCalendar(); load();
+    toast(`還原完成：新車 ${cars.length} 筆、人員 ${data.employees}、打卡 ${data.sessions}、請假 ${data.leaves}、公休日 ${data.holidays}`);
+  }catch(err){ toast("還原失敗：" + err.message); }
+  finally{ b.disabled = false; b.textContent = "還原備份"; }
 };
 </script>
 </body>
