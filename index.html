@@ -204,6 +204,7 @@
   header button{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25);color:#fff;padding:7px 14px}
   header button:hover{background:rgba(255,255,255,.22)}
   main{max-width:1200px;margin:0 auto;padding:18px}
+  @media(min-width:1280px){main{max-width:min(1680px,96vw);padding:22px 28px}}
   .bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
   .bar .search{flex:1;min-width:220px;position:relative}
   .bar .search input{padding-left:38px}
@@ -425,7 +426,7 @@
   .card b{display:block;font-size:19px;color:var(--navy)}
   .card span{display:block;color:var(--sub);font-size:14px;margin-top:4px}
   header h1{cursor:pointer}
-  body.tech .adminonly,body.tech #exportBtn,body.tech td.act button.danger,body.tech #delBtn,body.tech #vDel{display:none!important}
+  body.tech .adminonly,body.tech #exportBtn,body.tech #addBtn,body.tech #editBtn,body.tech td.act button,body.tech #delBtn,body.tech #vDel{display:none!important}
   /* ---------- 出勤與請假查詢 ---------- */
   .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px}
   .tiles button,.allbtn{border:0;border-radius:8px;box-shadow:0 0 14px rgba(27,33,64,.13)}
@@ -1372,6 +1373,7 @@ $("prev").onclick=()=>{page--;load()}; $("next").onclick=()=>{page++;load()};
 
 $("rows").addEventListener("click", async e=>{
   const ed = e.target.dataset.edit, del = e.target.dataset.del;
+  if((ed || del) && !isAdmin) return toast("技師只能查看，不能編輯");
   const tr = e.target.closest("tr[data-id]");
   if(!ed && !del && tr){ location.hash = "#/view/" + tr.dataset.id; return; }
   if(ed) location.hash = "#/edit/" + ed;
@@ -1734,6 +1736,10 @@ async function getRecord(id){
 async function route(){
   if($("app").style.display === "none") return hideForm();
   const h = location.hash, m = h.match(/^#\/edit\/(.+)$/), v = h.match(/^#\/view\/(.+)$/);
+  if(!isAdmin){   // 技師只能看：新增、編輯的網址一律導回
+    if(h === "#/new") return location.replace("#/");
+    if(m) return location.replace("#/view/" + m[1]);
+  }
   if(!h.startsWith("#/") || h === "#/home" || ((h === "#/punch" || h === "#/backup") && !isAdmin)){ showPage("home"); }
   else if(isAdmin && (h === "#/clock" || h === "#/absence")){ return location.replace("#/punch"); }   // 管理員不打卡，直接進管理
   else if(h === "#/clock"){ showPage("clockPage"); showClock(); }      // 打卡不限時段，隨時都能進打卡頁
@@ -1851,6 +1857,7 @@ $("vBack").onclick = goList;
 $("pdfBtn").onclick = exportPdf;
 $("editBtn").onclick = ()=>{ if(viewingId) location.hash = "#/edit/" + viewingId; };
 $("delBtn").onclick = async ()=>{
+  if(!isAdmin) return toast("技師只能查看，不能編輯");
   if(!editingId) return;
   const r = (window._rows && window._rows[editingId]) || {};
   if(!confirm(`確定刪除「${r.owner_name || "這筆"}」記錄？此動作無法復原。`)) return;
@@ -1939,6 +1946,7 @@ f.addEventListener("submit", async e=>{
     return;
   }
 
+  if(!isAdmin) return toast("技師只能查看，不能編輯");
   $("saveBtn").disabled = true;
   const res = editingId
     ? await sb.from("vehicle_records").update(row).eq("id",editingId).select().single()
