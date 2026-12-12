@@ -768,6 +768,7 @@
     <div class="salsec"><h4 id="salDetailTitle">本月薪資明細（元）</h4>
     <div class="salgrid" id="salItems"></div></div>
     <div class="salsec"><h4 id="salNetTitle">本月實領金額</h4>
+    <div class="note" style="text-align:left;margin:0 0 8px">自動計算：本薪、加班費、獎金相加，扣掉勞保、健保、團保。改上面的金額會重算，也可以直接改這一格。</div>
     <div class="salgrid">
       <label class="salf">金額（元）<input id="salNet" inputmode="decimal" autocomplete="off"></label>
       <label class="salf">備註<input id="salNetNote" maxlength="60" autocomplete="off"></label>
@@ -2169,6 +2170,18 @@ $("seDel").onclick = async ()=>{
 const SAL_ITEMS = [["本薪",""],["加班費",""],["半年獎金",""],["勞保","三個月繳一次錢"],["健保",""],["團保","一年一次錢"],["新車獎金",""],["過年紅包 / 半年獎金",""]];
 $("salItems").innerHTML = SAL_ITEMS.map(([n],i)=>`<label class="salf">${esc(n)}（金額）<input id="salA${i}" inputmode="decimal" autocomplete="off"></label><label class="salf">${esc(n)}（備註）<input id="salN${i}" maxlength="40" autocomplete="off"></label>`).join("");
 let salCur = null;
+/* 實領金額 = 本薪＋加班費＋各種獎金 − 勞保、健保、團保；改上面任何金額就重算，也可以直接改實領欄 */
+const SAL_DEDUCT = ["勞保","健保","團保"];
+const salNum = v => { const t = String(v).trim().replace(/,/g,""); return t !== "" && !isNaN(t) ? Number(t) : null; };
+function salNetCalc(){
+  let any = false, sum = 0;
+  SAL_ITEMS.forEach(([n],i)=>{
+    const v = salNum($("salA"+i).value); if(v === null) return;
+    any = true; sum += SAL_DEDUCT.includes(n) ? -Math.abs(v) : v;
+  });
+  $("salNet").value = any ? String(Math.round(sum * 100) / 100) : "";
+}
+SAL_ITEMS.forEach((_,i)=> $("salA"+i).addEventListener("input", salNetCalc));
 async function openSalary(email){
   const r = atCtx; if(!r) return;
   const {data,error} = await sb.rpc("attendance_stats", {p_from:r.p_from, p_to:r.p_to});
