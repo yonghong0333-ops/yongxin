@@ -303,6 +303,12 @@
   .plist small{color:var(--sub);display:block}
   .prowf{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
   .prowf input{flex:1;min-width:140px;width:auto}
+  .wdrow{display:flex;flex-wrap:wrap;gap:8px}
+  .wdrow label{cursor:pointer}
+  .wdrow input{position:absolute;opacity:0;width:0;height:0}
+  .wdrow span{display:block;min-width:42px;text-align:center;padding:9px 0;border:1px solid var(--line);border-radius:10px;font-weight:600}
+  .wdrow input:checked+span{background:var(--pri);border-color:var(--pri);color:#fff}
+  .wdrow input:focus-visible+span{outline:3px solid #cfd8fb}
   .pplace{text-align:center;font-size:13.5px;color:var(--sub);margin:0 0 10px;min-height:20px}
   .pplace.ok{color:#1d7a46}
   .pplace.bad{color:var(--danger)}
@@ -621,6 +627,14 @@
     </form>
   </div>
   <div class="pcard">
+    <h3>公休日</h3>
+    <div class="note" style="text-align:left;margin-top:0">每週固定公休（勾選的星期不算出勤、請假不計天數）：</div>
+    <div class="wdrow" id="wdRow"></div>
+    <div class="note" style="text-align:left">特別公休日（國定假日、店休等）：</div>
+    <form class="prowf" id="holForm"><input type="date" id="holDay" required><input id="holNote" maxlength="30" placeholder="說明（選填）"><button class="pri" type="submit">新增</button></form>
+    <ul class="plist" id="holList"></ul>
+  </div>
+  <div class="pcard">
     <h3>店面位置與網路</h3>
     <div id="setInfo"></div>
     <div class="note" style="text-align:left">請人在店裡、手機連著店內 WiFi 時按下面的按鈕。店裡 IP 變動導致大家打不了卡時，重新設定一次即可。</div>
@@ -740,8 +754,7 @@
     <div class="salgrid">
       <label class="salf">開始計算日<input type="date" id="salFrom"></label>
       <label class="salf">結算日<input type="date" id="salTo"></label>
-      <label class="salf">其他公休（天）<input id="salHol" inputmode="decimal" autocomplete="off" value="0"></label>
-      <label class="salf">週日<select id="salSun"><option value="1">公休（不計）</option><option value="0">要上班</option></select></label>
+      <label class="salf">特別公休（天）<input id="salHol" inputmode="decimal" autocomplete="off" value="0"></label>
       <label class="salf"><span id="salReqLabel">本月應出勤天數</span><input id="salReq" inputmode="decimal" autocomplete="off"></label>
       <label class="salf">實際出勤天數<input id="salPres" inputmode="decimal" autocomplete="off"></label>
       <label class="salf">特休 / 年假（天）<input id="salAnn" inputmode="decimal" autocomplete="off"></label>
@@ -885,7 +898,7 @@ async function showApp(session){
   $("login").style.display = session ? "none" : "";
   $("app").style.display = inside ? "" : "none";
   $("waiting").style.display = session && !inside ? "" : "none";
-  if(inside){ $("who").textContent = session.user.email; load(); route(); if(admin) countPending(); autoPunch(); return; }
+  if(inside){ await loadCalendar(); $("who").textContent = session.user.email; load(); route(); if(admin) countPending(); autoPunch(); return; }
   hideForm();
   if(session) showWaiting(session, me);
 }
@@ -1689,13 +1702,23 @@ function dayList(a, b){
   for(let t = Date.parse(a + "T00:00:00Z"), e = Date.parse(b + "T00:00:00Z"); t <= e; t += 864e5) out.push(new Date(t).toISOString().slice(0,10));
   return out;
 }
-const isSun = d => new Date(d + "T00:00:00Z").getUTCDay() === 0;
+/* 公休日：每週固定公休（預設週日，可自行設定）＋ 管理員登記的特別公休日 */
+let CAL = {off:[0], hol:new Map()};
+const WD = ["日","一","二","三","四","五","六"];
+const isWeeklyOff = d => CAL.off.includes(new Date(d + "T00:00:00Z").getUTCDay());
+const isOff = d => isWeeklyOff(d) || CAL.hol.has(d);
+async function loadCalendar(){
+  const {data,error} = await sb.rpc("punch_calendar");
+  if(error || !data) return;
+  CAL = {off:data.off || [0], hol:new Map((data.holidays || []).map(h=>[h.day, h.note]))};
+  if(typeof renderHolidays === "function") renderHolidays();
+}
 const isHalf = r => r.day_part === "am" || r.day_part === "pm";
-/* 請假天數（與資料庫統計一致）：全天 1 天、上午/下午 0.5 天，週日公休不計；可指定只算某段期間 */
+/* 請假天數（與資料庫統計一致）：全天 1 天、上午/下午 0.5 天，公休日不計；可指定只算某段期間 */
 function leaveDays(r, from, to){
   const a = from && from > r.start_date ? from : r.start_date, b = to && to < r.end_date ? to : r.end_date;
   if(b < a) return 0;
-  return dayList(a, b).filter(d=>!isSun(d)).length * (isHalf(r) ? 0.5 : 1);
+  return dayList(a, b).filter(d=>!isOff(d)).length * (isHalf(r) ? 0.5 : 1);
 }
 const fmtDays = n => String(Math.round(Number(n) * 10) / 10);
 const lvRange = r => (r.start_date === r.end_date ? md(r.start_date) : `${md(r.start_date)}–${md(r.end_date)}`) + (isHalf(r) ? ` ${PART_TEXT[r.day_part]}` : "");
@@ -1762,8 +1785,8 @@ function showLvDays(){
   if(half || $("lvTo").value < $("lvFrom").value) $("lvTo").value = $("lvFrom").value;
   const r = {start_date:$("lvFrom").value, end_date:$("lvTo").value, day_part:part};
   if(!r.start_date || !r.end_date){ $("lvDays").textContent = "請選擇日期"; return; }
-  const sun = dayList(r.start_date, r.end_date).some(isSun);
-  $("lvDays").textContent = `共 ${fmtDays(leaveDays(r))} 天` + (sun ? "（週日公休不計）" : "");
+  const sun = dayList(r.start_date, r.end_date).some(isOff);
+  $("lvDays").textContent = `共 ${fmtDays(leaveDays(r))} 天` + (sun ? "（公休日不計）" : "");
 }
 function resetLvForm(){
   $("lvFrom").value = $("lvTo").value = todayTpe();
@@ -2002,7 +2025,7 @@ async function showAdMonth(r, keepScroll){
     const ps = byDay[d] || [], ls = lvDay[d] || [];
     const tags = ls.map(x=>`<span class="adtag lv">${esc(x.type)}${isHalf(x) ? PART_TEXT[x.day_part] : ""}</span>`);
     if(ps.length) tags.push(`<span class="adtag">工時 ${hmShort(ps.reduce((a,s)=>a + sesMins(s), 0))}</span>`);
-    else if(!ls.length) tags.push(`<span class="adtag off">${isSun(d) ? "週日" : d === today ? "今天尚未打卡" : "沒有打卡"}</span>`);
+    else if(!ls.length) tags.push(`<span class="adtag off">${isOff(d) ? (CAL.hol.get(d) || "公休") : d === today ? "今天尚未打卡" : "沒有打卡"}</span>`);
     const open = ps.some(s=>!s.clock_out) && d !== today;
     rows.push(`<div class="adday"><div class="t"><b>${md(d)}（${wkday(d)}）</b><span>${tags.join(" ")}</span></div>
       <div class="adps">${ps.map(s=>`<button type="button" class="adses${s.clock_out ? "" : " open"}" data-ses="${s.id}">${hhmm(s.clock_in)} - ${s.clock_out ? hhmm(s.clock_out) : "未打下班"}<b>✎</b></button>`).join("")}<button type="button" class="adadd" data-addday="${d}">＋ 補卡</button></div>
@@ -2127,16 +2150,20 @@ async function openSalary(email){
   $("salNet").value = ""; $("salNetNote").value = "";
   const today = todayTpe();
   $("salFrom").value = r.p_from; $("salTo").value = r.p_to < today ? r.p_to : today;
-  $("salHol").value = "0"; $("salSun").value = "1"; $("salAnn").value = "";
+  $("salAnn").value = ""; salHolAuto();
   salFill(x);
   openPage($("salModal"));
 }
-/* 依「開始計算日～結算日」算：應出勤天數 = 期間天數 − 週日（可選）− 其他公休；實際出勤與請假也照這段期間重算 */
+/* 依「開始計算日～結算日」算：應出勤天數 = 期間天數 − 每週公休 − 特別公休；實際出勤與請假也照這段期間重算 */
+const salHolAuto = ()=>{   // 期間內的特別公休日（落在每週公休的不重複算）
+  const a = $("salFrom").value, b = $("salTo").value;
+  $("salHol").value = a && b && b >= a ? dayList(a, b).filter(d=>CAL.hol.has(d) && !isWeeklyOff(d)).length : 0;
+};
 function salReqDays(){
   const a = $("salFrom").value, b = $("salTo").value;
   if(!a || !b || b < a) return "";
   const hol = Number($("salHol").value) || 0;
-  const n = dayList(a, b).filter(d=> $("salSun").value === "1" ? !isSun(d) : true).length;
+  const n = dayList(a, b).filter(d=>!isWeeklyOff(d)).length;
   return fmtDays(Math.max(0, n - hol));
 }
 function salFill(x){
@@ -2147,12 +2174,12 @@ function salFill(x){
 async function salRecalc(){
   const a = $("salFrom").value, b = $("salTo").value;
   if(!salCur || !a || !b || b < a) return toast("結算日要晚於開始計算日");
-  $("salReq").value = salReqDays();
+  salHolAuto(); $("salReq").value = salReqDays();
   const {data,error} = await sb.rpc("attendance_stats", {p_from:a, p_to:b});
   if(error) return toast(error.message);
   const x = data.find(v=>v.email === salCur.email); if(x) salFill(x);
 }
-["salFrom","salTo","salSun"].forEach(id=> $(id).onchange = salRecalc);
+["salFrom","salTo"].forEach(id=> $(id).onchange = salRecalc);
 $("salHol").oninput = ()=>{ $("salReq").value = salReqDays(); };
 const salMoney = v => { const t = String(v).trim().replace(/,/g,""); return t !== "" && !isNaN(t) ? Number(t).toLocaleString("en-US") : v.trim(); };
 function salaryHtml(){
@@ -2170,7 +2197,7 @@ function salaryHtml(){
   <tr><td class="n">${unit}實領金額</td><td class="y amt" style="font-size:14pt;font-weight:700;height:10mm">${esc(salMoney($("salNet").value))}</td><td class="n">備註　<span style="font-weight:400;font-size:10pt">${val("salNetNote")}</span></td></tr></table>
   <table><colgroup><col style="width:27%"><col style="width:23%"><col style="width:25%"><col style="width:25%"></colgroup>
   <tr><td class="h" colspan="4">${unit}出勤與休假</td></tr>
-  <tr><td class="c">計算期間</td><td class="y c" colspan="3">${val("salFrom")} 至 ${val("salTo")}（${$("salSun").value === "1" ? "週日公休" : "週日上班"}，其他公休 ${esc(String(Number($("salHol").value) || 0))} 天）</td></tr>
+  <tr><td class="c">計算期間</td><td class="y c" colspan="3">${val("salFrom")} 至 ${val("salTo")}（${CAL.off.length ? "每週公休：週" + CAL.off.map(i=>WD[i]).join("、週") : "每週無固定公休"}，特別公休 ${esc(String(Number($("salHol").value) || 0))} 天）</td></tr>
   <tr><td class="c">${unit}應出勤天數</td><td class="y c">${val("salReq")}</td><td class="c">實際出勤天數</td><td class="y c">${val("salPres")}</td></tr>
   <tr><td class="c">特休 / 年假（天）</td><td class="y c">${val("salAnn")}</td><td class="c">病假 / 事假（天）</td><td class="y c">${val("salLeave")}</td></tr></table>
   <table><colgroup><col style="width:27%"><col style="width:73%"></colgroup>
@@ -2226,7 +2253,7 @@ function showPunchAdmin(){
   $("punchAdmin").classList.add("show");
   window.scrollTo(0,0);
   if(!$("paDay").value) $("paDay").value = todayTpe();
-  loadDay(); loadEmployees(); loadSettings(); loadLeaveAdmin(); loadApprovedLeaves(); loadAttendance();
+  loadDay(); loadEmployees(); loadSettings(); loadCalendar(); loadLeaveAdmin(); loadApprovedLeaves(); loadAttendance();
 }
 async function loadDay(){
   if(!$("paDay").value) return;
@@ -2295,6 +2322,31 @@ $("empForm").addEventListener("submit", async e=>{
   const {error} = await sb.from("punch_employees").insert({role:$("empRole").value, name:$("empName").value.trim(), email:$("empEmail").value.trim().toLowerCase()});
   if(error) return toast(error.code === "23505" ? "這個帳號已經在名單內" : "新增失敗：" + error.message);
   e.target.reset(); loadEmployees(); toast("已新增");
+});
+function renderHolidays(){
+  if(!$("holList")) return;
+  $("wdRow").innerHTML = WD.map((n,i)=>`<label><input type="checkbox" data-wd="${i}" ${CAL.off.includes(i) ? "checked" : ""}><span>週${n}</span></label>`).join("");
+  const today = todayTpe(), list = [...CAL.hol].sort((a,b)=>a[0] < b[0] ? 1 : -1);
+  $("holList").innerHTML = list.map(([d,n])=>`<li><span>${d}（週${WD[new Date(d + "T00:00:00Z").getUTCDay()]}）<small>${esc(n)}</small></span>
+    <span class="prowf" style="margin:0"><button type="button" class="danger" data-holdel="${d}">刪除</button></span></li>`).join("") || `<li><small>還沒有特別公休日</small></li>`;
+}
+$("wdRow").addEventListener("change", async e=>{
+  const off = [...$("wdRow").querySelectorAll("input:checked")].map(x=>+x.dataset.wd);
+  const {error} = await sb.from("punch_settings").update({off_days:off}).eq("id",1);
+  if(error){ toast("儲存失敗：" + error.message); return loadCalendar(); }
+  toast("已儲存"); loadCalendar(); loadAttendance();
+});
+$("holForm").addEventListener("submit", async e=>{
+  e.preventDefault();
+  const {error} = await sb.from("punch_holidays").upsert({day:$("holDay").value, note:$("holNote").value.trim()});
+  if(error) return toast("新增失敗：" + error.message);
+  e.target.reset(); toast("已新增"); loadCalendar(); loadAttendance();
+});
+$("holList").addEventListener("click", async e=>{
+  const d = e.target.dataset.holdel; if(!d || !confirm(`刪除 ${d} 的公休？`)) return;
+  const {error} = await sb.from("punch_holidays").delete().eq("day", d);
+  if(error) return toast("刪除失敗：" + error.message);
+  loadCalendar(); loadAttendance();
 });
 async function loadSettings(){
   const {data,error} = await sb.from("punch_settings").select("*").eq("id",1).single();

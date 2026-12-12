@@ -58,6 +58,7 @@ create table if not exists public.punch_settings (
   radius_m int not null default 150 check (radius_m between 30 and 2000),
   networks text[] not null default '{}'
 );
+alter table public.punch_settings add column if not exists off_days int[] not null default '{0}';  -- 每週固定公休（0 週日 … 6 週六）
 insert into public.punch_settings (id) values (1) on conflict do nothing;
 
 -- 舊版單筆打卡（已停用，只保留歷史紀錄；資料已轉進 punch_sessions）
@@ -404,7 +405,7 @@ grant execute on function public.request_leave(text, date, date, text, time, tim
   public.admin_add_leave(text, text, date, date, text, text), public.admin_remove_leave(bigint) to authenticated;
 
 -- =====================================================================
--- 出勤統計：出勤天數（有打卡的不重複日數）、總工時（成對時段加總）、請假天數（已通過，週日不計）
+-- 出勤統計：出勤天數（有打卡的不重複日數）、總工時（成對時段加總）、請假天數（已通過，公休日不計）
 -- 管理員看全部技師；技師只看得到自己
 -- =====================================================================
 alter table public.punch_employees add column if not exists full_name text not null default '';   -- 薪資單姓名
@@ -421,6 +422,7 @@ create or replace function public.attendance_stats(p_from date, p_to date)
 returns table (email text, name text, full_name text, present_days int, work_minutes int,
                leave_days numeric, gong numeric, personal numeric, sick numeric, funeral numeric)
 language plpgsql stable security definer set search_path = '' as $$
+declare off int[] := coalesce((select s.off_days from public.punch_settings s where s.id = 1), '{0}');
 begin
   if p_from is null or p_to is null or p_to < p_from or p_to - p_from > 370 then
     raise exception '日期範圍不正確';
@@ -444,7 +446,8 @@ begin
   lv as (
     select r.email, r.type,
            sum((select count(*) from generate_series(greatest(r.start_date, p_from)::timestamp, least(r.end_date, p_to)::timestamp, interval '1 day') g
-                where extract(isodow from g) <> 7)
+                where not (extract(dow from g)::int = any (off))
+                  and not exists (select 1 from public.punch_holidays h where h.day = g::date))
                * case when r.day_part = 'full' then 1 else 0.5 end)::numeric as n
     from public.leave_requests r join emps e on e.email = r.email
     where r.status = 'approved' and r.start_date <= p_to and r.end_date >= p_from
@@ -479,11 +482,35 @@ create trigger punch_rename after update of name on public.punch_employees
   for each row execute function public.punch_rename_sync();
 
 -- =====================================================================
--- 移除舊功能：單筆打卡、遲到／早退／曠職判定、公休日
+-- 移除舊功能：單筆打卡、遲到／早退／曠職判定
 -- =====================================================================
 drop function if exists public.clock_punch(text, double precision, double precision, double precision);
 drop function if exists public.attendance(date, date);
 drop function if exists public.attendance_summary(date, date);
 drop trigger  if exists punch_joined on public.punch_employees;
 drop function if exists public.punch_mark_joined();
-drop table    if exists public.punch_holidays;
+
+-- =====================================================================
+-- 公休日：每週固定公休（punch_settings.off_days，預設週日）＋ 特別公休日（國定假日、店休）
+-- =====================================================================
+create table if not exists public.punch_holidays (
+  day  date primary key,
+  note text not null default ''
+);
+alter table public.punch_holidays enable row level security;
+drop policy if exists holidays_read on public.punch_holidays;
+create policy holidays_read on public.punch_holidays for select to authenticated using (true);
+drop policy if exists holidays_admin on public.punch_holidays;
+create policy holidays_admin on public.punch_holidays for all to authenticated using (public.is_admin()) with check (public.is_admin());
+revoke all on public.punch_holidays from anon, authenticated;
+grant select, insert, update, delete on public.punch_holidays to authenticated;
+
+-- 所有員工都能讀公休日（punch_settings 只有管理員能讀）
+create or replace function public.punch_calendar() returns json
+language sql stable security definer set search_path = '' as $$
+  select json_build_object(
+    'off', coalesce((select s.off_days from public.punch_settings s where s.id = 1), '{0}'),
+    'holidays', coalesce((select json_agg(json_build_object('day', h.day, 'note', h.note) order by h.day) from public.punch_holidays h), '[]'::json))
+$$;
+revoke execute on function public.punch_calendar() from public, anon;
+grant execute on function public.punch_calendar() to authenticated;
