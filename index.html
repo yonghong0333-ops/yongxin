@@ -2881,10 +2881,16 @@ async function loadMySalary(){
     <span class="lvst ${SAL_ST[s.status][1]}">${SAL_ST[s.status][0]}</span></li>`).join("") || `<li><small>還沒有薪資單</small></li>`;
   return data;
 }
+const salTarget = list => list.find(x=>x.status === "sent") || list[0];
 $("toSal").onclick = async ()=>{
+  if(mySal && mySal.length){                                              // 登入時已載入過：馬上打開，列表在背景更新
+    openSign(salTarget(mySal).id);
+    loadMySalary();
+    return;
+  }
   const list = await loadMySalary();
   if(!list || !list.length){ openPage($("salListPage")); return; }      // 還沒有薪資單／讀取失敗：顯示說明頁
-  openSign((list.find(x=>x.status === "sent") || list[0]).id);
+  openSign(salTarget(list).id);
 };
 $("ssPick").onchange = ()=>openSign($("ssPick").value);
 $("slBack").onclick = ()=>closePage($("salListPage"));
@@ -2943,9 +2949,7 @@ function salMobileHtml(d, sig, signedAt, signed){
   <p class="smconfirm">本人已核對以上薪資明細及出勤紀錄無誤，特此確認。</p>
   ${signed && okSig ? `<img class="smsig" src="${okSig}" alt="員工簽名"><div class="smperiod">簽名日期：${salDate(signedAt)}</div>` : `<div class="smsigwait">尚未簽名</div>`}`;
 }
-async function openSign(id){
-  const {data:s, error} = await sb.from("salary_statements").select("*").eq("id", id).maybeSingle();
-  if(error || !s) return toast("讀取失敗，請稍後再試");
+function renderSign(s){
   ssCur = s;
   const sent = s.status === "sent", signed = s.status === "signed";
   $("ssTitle").textContent = `薪資確認單・${salMonthLabel(s.period)}`;
@@ -2961,8 +2965,22 @@ async function openSign(id){
   $("ssDoc").classList.add("tap");
   $("ssDoc").innerHTML = TAP_HINT + salMobileHtml(s.data, s.signature, s.signed_at, signed);
   $("ssSignBox").hidden = !sent; $("ssSign").hidden = !sent; $("ssPdf").hidden = sent;
-  openPage($("salSignPage"));
+  if(!$("salSignPage").classList.contains("show")) openPage($("salSignPage"));
   if(sent) requestAnimationFrame(sigInit);
+}
+/* cached：列表已經載入過的那一筆（沒有簽名圖）。有的話先馬上打開頁面，再到背景抓完整資料更新，點下去才不會卡住等網路 */
+async function openSign(id, cached){
+  if(!cached) cached = mySal.find(x=>String(x.id) === String(id));
+  if(cached) renderSign(cached);
+  const {data:s, error} = await sb.from("salary_statements").select("*").eq("id", id).maybeSingle();
+  if(error || !s){ if(!cached) toast("讀取失敗，請稍後再試"); return; }
+  if(cached){
+    if(!ssCur || String(ssCur.id) !== String(id)) return;                    // 使用者已經切到別張
+    const same = s.status === cached.status && JSON.stringify(s.data) === JSON.stringify(cached.data);
+    if(s.status === "sent" && same){ ssCur = s; return; }                    // 沒變，不要動到簽名板
+    if(s.status === "sent" && sp.drawn){ ssCur = s; return; }                // 正在簽名，不要洗掉
+  }
+  renderSign(s);
 }
 $("ssSign").onclick = async ()=>{
   const s = ssCur; if(!s || s.status !== "sent") return;
