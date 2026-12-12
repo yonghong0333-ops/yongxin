@@ -2654,6 +2654,8 @@ async function bkFetchAll(table, cols){
   return all;
 }
 /* 備份位置：用瀏覽器的資料夾權限（Chrome / Edge 電腦版），選一次記住，之後可以隨時改 */
+const BK_SUB = "永鑫車業備份";   // 備份一律存在選定位置底下的這個專屬資料夾
+const bkShow = h => (h.name && h.name !== "\\" && h.name !== "/" ? h.name : "根目錄") + "\\" + BK_SUB;
 const BKDIR_OK = typeof window.showDirectoryPicker === "function";
 const idb = (mode, fn)=>new Promise((res,rej)=>{
   const o = indexedDB.open("yongxin-backup",1);
@@ -2665,14 +2667,14 @@ const bkDirGet = ()=>idb("readonly", st=>st.get("dir")).catch(()=>null);
 const bkDirSet = h=>idb("readwrite", st=>st.put(h,"dir"));
 async function bkDirLabel(){
   const h = BKDIR_OK ? await bkDirGet() : null;
-  $("bkDirBtn").textContent = h ? `備份位置：${h.name}` : "備份位置";
+  $("bkDirBtn").textContent = h ? `備份位置：${bkShow(h)}` : "備份位置";
   return h;
 }
 $("bkDirBtn").onclick = async ()=>{
   if(!BKDIR_OK){ alert("這個瀏覽器不支援直接存到資料夾。\n請用電腦版 Chrome 或 Edge；其他瀏覽器按「備份下載」會存到下載資料夾，再自己複製到隨身碟。"); return; }
   try{
     const h = await window.showDirectoryPicker({id:"yongxin-backup", mode:"readwrite", startIn:"desktop"});
-    await bkDirSet(h); await bkDirLabel(); toast(`備份會存到「${h.name}」`);
+    await bkDirSet(h); await bkDirLabel(); toast(`備份會存到「${bkShow(h)}」`);
   }catch(e){ if(e.name !== "AbortError") toast("設定失敗：" + e.message); }
 };
 bkDirLabel();
@@ -2681,9 +2683,10 @@ async function bkWriteToDir(name, text){
   let perm = await h.queryPermission({mode:"readwrite"});
   if(perm !== "granted") perm = await h.requestPermission({mode:"readwrite"});
   if(perm !== "granted") throw new Error("沒有資料夾的寫入權限");
-  const fh = await h.getFileHandle(name, {create:true});
+  const sub = await h.getDirectoryHandle(BK_SUB, {create:true});   // 專屬資料夾，不會跟隨身碟裡其他檔案混在一起
+  const fh = await sub.getFileHandle(name, {create:true});
   const w = await fh.createWritable(); await w.write(text); await w.close();
-  return h.name;
+  return bkShow(h);
 }
 async function bkCollect(){
   const tables = {};
