@@ -2670,7 +2670,7 @@ function salStatusRender(){
     const txt = {
       none:"還沒建立。", draft:"草稿：技師還看不到。",
       sent:`已送出（${t(s && s.sent_at)}），等技師在手機上簽名。要修改內容，按右下角的編輯鈕。`,
-      signed:`✅ 技師已簽名（${t(s && s.signed_at)}）。內容已鎖定；需要修改請先「撤回重簽」。`
+      signed:`技師已簽名（${t(s && s.signed_at)}）。內容已鎖定；需要修改請先「撤回重簽」。`
     }[st];
     P.innerHTML = `<h4>目前進度</h4><ol class="steps">${names.map((n,i)=>`<li class="${cls[i]}"><i></i><b>${n}</b><small>${esc(times[i])}</small></li>`).join("")}</ol>`
       + (prog ? `<div class="progtxt ${st}">${txt}</div><div class="progdoc"><small>技師手機上看到的內容（點一下全螢幕看）</small><div class="ssdoc tap">${TAP_HINT}${salMobileHtml(s.data, s.signature, s.signed_at, st === "signed")}</div></div>`
