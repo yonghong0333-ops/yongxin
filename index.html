@@ -480,7 +480,7 @@
   #offv .ofcnt{color:var(--sub);font-size:13.5px;margin:8px 2px}
   #offv .ofdet{background:var(--card,#fff);border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-bottom:12px;line-height:1.9}
   #offv .ofdet b{color:#3a4470;display:inline-block;min-width:92px}
-  body.tech #backupBtn,body.tech #restoreBtn{display:none!important}
+  body.tech #backupBtn,body.tech #restoreBtn,body.tech #bkDirBtn{display:none!important}
 </style>
 </head>
 <body>
@@ -537,6 +537,7 @@
       <button id="statsBtn">統計</button>
       <button id="exportBtn">匯出 CSV</button>
       <button id="backupBtn" class="adminonly" title="把所有資料下載成一個備份檔存到電腦">備份下載</button>
+      <button id="bkDirBtn" class="adminonly" title="選一個資料夾（例如隨身碟），之後備份會直接存進去">備份位置</button>
       <button id="restoreBtn" class="adminonly" title="用備份檔把資料寫回資料庫">還原備份</button>
       <input type="file" id="restoreFile" accept=".json,application/json" style="display:none">
       <button class="pri" id="addBtn">＋ 新增記錄</button>
@@ -2650,20 +2651,61 @@ async function bkFetchAll(table, cols){
   }
   return all;
 }
+/* 備份位置：用瀏覽器的資料夾權限（Chrome / Edge 電腦版），選一次記住，之後可以隨時改 */
+const BKDIR_OK = typeof window.showDirectoryPicker === "function";
+const idb = (mode, fn)=>new Promise((res,rej)=>{
+  const o = indexedDB.open("yongxin-backup",1);
+  o.onupgradeneeded = ()=>o.result.createObjectStore("kv");
+  o.onerror = ()=>rej(o.error);
+  o.onsuccess = ()=>{ const t = o.result.transaction("kv",mode), r = fn(t.objectStore("kv")); t.oncomplete = ()=>res(r.result); t.onerror = ()=>rej(t.error); };
+});
+const bkDirGet = ()=>idb("readonly", st=>st.get("dir")).catch(()=>null);
+const bkDirSet = h=>idb("readwrite", st=>st.put(h,"dir"));
+async function bkDirLabel(){
+  const h = BKDIR_OK ? await bkDirGet() : null;
+  $("bkDirBtn").textContent = h ? `備份位置：${h.name}` : "備份位置";
+  return h;
+}
+$("bkDirBtn").onclick = async ()=>{
+  if(!BKDIR_OK){ alert("這個瀏覽器不支援直接存到資料夾。\n請用電腦版 Chrome 或 Edge；其他瀏覽器按「備份下載」會存到下載資料夾，再自己複製到隨身碟。"); return; }
+  try{
+    const h = await window.showDirectoryPicker({id:"yongxin-backup", mode:"readwrite", startIn:"desktop"});
+    await bkDirSet(h); await bkDirLabel(); toast(`備份會存到「${h.name}」`);
+  }catch(e){ if(e.name !== "AbortError") toast("設定失敗：" + e.message); }
+};
+bkDirLabel();
+async function bkWriteToDir(name, text){
+  const h = await bkDirGet(); if(!h) return null;
+  let perm = await h.queryPermission({mode:"readwrite"});
+  if(perm !== "granted") perm = await h.requestPermission({mode:"readwrite"});
+  if(perm !== "granted") throw new Error("沒有資料夾的寫入權限");
+  const fh = await h.getFileHandle(name, {create:true});
+  const w = await fh.createWritable(); await w.write(text); await w.close();
+  return h.name;
+}
 $("backupBtn").onclick = async ()=>{
   if(!isAdmin) return;
   const b = $("backupBtn"); b.disabled = true; b.textContent = "備份中…";
   try{
+    // 先問資料夾權限（要趁還在按按鈕的當下問，瀏覽器才會跳出詢問）
+    const dir = BKDIR_OK ? await bkDirGet() : null;
+    if(dir && (await dir.queryPermission({mode:"readwrite"})) !== "granted") await dir.requestPermission({mode:"readwrite"}).catch(()=>{});
     const tables = {};
     for(const [t,cols] of BK_TABLES){
       try{ tables[t] = await bkFetchAll(t, cols); }
       catch(e){ if(BK_OPTIONAL.includes(t)) tables[t] = []; else throw e; }
     }
     const json = JSON.stringify({app:"yongxin", version:1, exported_at:new Date().toISOString(), tables});
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([json],{type:"application/json"}));
-    a.download = `永鑫車業備份_${todayTpe()}.json`; a.click();
-    toast(`已下載備份：新車 ${tables.vehicle_records.length} 筆、打卡 ${tables.punch_sessions.length} 筆、請假 ${tables.leave_requests.length} 筆`);
+    const name = `永鑫車業備份_${todayTpe()}.json`;
+    let where = "";
+    try{ const d = await bkWriteToDir(name, json); if(d) where = `，已存到「${d}」資料夾`; }
+    catch(e){ where = `（存到資料夾失敗：${e.message}，改為下載）`; }
+    if(!where.startsWith("，")){
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([json],{type:"application/json"}));
+      a.download = name; a.click();
+    }
+    toast(`備份完成：新車 ${tables.vehicle_records.length} 筆、打卡 ${tables.punch_sessions.length} 筆、請假 ${tables.leave_requests.length} 筆${where}`);
   }catch(e){ toast("備份失敗：" + e.message); }
   finally{ b.disabled = false; b.textContent = "備份下載"; }
 };
