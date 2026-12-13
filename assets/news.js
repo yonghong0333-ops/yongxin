@@ -7,8 +7,12 @@ const NEWS_DEFAULT=[
   {id:"start",title:"車子發不動？",text:"先打電話給我們",detail:"打電話或用 LINE 跟我們說明狀況。",until:""}
 ];
 /* 只接受自己儲存區的圖片 */
-const ownImage=x=>typeof x.image==="string"&&x.image.startsWith(SB_URL+"/storage/v1/object/public/site-images/")&&!/["'<>\s]/.test(x.image);
+const IMAGE_BASES=[SB_URL+"/storage/v1/object/public/site-images/", /* 以前上傳的 */
+  "https://raw.githubusercontent.com/yonghong0333-ops/yongxin/images/"];
+const ownImage=x=>typeof x.image==="string"&&IMAGE_BASES.some(b=>x.image.startsWith(b))&&!/["'<>\s]/.test(x.image);
 const newsImage=x=>ownImage(x)?x.image:"assets/news.jpg";
+/* 還沒到上架日（台灣時間） */
+const notYet=d=>!!d&&Date.now()<Date.parse(d+"T00:00:00+08:00");
 /* 讀後台存的內容；連不上時用上次的快取 */
 function loadSite(){
   const cached=()=>{try{return JSON.parse(localStorage.getItem("yx_site"))}catch(e){return null}};

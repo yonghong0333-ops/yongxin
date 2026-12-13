@@ -766,7 +766,7 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape")t(false)});}
   <form id="feForm">
     <div class="pcard">
       <h3>最新消息</h3>
-      <div class="fedesc">官網首頁輪播，最多 5 則。過了下架日期會自動隱藏；日期留空就一直顯示。</div>
+      <div class="fedesc">官網首頁輪播，最多 5 則。到上架日期才顯示，過了下架日期自動隱藏；上架留空＝立刻顯示，下架留空＝一直顯示。</div>
       <div id="feNews"></div>
       <button type="button" id="feAdd">＋ 新增一則</button>
     </div>
@@ -1931,6 +1931,7 @@ function feItem(x={}){
     <label>標題<input data-k="title" maxlength="20" required></label>
     <label>副標題<input data-k="text" maxlength="30"></label>
     <label>內頁內容<textarea data-k="detail" rows="5" maxlength="1500"></textarea></label>
+    <label>上架日期<input type="date" data-k="from"></label>
     <label>下架日期<input type="date" data-k="until"></label>
     <button type="button" data-del>刪除這則</button>`;
   d.querySelectorAll("[data-k]").forEach(i=>i.value = x[i.dataset.k] || "");
@@ -1962,10 +1963,13 @@ async function feUpload(file){
   const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0,0,c.width,c.height); g.drawImage(img,0,0,c.width,c.height);
   URL.revokeObjectURL(src);
   const blob = await new Promise(r=>c.toBlob(r,"image/jpeg",0.85));
-  const name = `news/${Date.now().toString(36)}-${Math.random().toString(36).slice(2,8)}.jpg`;
-  const {error} = await sb.storage.from("site-images").upload(name, blob, {contentType:"image/jpeg", cacheControl:"31536000"});
-  if(error) throw error;
-  return sb.storage.from("site-images").getPublicUrl(name).data.publicUrl;
+  const image = await new Promise((ok,no)=>{ const r = new FileReader(); r.onload = ()=>ok(r.result.split(",")[1]); r.onerror = no; r.readAsDataURL(blob); });
+  const {data:{session}} = await sb.auth.getSession();
+  const res = await fetch("/api/upload", {method:"POST", body:JSON.stringify({image}),
+    headers:{"Content-Type":"application/json", Authorization:"Bearer " + (session ? session.access_token : "")}});
+  const out = await res.json().catch(()=>({}));
+  if(!res.ok) throw new Error(out.error || "伺服器錯誤 " + res.status);
+  return out.url;
 }
 function feCount(){ $("feAdd").hidden = $("feNews").children.length >= 5; }
 async function loadFront(){
@@ -1983,6 +1987,7 @@ $("feForm").addEventListener("submit", async e=>{
   if(!feReady || feBusy) return;
   const f = e.target.elements;
   const news = [...$("feNews").children].map(d=>({id:d.dataset.id, image:d.dataset.image, ...Object.fromEntries([...d.querySelectorAll("[data-k]")].map(i=>[i.dataset.k, i.value.trim()]))}));
+  if(news.some(n=>n.from && n.until && n.from > n.until)) return toast("上架日期不能晚於下架日期");
   $("feSave").disabled = true;
   const {error} = await sb.from("site_content").upsert({id:1, updated_at:new Date().toISOString(),
     data:{news, phone:f.phone.value.trim(), address:f.address.value.trim(), hours:f.hours.value.trim()}});
