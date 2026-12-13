@@ -202,7 +202,7 @@
   #offv{padding-top:env(safe-area-inset-top,0px)}
   html,body{overscroll-behavior-y:none}
   #app{padding-top:var(--hh,calc(64px + env(safe-area-inset-top,0px)))}
-  header .mark{height:34px;width:auto;max-width:96px;object-fit:contain;flex:none}
+  header .mark{cursor:pointer;height:34px;width:auto;max-width:96px;object-fit:contain;flex:none}
   header h1{font-size:17px;margin:0;flex:1;font-weight:600}
   header .who{color:var(--sub);font-size:13px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   header button{background:#fff;border-color:var(--line);color:var(--ink);padding:7px 14px}
@@ -631,7 +631,7 @@
 
 <div id="app" style="display:none">
   <header>
-    <img class="mark" src="icons/logo-wide.png?v=4" alt="">
+    <img class="mark" id="homeMark" src="icons/logo-wide.png?v=4" alt="回首頁">
     <h1 id="homeLink">永鑫車業</h1>
     <span class="who" id="who"></span>
     <button id="logout">登出</button>
@@ -1288,6 +1288,7 @@ function setChoice(name, list, val){
 }
 
 /* ---------- auth (Google only) ---------- */
+let bootHome = false;
 async function showApp(session){
   clearTimeout(waitTimer);
   myEmail = session ? (session.user.email||"").toLowerCase() : "";
@@ -1311,7 +1312,8 @@ async function showApp(session){
   $("login").style.display = session ? "none" : "";
   $("app").style.display = inside ? "" : "none";
   $("waiting").style.display = session && !inside ? "" : "none";
-  if(inside){ await loadCalendar(); $("who").textContent = session.user.email; load(); route(); if(admin) countPending(); else loadMySalary(); autoPunch(); return; }
+  if(inside){ if(!bootHome){ bootHome = true; history.replaceState(null, "", location.pathname + location.search + "#/home"); }   // 重新整理／重開：一律回首頁
+    await loadCalendar(); $("who").textContent = session.user.email; load(); route(); if(admin) countPending(); else loadMySalary(); autoPunch(); return; }
   hideForm();
   if(session) showWaiting(session, me);
 }
@@ -1788,7 +1790,7 @@ function showPage(id){
 }
 const goHome = ()=>{ location.hash = "#/home"; };
 $("home").addEventListener("click", e=>{ const c = e.target.closest("[data-go]"); if(c) location.hash = c.dataset.go; });
-["homeLink","listHome","clockBack","bkBack"].forEach(id=>$(id).onclick = goHome);
+["homeLink","homeMark","listHome","clockBack","bkBack"].forEach(id=>$(id).onclick = goHome);
 $("addBtn").onclick = ()=>{ location.hash = "#/new"; };
 
 /* ---------- 銷售統計（月份 × 廠牌） ---------- */
@@ -2112,8 +2114,7 @@ async function autoPunch(){
   finally{ autoBusy = false; }
 }
 document.addEventListener("visibilitychange", ()=>{
-  if(document.hidden) return;
-  autoPunch();
+  if(document.hidden) return;                      // 回到網站時維持原本畫面，不自動跳打卡
   if($("clockPage").classList.contains("show") && punchOk){ loadToday(); checkPlace(); }
 });
 
