@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>最新消息｜永鑫車業</title>
+<link rel="icon" href="assets/logo.png">
+<style>
+:root{--red:#d70f1c;--dark:#17181d;color-scheme:light}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:#fff}
+body{background:#eef0f3;color:var(--dark);min-height:100vh;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;line-height:1.8;padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+a{color:inherit;text-decoration:none}img{max-width:100%;display:block}[hidden]{display:none!important}
+header{position:sticky;top:0;z-index:5;height:calc(64px + env(safe-area-inset-top));padding:env(safe-area-inset-top) max(12px,calc((100% - 720px)/2)) 0;display:flex;align-items:center;justify-content:space-between;background:#fff;border-bottom:3px solid var(--red)}
+header img{height:54px;width:auto}
+.back{font-weight:700;padding:10px 6px}
+main{max-width:720px;margin:0 auto;padding:16px 14px}
+article{background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 6px 18px rgba(20,22,30,.14)}
+#img{width:100%;height:auto;background:var(--dark)}
+.body{padding:20px 18px 24px}
+h1{font-size:26px;line-height:1.4;font-weight:900}
+.sub{color:var(--red);font-weight:700;margin-top:6px}
+.note{color:#555a66;font-size:14px;margin-top:4px}
+#detail{margin-top:16px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:17px}
+.acts{display:flex;gap:10px;margin-top:16px}
+.btn{flex:1;min-height:50px;display:flex;align-items:center;justify-content:center;border-radius:12px;font-weight:700;border:2px solid var(--dark);background:#fff}
+.btn.solid{background:var(--red);border-color:var(--red);color:#fff}
+.btn.line{background:#06c755;border-color:#06c755;color:#fff}
+</style>
+</head>
+<body>
+<header><a class="back" href="/">‹ 返回首頁</a><a href="/"><img src="assets/logo.png" alt="永鑫車業"></a></header>
+<main>
+ <article id="post" hidden>
+  <img id="img" alt="">
+  <div class="body"><h1 id="title"></h1><p class="sub" id="text"></p><p class="note" id="until"></p><div id="detail"></div></div>
+ </article>
+ <article id="none" hidden><div class="body"><h1>找不到這則消息</h1><p>可能已經下架了。</p></div></article>
+ <div class="acts"><a class="btn solid" id="tel" href="tel:073334511">打電話</a><a class="btn line" href="https://line.me/R/ti/p/@066knrow" target="_blank" rel="noopener">LINE</a></div>
+</main>
+<script src="assets/news.js"></script>
+<script>
+const id=new URLSearchParams(location.search).get("id"), $=i=>document.getElementById(i);
+function show(d){
+  if(d.phone) $("tel").href="tel:"+d.phone.replace(/[^0-9+]/g,"");
+  const list=Array.isArray(d.news)?d.news:NEWS_DEFAULT;
+  const x=list.find((n,i)=>(n.id||"n"+i)===id);
+  $("post").hidden=!x; $("none").hidden=!!x;
+  if(!x) return;
+  document.title=x.title+"｜永鑫車業";
+  $("img").src=newsImage(x); $("title").textContent=x.title; $("text").textContent=x.text||""; $("detail").textContent=x.detail||"";
+  $("until").textContent=!x.until?"":Date.now()>Date.parse(x.until+"T23:59:59+08:00")?"這則活動已結束":"期限：到 "+x.until.replace(/-/g,"/");
+}
+loadSite().then(d=>show(d||{}));
+</script>
+</body>
+</html>

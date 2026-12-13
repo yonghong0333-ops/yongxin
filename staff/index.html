@@ -576,6 +576,9 @@
   #frontPage label{display:block;margin-bottom:10px;font-size:14px;color:var(--sub)}
   #frontPage .feitem{border:1px solid var(--line);border-radius:14px;padding:14px 14px 10px;margin-bottom:12px}
   #feSave{width:100%;padding:13px}
+  #frontPage .feimg{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+  #frontPage .feimg img{width:100%;max-height:220px;object-fit:cover;border-radius:12px}
+  #frontPage .fepick{margin:0;cursor:pointer;border:1px dashed var(--pri);color:var(--pri);border-radius:10px;padding:9px 16px}
 
   /* 備份與還原頁 */
   #backupPage .bkh{margin:0 0 6px;font-size:16.5px}
@@ -1913,9 +1916,9 @@ $("addBtn").onclick = ()=>{ location.hash = "#/new"; };
 /* ---------- 前台編輯區（官網內容，只有管理員能存） ---------- */
 const FE_DEFAULT = {
   news:[
-    {title:"機車冬季健檢活動", text:"即日起至 12/31，享免費檢查服務！", detail:"活動期間到店享免費檢查，建議先打電話約時間。", until:"2026-12-31"},
-    {title:"定期保養別忘了", text:"機油、煞車、輪胎一起檢查", detail:"依里程與車況，提醒您該做的項目。", until:""},
-    {title:"車子發不動？", text:"先打電話給我們", detail:"打電話或用 LINE 跟我們說明狀況。", until:""}
+    {id:"winter", title:"機車冬季健檢活動", text:"即日起至 12/31，享免費檢查服務！", detail:"活動期間到店享免費檢查，建議先打電話約時間。", until:"2026-12-31"},
+    {id:"care", title:"定期保養別忘了", text:"機油、煞車、輪胎一起檢查", detail:"依里程與車況，提醒您該做的項目。", until:""},
+    {id:"start", title:"車子發不動？", text:"先打電話給我們", detail:"打電話或用 LINE 跟我們說明狀況。", until:""}
   ],
   phone:"07-3334511", address:"高雄市前鎮區景德路51號",
   hours:"週一至週五 09:00–20:00\n週六 09:00–18:00\n週日 公休"
@@ -1923,14 +1926,46 @@ const FE_DEFAULT = {
 let feReady = false;
 function feItem(x={}){
   const d = document.createElement("div"); d.className = "feitem";
-  d.innerHTML = `<label>標題<input data-k="title" maxlength="20" required></label>
+  d.dataset.id = x.id || Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+  d.innerHTML = `<div class="feimg"><img alt="" hidden><label class="fepick"><input type="file" accept="image/*" hidden><span>＋ 上傳圖片</span></label><button type="button" data-noimg hidden>移除圖片</button></div>
+    <label>標題<input data-k="title" maxlength="20" required></label>
     <label>副標題<input data-k="text" maxlength="30"></label>
-    <label>點「查看詳情」後的說明<textarea data-k="detail" rows="2" maxlength="200"></textarea></label>
+    <label>內頁內容<textarea data-k="detail" rows="5" maxlength="1500"></textarea></label>
     <label>下架日期<input type="date" data-k="until"></label>
     <button type="button" data-del>刪除這則</button>`;
   d.querySelectorAll("[data-k]").forEach(i=>i.value = x[i.dataset.k] || "");
   d.querySelector("[data-del]").onclick = ()=>{ d.remove(); feCount(); };
+  const pic = url=>{
+    d.dataset.image = url || "";
+    const img = d.querySelector(".feimg img"); img.hidden = !url; if(url) img.src = url;
+    d.querySelector("[data-noimg]").hidden = !url;
+    d.querySelector(".fepick span").textContent = url ? "更換圖片" : "＋ 上傳圖片";
+  };
+  pic(x.image);
+  d.querySelector("[data-noimg]").onclick = ()=>pic("");
+  d.querySelector("input[type=file]").onchange = async e=>{
+    const file = e.target.files[0]; e.target.value = ""; if(!file) return;
+    feBusy++; $("feSave").disabled = true; toast("圖片上傳中…");
+    try{ pic(await feUpload(file)); toast("圖片已上傳，記得按儲存"); }
+    catch(err){ toast("圖片上傳失敗：" + (err.message || "請換一張")); }
+    feBusy--; $("feSave").disabled = !feReady || feBusy > 0;
+  };
   $("feNews").append(d); feCount();
+}
+let feBusy = 0;
+/* 先在手機上縮到最長邊 1600px 再上傳 */
+async function feUpload(file){
+  const src = URL.createObjectURL(file), img = new Image();
+  img.src = src; await img.decode();
+  const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement("canvas");
+  c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+  const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0,0,c.width,c.height); g.drawImage(img,0,0,c.width,c.height);
+  URL.revokeObjectURL(src);
+  const blob = await new Promise(r=>c.toBlob(r,"image/jpeg",0.85));
+  const name = `news/${Date.now().toString(36)}-${Math.random().toString(36).slice(2,8)}.jpg`;
+  const {error} = await sb.storage.from("site-images").upload(name, blob, {contentType:"image/jpeg", cacheControl:"31536000"});
+  if(error) throw error;
+  return sb.storage.from("site-images").getPublicUrl(name).data.publicUrl;
 }
 function feCount(){ $("feAdd").hidden = $("feNews").children.length >= 5; }
 async function loadFront(){
@@ -1945,9 +1980,9 @@ async function loadFront(){
 $("feAdd").onclick = ()=>feItem();
 $("feForm").addEventListener("submit", async e=>{
   e.preventDefault();
-  if(!feReady) return;
+  if(!feReady || feBusy) return;
   const f = e.target.elements;
-  const news = [...$("feNews").children].map(d=>Object.fromEntries([...d.querySelectorAll("[data-k]")].map(i=>[i.dataset.k, i.value.trim()])));
+  const news = [...$("feNews").children].map(d=>({id:d.dataset.id, image:d.dataset.image, ...Object.fromEntries([...d.querySelectorAll("[data-k]")].map(i=>[i.dataset.k, i.value.trim()]))}));
   $("feSave").disabled = true;
   const {error} = await sb.from("site_content").upsert({id:1, updated_at:new Date().toISOString(),
     data:{news, phone:f.phone.value.trim(), address:f.address.value.trim(), hours:f.hours.value.trim()}});
