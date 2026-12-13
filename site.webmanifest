@@ -1,7 +1,7 @@
 {
   "name": "永鑫車業",
   "short_name": "永鑫車業",
-  "start_url": "/",
+  "start_url": "/staff/",
   "display": "browser",
   "background_color": "#0d0d0f",
   "theme_color": "#ffffff",
