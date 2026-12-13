@@ -15,6 +15,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=8">
 <link rel="manifest" href="/site.webmanifest">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/assets/hours.js"></script>
 <style>
   :root{--bg:#f3f5fb;--card:#fff;--line:#e1e5f0;--ink:#1b2140;--sub:#6a7392;--pri:#2f4fd8;--pri-d:#2340b8;--navy:#1f2a5a;--danger:#c9302c;--head:#eef1fb;--shadow:0 1px 2px rgba(27,33,64,.06),0 8px 24px rgba(27,33,64,.06)}
   *{box-sizing:border-box}
@@ -576,6 +577,15 @@
   #frontPage label{display:block;margin-bottom:10px;font-size:14px;color:var(--sub)}
   #frontPage .feitem{border:1px solid var(--line);border-radius:14px;padding:14px 14px 10px;margin-bottom:12px}
   #feSave{width:100%;padding:13px}
+  #frontPage .hrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}
+  #frontPage .hrow:last-child{border:0}
+  #frontPage .hrow label{display:flex;align-items:center;gap:6px;margin:0;min-width:78px;color:var(--ink)}
+  #frontPage .hrow input[type=checkbox]{width:20px;height:20px;flex:none}
+  #frontPage .hrow .htime{display:flex;align-items:center;gap:4px;flex:1;min-width:210px}
+  #frontPage .hrow input[type=time]{flex:1;min-width:0;min-height:42px;padding:8px 4px;text-align:center}
+  #frontPage .hrow input[type=time]::-webkit-calendar-picker-indicator{display:none}
+  #frontPage .hrow input:disabled{opacity:.35}
+  #frontPage .hrow input[type=date]{flex:1;min-width:150px}
   #frontPage .feat{display:flex;gap:8px}
   #frontPage .feat input:first-child{flex:1;min-width:0}
   #frontPage .feat input+input{width:72px;flex:none}
@@ -777,7 +787,17 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape")t(false)});}
       <h3>聯絡資訊</h3>
       <label>電話<input name="phone" required maxlength="30"></label>
       <label>地址<input name="address" required maxlength="100"></label>
-      <label>營業時間<textarea name="hours" rows="4" required maxlength="200"></textarea></label>
+    </div>
+    <div class="pcard">
+      <h3>每週固定營業時間</h3>
+      <div class="fedesc">打勾＝營業，沒打勾＝公休。</div>
+      <div id="feWeek"></div>
+    </div>
+    <div class="pcard">
+      <h3>特定日期</h3>
+      <div class="fedesc">某一天要公休或改時間（例如國定假日、臨時店休）在這裡新增，會蓋過每週固定。過去的日期儲存時自動清掉。</div>
+      <div id="feSpecial"></div>
+      <button type="button" id="feAddDay">＋ 新增日期</button>
     </div>
     <button class="pri" id="feSave">儲存並更新官網</button>
   </form>
@@ -1926,6 +1946,23 @@ const FE_DEFAULT = {
   phone:"07-3334511", address:"高雄市前鎮區景德路51號",
   hours:"週一至週五 09:00–20:00\n週六 09:00–18:00\n週日 公休"
 };
+/* 一列營業時間：勾選營業＋開始、結束時間 */
+function hourRow(box, head, x){
+  const d = document.createElement("div"); d.className = "hrow";
+  d.innerHTML = head + `<span class="htime"><input type="time" data-t="from" aria-label="開始時間">–<input type="time" data-t="to" aria-label="結束時間"></span>`;
+  const on = d.querySelector("[data-open]"), times = d.querySelectorAll("[data-t]");
+  on.checked = !!x.open;
+  times.forEach(i=>i.value = x[i.dataset.t] || (i.dataset.t === "from" ? "09:00" : "18:00"));
+  const sync = ()=>times.forEach(i=>{ i.disabled = !on.checked; i.required = on.checked; });
+  on.onchange = sync; sync();
+  box.append(d); return d;
+}
+const hourValue = d=>({open:d.querySelector("[data-open]").checked, from:d.querySelector('[data-t="from"]').value, to:d.querySelector('[data-t="to"]').value});
+function feDay(x={open:false}){
+  const d = hourRow($("feSpecial"), `<input type="date" required aria-label="日期"><label><input type="checkbox" data-open>營業</label>`, x);
+  const date = d.querySelector("input[type=date]"); date.value = x.date || ""; date.min = YXHours.twDate();
+  const del = document.createElement("button"); del.type = "button"; del.textContent = "刪除"; del.onclick = ()=>d.remove(); d.append(del);
+}
 let feReady = false;
 function feItem(x={}){
   const d = document.createElement("div"); d.className = "feitem";
@@ -1985,11 +2022,17 @@ async function loadFront(){
   const {data,error} = await sb.from("site_content").select("data").eq("id",1).maybeSingle();
   if(error) return toast("讀取失敗，請返回再試一次");   // 讀不到就不給存，避免用預設值蓋掉
   const v = {...FE_DEFAULT, ...(data ? data.data : {})}, f = $("feForm").elements;
-  f.phone.value = v.phone; f.address.value = v.address; f.hours.value = v.hours;
+  f.phone.value = v.phone; f.address.value = v.address;
+  const week = YXHours.weekForm(data ? data.data : {});
+  $("feWeek").replaceChildren(); [1,2,3,4,5,6,0].forEach(i=>{
+    hourRow($("feWeek"), `<label><input type="checkbox" data-open>${YXHours.DAY_NAMES[i]}</label>`, week[i]).dataset.day = i;
+  });
+  $("feSpecial").replaceChildren(); (v.special || []).filter(x=>x.date >= YXHours.twDate()).forEach(feDay);
   $("feNews").replaceChildren(); v.news.forEach(feItem); feCount();
   feReady = true; $("feSave").disabled = false;
 }
 $("feAdd").onclick = ()=>feItem();
+$("feAddDay").onclick = ()=>feDay();
 $("feForm").addEventListener("submit", async e=>{
   e.preventDefault();
   if(!feReady || feBusy) return;
@@ -2005,9 +2048,16 @@ $("feForm").addEventListener("submit", async e=>{
     }
   });
   if(news.some(n=>n.until && n.from >= n.until)) return toast("下架時間要晚於上架時間");
+  const week = [];
+  for(const d of $("feWeek").children) week[d.dataset.day] = hourValue(d);
+  const special = [...$("feSpecial").children].map(d=>({date:d.querySelector("input[type=date]").value, ...hourValue(d)}))
+    .filter(x=>x.date >= YXHours.twDate()).sort((a,b)=>a.date.localeCompare(b.date));
+  if([...week, ...special].some(x=>x.open && x.from >= x.to)) return toast("結束時間要晚於開始時間");
+  if(new Set(special.map(x=>x.date)).size !== special.length) return toast("特定日期有重複");
+  if(special.length > 40) return toast("特定日期最多 40 天");
   $("feSave").disabled = true;
   const {error} = await sb.from("site_content").upsert({id:1, updated_at:new Date().toISOString(),
-    data:{news, phone:f.phone.value.trim(), address:f.address.value.trim(), hours:f.hours.value.trim()}});
+    data:{news, phone:f.phone.value.trim(), address:f.address.value.trim(), week, special, hours:YXHours.weekText(week)}});
   $("feSave").disabled = false;
   toast(error ? "儲存失敗：" + error.message : "已儲存，官網重新整理就會更新");
 });

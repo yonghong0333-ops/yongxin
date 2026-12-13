@@ -1,4 +1,6 @@
-/* 把後台填的營業時間文字（一行一組，例：週一至週五 09:00–20:00、週日 公休）算成每天的時段 */
+/* 營業時間：首頁後台與營業時間頁共用。
+   資料：week＝每週固定（0＝週日）[{open,from,to}]，special＝特定日期 [{date,open,from,to}]，hours＝舊的文字寫法 */
+window.YXHours=(()=>{
 const HOURS_DEFAULT="週一至週五 09:00–20:00\n週六 09:00–18:00\n週日 公休";
 const DAY_NAMES=["週日","週一","週二","週三","週四","週五","週六"];
 const DAY_NO={日:0,天:0,一:1,二:2,三:3,四:4,五:5,六:6};
@@ -26,18 +28,46 @@ function parseHours(text){
 }
 const hhmm=m=>String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
 const spanText=spans=>spans.length?spans.map(([a,b])=>hhmm(a)+"–"+hhmm(b)).join("、"):"公休";
-/* 以台灣時間判斷現在有沒有營業；今天的時間看不懂就回 null，不亂猜 */
-function shopStatus(week,now=Date.now()){
-  const t=new Date(now+8*3600e3), day=t.getUTCDay(), min=t.getUTCHours()*60+t.getUTCMinutes();
-  const today=week[day];
+const mins=v=>+v.slice(0,2)*60 + +v.slice(3,5);
+const spansOf=x=>x.open&&x.from&&x.to?[[mins(x.from),mins(x.to)]]:[];
+const weekOf=d=>Array.isArray(d.week)&&d.week.length===7?d.week.map(spansOf):parseHours(d.hours||HOURS_DEFAULT);
+/* 台灣時間的今天起第 i 天 */
+const twDate=(i=0,now=Date.now())=>new Date(now+8*3600e3+i*864e5).toISOString().slice(0,10);
+const dow=date=>new Date(date+"T00:00:00Z").getUTCDay();
+/* 特定日期優先，其次每週固定 */
+function dayHours(d,date){
+  const sp=(d.special||[]).find(x=>x.date===date);
+  return sp?{spans:spansOf(sp),special:true}:{spans:weekOf(d)[dow(date)],special:false};
+}
+/* 現在有沒有營業；今天的時間看不懂就回 null，不亂猜 */
+function status(d,now=Date.now()){
+  const t=new Date(now+8*3600e3), min=t.getUTCHours()*60+t.getUTCMinutes();
+  const today=dayHours(d,twDate(0,now)).spans;
   if(!today) return null;
   const cur=today.find(([a,b])=>min>=a&&min<b);
-  if(cur) return {open:true,day,note:"今天營業到 "+hhmm(cur[1])};
-  for(let i=0;i<8;i++){
-    const d=(day+i)%7, spans=week[d];
+  if(cur) return {open:true,note:"今天營業到 "+hhmm(cur[1])};
+  for(let i=0;i<60;i++){
+    const date=twDate(i,now), spans=dayHours(d,date).spans;
     if(!spans) break;
     const next=spans.find(([a])=>i>0||a>min);
-    if(next) return {open:false,day,note:(i===0?"今天 ":i===1?"明天 ":DAY_NAMES[d]+" ")+hhmm(next[0])+" 開始營業"};
+    if(next){
+      const when=i===0?"今天":i===1?"明天":i<7?DAY_NAMES[dow(date)]:+date.slice(5,7)+"/"+ +date.slice(8);
+      return {open:false,note:when+" "+hhmm(next[0])+" 開始營業"};
+    }
   }
-  return {open:false,day,note:""};
+  return {open:false,note:""};
 }
+/* 舊文字 → 後台的 7 格 */
+const weekForm=d=>Array.isArray(d.week)&&d.week.length===7?d.week:parseHours(d.hours||HOURS_DEFAULT)
+  .map(s=>s&&s.length?{open:true,from:hhmm(s[0][0]),to:hhmm(s[s.length-1][1])}:{open:false,from:"09:00",to:"18:00"});
+/* 7 格 → 首頁「聯絡我們」顯示的文字（相同時段的連續日子併成一行） */
+function weekText(week){
+  const lines=[];
+  for(const d of [1,2,3,4,5,6,0]){
+    const t=week[d].open?week[d].from+"–"+week[d].to:"公休", last=lines[lines.length-1];
+    if(last&&last.t===t) last.b=d; else lines.push({a:d,b:d,t});
+  }
+  return lines.map(l=>DAY_NAMES[l.a]+(l.a===l.b?"":"至"+DAY_NAMES[l.b])+" "+l.t).join("\n");
+}
+return {HOURS_DEFAULT,DAY_NAMES,parseHours,spanText,twDate,dow,dayHours,status,weekForm,weekText};
+})();

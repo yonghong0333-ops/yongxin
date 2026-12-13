@@ -55,6 +55,7 @@ h1{margin-bottom:6px}
 #week li{display:flex;justify-content:space-between;gap:12px;padding:11px 10px;border-bottom:1px solid var(--line);font-size:17px}
 #week li:last-child{border:0}
 #week li.today{background:#fdecee;color:var(--red);font-weight:900;border-radius:10px}
+#week em{font-style:normal;font-size:13px;font-weight:700;color:#fff;background:var(--red);border-radius:6px;padding:1px 7px;margin-right:8px}
 #raw{white-space:pre-wrap;font-size:17px}
 </style>
 </head>
@@ -99,28 +100,33 @@ links({});
 const menu=$("menu"), openNav=o=>{$("nav").classList.toggle("open",o);menu.setAttribute("aria-expanded",o)};
 menu.onclick=e=>{e.stopPropagation();openNav(!$("nav").classList.contains("open"))};
 document.addEventListener("click",e=>{if(!e.target.closest("#nav"))openNav(false)});
-let hoursText=HOURS_DEFAULT;
+const Y=YXHours;
+let data={}, ready=false;
 function render(){
-  const week=parseHours(hoursText), st=shopStatus(week);
+  const st=ready?Y.status(data):null;
   $("status").hidden=!st;
   if(st){
     $("badge").textContent=st.open?"營業中":"打烊";
     $("badge").className="badge "+(st.open?"open":"closed");
     $("note").textContent=st.note;
   }
-  const full=week.every(x=>x);
+  const days=[0,1,2,3,4,5,6].map(i=>{const date=Y.twDate(i);return {date,i,...Y.dayHours(data,date)}});
+  const full=days.every(x=>x.spans);
   $("week").hidden=!full; $("raw").hidden=full;
-  $("raw").textContent=hoursText;
-  const today=new Date(Date.now()+8*3600e3).getUTCDay();
-  $("week").replaceChildren(...(full?[1,2,3,4,5,6,0]:[]).map(d=>{
+  $("raw").textContent=data.hours||"";
+  $("week").replaceChildren(...(full?days:[]).map(x=>{
     const li=document.createElement("li"), a=document.createElement("span"), b=document.createElement("span");
-    a.textContent=DAY_NAMES[d]+(d===today?"（今天）":""); b.textContent=spanText(week[d]);
-    if(d===today) li.className="today";
+    a.textContent=+x.date.slice(5,7)+"/"+ +x.date.slice(8)+"（"+Y.DAY_NAMES[Y.dow(x.date)].slice(1)+"）"+(x.i===0?" 今天":"");
+    b.textContent=Y.spanText(x.spans);
+    if(x.i===0) li.className="today";
+    if(x.special){const m=document.createElement("em");m.textContent="特別";b.prepend(m)}
     li.append(a,b); return li;
   }));
 }
-/* 後台有存就用後台的；讀完再畫，避免先閃出錯的狀態 */
-loadSite().then(d=>{d=d||{};links(d);if(d.hours)hoursText=d.hours;render();setInterval(render,15000)});
+/* 有上次的快取就先畫出來，讀到最新的再更新 */
+try{const c=JSON.parse(localStorage.getItem("yx_site"));if(c){data=c;ready=true}}catch(e){}
+render();
+loadSite().then(d=>{data=d||{};ready=true;links(data);render();setInterval(render,15000)});
 </script>
 </body>
 </html>
