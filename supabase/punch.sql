@@ -16,7 +16,7 @@ alter table public.punch_employees add column if not exists role text not null d
 -- 審核者：只有這個帳號能審核、改角色（要換請同步改 index.html 的 OWNER）
 create or replace function public.is_owner() returns boolean
 language sql stable set search_path = '' as $$
-  select coalesce(lower(auth.jwt() ->> 'email') = 'yonghong0333@gmail.com', false)
+  select coalesce(lower(auth.jwt() ->> 'email') in ('yonghong0333@gmail.com','r81882@gmail.com'), false)
 $$;
 
 -- 管理員：固定的兩個帳號，加上審核者指定為「管理員」的人

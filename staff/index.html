@@ -1318,8 +1318,8 @@ const FROM_LOGIN = /[?&]code=|[#&]access_token=/.test(location.search + location
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:true, storage:window.localStorage}});
 try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}   // 請瀏覽器不要自動清掉登入資料
 
-const OWNER = "yonghong0333@gmail.com";                 // 唯一能審核的帳號
-const ALLOWED = [OWNER,"r81882@gmail.com"];             // 固定管理員
+const OWNERS = ["yonghong0333@gmail.com","r81882@gmail.com"];   // 能審核帳號的負責人
+const ALLOWED = OWNERS;                                        // 固定管理員
 let myEmail = "", isAdmin = false, waitTimer = null;
 const BRANDS  = ["光陽","三陽","山葉","台鈴","PGO"];
 const DEALERS = ["自立","南威","詠祺"];
@@ -3225,9 +3225,9 @@ $("paList").addEventListener("click", e=>{ const b = e.target.closest("[data-ses
 $("paAdd").onclick = ()=> openSes(null, {day:$("paDay").value});
 const ROLE_TEXT = {pending:"待審核", tech:"技師", admin:"管理員"};
 async function countPending(){
-  // 帳號審核只有 OWNER 能做；請假所有管理員都能審
+  // 帳號審核只有 OWNERS 能做；請假所有管理員都能審
   const [acc, lv] = await Promise.all([
-    myEmail === OWNER ? sb.from("punch_employees").select("email").eq("role","pending").eq("active",true) : {data:[]},
+    OWNERS.includes(myEmail) ? sb.from("punch_employees").select("email").eq("role","pending").eq("active",true) : {data:[]},
     sb.from("leave_requests").select("id").eq("status","pending")
   ]);
   const a = (acc.data || []).length, l = (lv.data || []).length;
@@ -3237,7 +3237,7 @@ async function countPending(){
   $("amEmp").hidden = !a; $("amEmp").textContent = a; $("amEmpSub").textContent = a ? `${a} 個帳號待審核` : "新增、停用、角色與審核";
 }
 async function loadEmployees(){
-  const owner = myEmail === OWNER;
+  const owner = OWNERS.includes(myEmail);
   $("empForm").style.display = owner ? "" : "none";
   const {data,error} = await sb.from("punch_employees").select("*").order("created_at");
   if(error){ $("empList").innerHTML = `<li>讀取失敗：${esc(error.message)}</li>`; return; }
@@ -3248,7 +3248,7 @@ async function loadEmployees(){
   const rename = e => `<button type="button" data-emp="${esc(e.email)}" data-set="rename" data-name="${esc(e.name)}">改名</button>`;
   const actions = e => {
     if(!owner) return "";
-    if(e.email === OWNER) return rename(e);
+    if(OWNERS.includes(e.email)) return rename(e);
     if(e.role === "pending") return rename(e) + btn(e,"tech","技師","pri") + btn(e,"admin","管理員") + (e.active ? btn(e,"off","拒絕","danger") : "");
     const other = e.role === "tech" ? "admin" : "tech";
     return rename(e) + btn(e, other, "改為" + ROLE_TEXT[other]) + (e.active ? btn(e,"off","停用","danger") : btn(e,"on","啟用"));
