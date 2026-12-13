@@ -245,6 +245,21 @@ function buildNews(){
 }
 track.addEventListener("scroll",mark,{passive:true});
 buildNews();
+/* 超過 1 則時每 5 秒自動換下一則；手指按著、滑鼠停在上面時先暫停 */
+let timer;
+function auto(){
+  clearInterval(timer);
+  timer=setInterval(()=>{
+    const n=track.children.length;
+    if(n<2||document.hidden||(matchMedia("(hover:hover)").matches&&track.matches(":hover"))) return;
+    const i=(Math.round(track.scrollLeft/track.clientWidth)+1)%n;
+    track.scrollTo({left:i*track.clientWidth,behavior:"smooth"});
+  },5000);
+}
+track.addEventListener("touchstart",()=>clearInterval(timer),{passive:true});
+["touchend","touchcancel"].forEach(t=>track.addEventListener(t,auto,{passive:true}));
+dots.addEventListener("click",auto);   // 手動點圓點後重新計時
+auto();
 
 /* 後台「前台編輯區」存的內容；讀不到就用上面的預設值 */
 function applySite(d){
