@@ -1313,7 +1313,7 @@ const CSV_COLS = [
 const SUPABASE_URL = "https://vuffwrcaanoiaymibofm.supabase.co";
 const SUPABASE_KEY = "sb_publishable_sg_pMhNDAhnDM4VJYIsbDw_0dzF00e-";
 /* 登入狀態記在這支手機的瀏覽器裡（localStorage），關掉 App、重開機都還在；token 過期會自動換新 */
-// 剛從 Google 登入頁導回來時，網址會帶 code / access_token：登入完成後預設回前台，不直接進後台
+// 剛從 Google 登入頁導回來時，網址會帶 code / access_token
 const FROM_LOGIN = /[?&]code=|[#&]access_token=/.test(location.search + location.hash);
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:true, storage:window.localStorage}});
 try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}   // 請瀏覽器不要自動清掉登入資料
@@ -1369,8 +1369,6 @@ function setChoice(name, list, val){
 
 /* ---------- auth (Google only) ---------- */
 let bootHome = false;
-// 從 /admin/ 進來：登入完留在後台首頁
-let toAdminHome = Date.now() - Number(localStorage.getItem("yx_admin")) < 600000;
 async function showApp(session){
   { const tc=document.getElementById("tcMeta"); if(tc) tc.content = session ? "#ffffff" : "#0b0b0d"; document.documentElement.classList.toggle("onlogin", !session); }   // 登入頁深色、進系統後白色，狀態列才不會色差
   clearTimeout(waitTimer);
@@ -1397,9 +1395,7 @@ async function showApp(session){
   $("login").style.display = session ? "none" : "";
   $("app").style.display = inside ? "" : "none";
   $("waiting").style.display = session && !inside ? "" : "none";
-  if(inside && FROM_LOGIN && !toAdminHome){ location.replace("/"); return; }   // 登入完成 → 前台
-  if(inside){ if(!bootHome){ bootHome = true; history.replaceState(null, "", location.pathname + location.search + "#/home");
-      toAdminHome = false; localStorage.removeItem("yx_admin"); }   // 重新整理／重開：一律回首頁
+  if(inside){ if(!bootHome){ bootHome = true; history.replaceState(null, "", location.pathname + location.search + "#/home"); }   // 重新整理／重開：一律回首頁
     await loadCalendar(); $("who").textContent = session.user.email; load(); route(); if(admin) countPending(); else loadMySalary(); return; }
   hideForm();
   if(session) showWaiting(session, me);

@@ -9,8 +9,8 @@
 </head>
 <body>
 <script>
-/* 後台專用入口：登入完留在後台首頁，不跳回官網 */
-try{ localStorage.setItem("yx_admin", Date.now()); localStorage.removeItem("yx_home"); }catch(e){}
+/* 後台專用入口：清掉首頁登入的記號，避免被送回官網 */
+try{ localStorage.removeItem("yx_home"); }catch(e){}
 location.replace("/staff/");
 </script>
 </body>
