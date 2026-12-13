@@ -47,7 +47,7 @@ footer nav img{width:52px;height:52px}
 footer .addr{display:block;width:max-content;max-width:100%;margin:0 auto 6px;padding:2px 12px;color:var(--dark);font-size:15px;font-weight:700}
 .status{background:#fff;border-radius:18px;padding:24px 18px;text-align:center;box-shadow:0 6px 18px rgba(20,22,30,.14);margin-bottom:16px}
 .badge{display:inline-flex;align-items:center;gap:10px;padding:6px 28px;border-radius:999px;background:#555a66;color:#fff;font-size:28px;font-weight:900}
-.badge::before{content:"";width:12px;height:12px;border-radius:50%;background:#fff}
+#shop{display:block;width:140px;height:140px;margin:0 auto 10px}
 .badge.open{background:#12803c}.badge.closed{background:var(--red)}
 #note{margin-top:10px;font-size:17px;font-weight:700}
 h1{margin-bottom:6px}
@@ -71,7 +71,7 @@ h1{margin-bottom:6px}
   </nav>
 </header>
 <main>
- <div class="status" id="status" hidden><span class="badge" id="badge"></span><p id="note"></p></div>
+ <div class="status" id="status" hidden><img id="shop" src="assets/shop-closed.png" alt="" width="140" height="140"><span class="badge" id="badge"></span><p id="note"></p></div>
  <article><div class="body"><h1>營業時間</h1><ul id="week"></ul><p id="raw" hidden></p></div></article>
 </main>
 <footer>
@@ -106,6 +106,7 @@ function render(){
   const st=ready?Y.status(data):null;
   $("status").hidden=!st;
   if(st){
+    $("shop").src="assets/shop-"+(st.open?"open":"closed")+".png";
     $("badge").textContent=st.open?"營業中":"打烊";
     $("badge").className="badge "+(st.open?"open":"closed");
     $("note").textContent=st.note;
