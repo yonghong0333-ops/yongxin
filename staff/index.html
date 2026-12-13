@@ -181,10 +181,10 @@
 #salEdit{z-index:64}
 
 /* ---------- login ---------- */
-  html.onlogin,html.onlogin body{background:#0b0b0d}   /* 登入頁：連瀏覽器頂端狀態列區域都是深色 */
-  #login{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;position:relative;overflow:hidden;background:#0b0b0d;color:#f2f2f2;
+  html.onlogin,html.onlogin body{background:#0b0b0d;overflow:hidden;height:100%;overscroll-behavior:none}   /* 登入頁：連瀏覽器頂端狀態列區域都是深色 */
+  #login{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;overflow:hidden;background:#0b0b0d;color:#f2f2f2;touch-action:none;
     padding:calc(24px + env(safe-area-inset-top,0px)) 26px calc(26px + env(safe-area-inset-bottom,0px))}
-  #login::before{content:"";position:absolute;inset:0;background:url(/assets/hero-bike.jpg) 18% 12%/auto 62% no-repeat;opacity:.85}
+  #login::before{content:"";position:absolute;inset:0 0 auto 0;height:70%;background:url(/assets/hero-bike.jpg) 22% 40%/cover no-repeat;opacity:.85}
   #login::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,11,13,.55) 0%,rgba(11,11,13,.05) 22%,rgba(11,11,13,.55) 46%,#0b0b0d 66%)}
   #login>*{position:relative;z-index:2}
   #login>.acc{position:absolute;z-index:1;background:linear-gradient(135deg,#ff2d37,#a00008);pointer-events:none}
@@ -206,6 +206,7 @@
   .login-card .note a{color:#ff6b72}
   .login-card .note button{background:none;border:0;color:#9a9aa2;font:inherit;text-decoration:underline;cursor:pointer;padding:6px 4px}
   .login-card .msg{color:#ff7b7b}
+  @media (max-height:700px){.logo{width:min(250px,70%)}.login-card p{margin-bottom:18px}.gbtn{padding:14px 16px}.login-card .note{margin-top:10px}}
   @media (prefers-reduced-motion:reduce){.login-card{animation:none}.gbtn{transition:none}}
   .msg{margin-top:14px;color:var(--danger);min-height:20px;font-size:14px}
   #form .invalid{border-color:var(--danger)!important;box-shadow:0 0 0 3px rgba(201,48,44,.15)}
