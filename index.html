@@ -40,6 +40,7 @@ a{color:inherit;text-decoration:none}img{max-width:100%;height:auto;display:bloc
 .pill.back{margin-top:auto;flex:none}
 .pill.back::before{content:"‹"}
 .pill.back::after{content:none}
+.news[hidden]{display:none!important}
 .news{position:relative;z-index:3;margin:30px 14px 0}
 .tag{position:absolute;left:12px;top:-16px;z-index:2;display:flex;align-items:center;gap:6px;background:var(--red);color:#fff;font-weight:700;padding:3px 16px;border-radius:999px}
 .tag svg{width:20px;height:20px}
@@ -184,7 +185,7 @@ dialog .row{display:flex;gap:10px;margin-top:12px}
  <form method="dialog" class="row"><button class="btn">關閉</button></form>
 </dialog>
 <script>
-/* ★ 店家資料：只要改這一區 ★ */
+/* 店家資料預設值（管理員可在後台「前台編輯區」修改電話、地址、營業時間） */
 const SHOP={
  phone:"07-3334511",
  line:"https://line.me/R/ti/p/@066knrow",
@@ -193,11 +194,16 @@ const SHOP={
  hours:"週一至週五 09:00–20:00<br>週六 09:00–18:00<br>週日 公休"
 };
 const $=s=>document.querySelectorAll(s);
-$("[data-tel]").forEach(a=>a.href="tel:"+SHOP.phone.replace(/[^0-9+]/g,""));
-$("[data-line]").forEach(a=>a.href=SHOP.line);
-$("[data-map]").forEach(a=>a.href=SHOP.mapUrl);
-document.getElementById("info").innerHTML=
- `<li><span>電話</span><a href="tel:${SHOP.phone.replace(/[^0-9+]/g,"")}">${SHOP.phone}</a></li><li><span>地址</span><a href="${SHOP.mapUrl}" target="_blank" rel="noopener">${SHOP.address}</a></li><li><span>營業</span><div>${SHOP.hours}</div></li>`;
+const h2t=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function applyShop(){
+  const tel="tel:"+SHOP.phone.replace(/[^0-9+]/g,"");
+  $("[data-tel]").forEach(a=>a.href=tel);
+  $("[data-line]").forEach(a=>a.href=SHOP.line);
+  $("[data-map]").forEach(a=>a.href=SHOP.mapUrl);
+  document.getElementById("info").innerHTML=
+   `<li><span>電話</span><a href="${tel}">${h2t(SHOP.phone)}</a></li><li><span>地址</span><a href="${h2t(SHOP.mapUrl)}" target="_blank" rel="noopener">${h2t(SHOP.address)}</a></li><li><span>營業</span><div>${h2t(SHOP.hours).replace(/\n|&lt;br&gt;/g,"<br>")}</div></li>`;
+}
+applyShop();
 document.getElementById("yr").textContent=new Date().getFullYear();
 const m=document.getElementById("menu"),n=document.getElementById("nav");
 const openNav=o=>{n.classList.toggle("open",o);m.setAttribute("aria-expanded",o);if(!o)document.getElementById("acctMenu").hidden=true};
@@ -206,22 +212,50 @@ document.addEventListener("click",e=>{if(!e.target.closest("#nav")||e.target.clo
 document.addEventListener("keydown",e=>{if(e.key==="Escape")openNav(false)});
 
 const book=document.getElementById("bookDlg");
-$("[data-book]").forEach(el=>el.addEventListener("click",e=>{
+document.addEventListener("click",e=>{
+  const el=e.target.closest("[data-book]"); if(!el) return;
   e.preventDefault();
   document.getElementById("bookTitle").textContent=el.dataset.book;
   document.getElementById("bookDesc").textContent=el.dataset.desc;
   book.showModal();
-}));
+});
 
 /* 最新消息輪播（過期活動自動拿掉） */
-$("[data-until]").forEach(s=>{if(Date.now()>Date.parse(s.dataset.until))s.remove()});
 const track=document.getElementById("track"),dots=document.getElementById("dots");
-[...track.children].forEach((_,i)=>{
-  const d=document.createElement("button");d.setAttribute("aria-label","第 "+(i+1)+" 則消息");
-  d.onclick=()=>track.scrollTo({left:i*track.clientWidth,behavior:"smooth"});dots.append(d);
-});
 const mark=()=>{const i=Math.round(track.scrollLeft/track.clientWidth);[...dots.children].forEach((d,j)=>d.classList.toggle("on",i===j))};
-track.addEventListener("scroll",mark,{passive:true});mark();
+function buildNews(){
+  $("#track [data-until]").forEach(s=>{if(Date.now()>Date.parse(s.dataset.until))s.remove()});
+  document.querySelector(".news").hidden=!track.children.length;
+  dots.replaceChildren();
+  if(track.children.length>1) [...track.children].forEach((_,i)=>{
+    const d=document.createElement("button");d.setAttribute("aria-label","第 "+(i+1)+" 則消息");
+    d.onclick=()=>track.scrollTo({left:i*track.clientWidth,behavior:"smooth"});dots.append(d);
+  });
+  track.scrollLeft=0;mark();
+}
+track.addEventListener("scroll",mark,{passive:true});
+buildNews();
+
+/* 後台「前台編輯區」存的內容；讀不到就用上面的預設值 */
+function applySite(d){
+  if(!d) return;
+  if(Array.isArray(d.news)){
+    track.innerHTML=d.news.filter(x=>x&&x.title).map(x=>`<article class="slide"${x.until?` data-until="${h2t(x.until)}T23:59:59+08:00"`:""}><img src="assets/news.jpg" alt=""><h2>${h2t(x.title)}</h2><p>${h2t(x.text)}</p><a href="#" data-book="${h2t(x.title)}" data-desc="${h2t(x.detail||x.text)}">查看詳情 ›</a></article>`).join("");
+    buildNews();
+  }
+  for(const k of ["phone","address","hours"]) if(d[k]) SHOP[k]=d[k];
+  if(d.address) SHOP.mapUrl="https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(d.address);
+  applyShop();
+}
+try{applySite(JSON.parse(localStorage.getItem("yx_site")))}catch(e){}
+const SB_KEY="sb_publishable_sg_pMhNDAhnDM4VJYIsbDw_0dzF00e-";
+fetch("https://vuffwrcaanoiaymibofm.supabase.co/rest/v1/site_content?select=data&id=eq.1",{headers:{apikey:SB_KEY}})
+  .then(r=>r.ok?r.json():null).then(r=>{
+    if(!r||!r[0]) return;
+    const s=JSON.stringify(r[0].data);
+    let old;try{old=localStorage.getItem("yx_site");localStorage.setItem("yx_site",s)}catch(e){}
+    if(s!==old) applySite(r[0].data);
+  }).catch(()=>{});
 </script>
 
 <dialog id="nickDlg" aria-labelledby="nickTitle">

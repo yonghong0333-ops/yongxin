@@ -571,6 +571,12 @@
     input,select,textarea{font-size:16px}
   }
 
+  /* 前台編輯區 */
+  #frontPage .fedesc{color:var(--sub);font-size:13.5px;line-height:1.75;margin-bottom:12px}
+  #frontPage label{display:block;margin-bottom:10px;font-size:14px;color:var(--sub)}
+  #frontPage .feitem{border:1px solid var(--line);border-radius:14px;padding:14px 14px 10px;margin-bottom:12px}
+  #feSave{width:100%;padding:13px}
+
   /* 備份與還原頁 */
   #backupPage .bkh{margin:0 0 6px;font-size:16.5px}
   #backupPage .bkdesc{color:var(--sub);font-size:13.5px;line-height:1.75;margin-bottom:12px}
@@ -745,7 +751,30 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape")t(false)});}
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v6c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-6M4.5 11.5v6c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-6"/></svg>
       <b>備份與還原</b><span>下載備份、自動備份、還原</span>
     </button>
+    <button type="button" class="card adminonly" data-go="#/front">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.800 2.800 0 0 0-4-4L4 16zM13.500 6.500l4 4"/></svg>
+      <b>前台編輯區</b><span>修改官網最新消息、聯絡資訊</span>
+    </button>
   </div>
+</div>
+
+<div class="overlay" id="frontPage">
+  <div class="backbar"><button type="button" id="feBack">← 返回首頁</button></div>
+  <form id="feForm">
+    <div class="pcard">
+      <h3>最新消息</h3>
+      <div class="fedesc">官網首頁輪播，最多 5 則。過了下架日期會自動隱藏；日期留空就一直顯示。</div>
+      <div id="feNews"></div>
+      <button type="button" id="feAdd">＋ 新增一則</button>
+    </div>
+    <div class="pcard">
+      <h3>聯絡資訊</h3>
+      <label>電話<input name="phone" required maxlength="30"></label>
+      <label>地址<input name="address" required maxlength="100"></label>
+      <label>營業時間<textarea name="hours" rows="4" required maxlength="200"></textarea></label>
+    </div>
+    <button class="pri" id="feSave">儲存並更新官網</button>
+  </form>
 </div>
 
 <div class="overlay" id="backupPage">
@@ -1700,10 +1729,10 @@ function leaveList(){
   const mn = document.querySelector("main");
   if(mn.style.display !== "none") listY = window.scrollY;   // 記住列表捲動位置
   mn.style.display = "none";
-  ["statsPage","punchAdmin","home","clockPage","absPage","backupPage"].forEach(id=>$(id).classList.remove("show"));
+  ["statsPage","punchAdmin","home","clockPage","absPage","backupPage","frontPage"].forEach(id=>$(id).classList.remove("show"));
 }
 function hideForm(){
-  const pages = ["overlay","viewer","statsPage","punchAdmin","home","clockPage","absPage","backupPage"];
+  const pages = ["overlay","viewer","statsPage","punchAdmin","home","clockPage","absPage","backupPage","frontPage"];
   const was = pages.some(id=>$(id).classList.contains("show"));
   pages.forEach(id=>$(id).classList.remove("show"));
   const mn = document.querySelector("main");
@@ -1844,12 +1873,13 @@ async function route(){
     if(h === "#/new") return location.replace("#/");
     if(m) return location.replace("#/view/" + m[1]);
   }
-  if(!h.startsWith("#/") || h === "#/home" || ((h === "#/punch" || h === "#/backup") && !isAdmin)){ showPage("home"); }
+  if(!h.startsWith("#/") || h === "#/home" || ((h === "#/punch" || h === "#/backup" || h === "#/front") && !isAdmin)){ showPage("home"); }
   else if(isAdmin && (h === "#/clock" || h === "#/absence")){ return location.replace("#/punch"); }   // 管理員不打卡，直接進管理
   else if(h === "#/clock"){ showPage("clockPage"); showClock(); }      // 打卡不限時段，隨時都能進打卡頁
   else if(h === "#/absence"){ showPage("absPage"); loadMine(); }
   else if(h === "#/new"){ showForm(null); }
   else if(h === "#/backup"){ showPage("backupPage"); bkDirLabel(); }
+  else if(h === "#/front"){ showPage("frontPage"); loadFront(); }
   else if(h === "#/stats"){ showStats(); }
   else if(h === "#/punch"){ showPunchAdmin(); }
   else if(m || v){
@@ -1877,8 +1907,53 @@ function showPage(id){
 }
 const goHome = ()=>{ location.hash = "#/home"; };
 $("home").addEventListener("click", e=>{ const c = e.target.closest("[data-go]"); if(c) location.hash = c.dataset.go; });
-["homeLink","homeMark","bkBack"].forEach(id=>$(id).onclick = goHome);
+["homeLink","homeMark","bkBack","feBack"].forEach(id=>$(id).onclick = goHome);
 $("addBtn").onclick = ()=>{ location.hash = "#/new"; };
+
+/* ---------- 前台編輯區（官網內容，只有管理員能存） ---------- */
+const FE_DEFAULT = {
+  news:[
+    {title:"機車冬季健檢活動", text:"即日起至 12/31，享免費檢查服務！", detail:"活動期間到店享免費檢查，建議先打電話約時間。", until:"2026-12-31"},
+    {title:"定期保養別忘了", text:"機油、煞車、輪胎一起檢查", detail:"依里程與車況，提醒您該做的項目。", until:""},
+    {title:"車子發不動？", text:"先打電話給我們", detail:"打電話或用 LINE 跟我們說明狀況。", until:""}
+  ],
+  phone:"07-3334511", address:"高雄市前鎮區景德路51號",
+  hours:"週一至週五 09:00–20:00\n週六 09:00–18:00\n週日 公休"
+};
+let feReady = false;
+function feItem(x={}){
+  const d = document.createElement("div"); d.className = "feitem";
+  d.innerHTML = `<label>標題<input data-k="title" maxlength="20" required></label>
+    <label>副標題<input data-k="text" maxlength="30"></label>
+    <label>點「查看詳情」後的說明<textarea data-k="detail" rows="2" maxlength="200"></textarea></label>
+    <label>下架日期<input type="date" data-k="until"></label>
+    <button type="button" data-del>刪除這則</button>`;
+  d.querySelectorAll("[data-k]").forEach(i=>i.value = x[i.dataset.k] || "");
+  d.querySelector("[data-del]").onclick = ()=>{ d.remove(); feCount(); };
+  $("feNews").append(d); feCount();
+}
+function feCount(){ $("feAdd").hidden = $("feNews").children.length >= 5; }
+async function loadFront(){
+  feReady = false; $("feSave").disabled = true;
+  const {data,error} = await sb.from("site_content").select("data").eq("id",1).maybeSingle();
+  if(error) return toast("讀取失敗，請返回再試一次");   // 讀不到就不給存，避免用預設值蓋掉
+  const v = {...FE_DEFAULT, ...(data ? data.data : {})}, f = $("feForm").elements;
+  f.phone.value = v.phone; f.address.value = v.address; f.hours.value = v.hours;
+  $("feNews").replaceChildren(); v.news.forEach(feItem); feCount();
+  feReady = true; $("feSave").disabled = false;
+}
+$("feAdd").onclick = ()=>feItem();
+$("feForm").addEventListener("submit", async e=>{
+  e.preventDefault();
+  if(!feReady) return;
+  const f = e.target.elements;
+  const news = [...$("feNews").children].map(d=>Object.fromEntries([...d.querySelectorAll("[data-k]")].map(i=>[i.dataset.k, i.value.trim()])));
+  $("feSave").disabled = true;
+  const {error} = await sb.from("site_content").upsert({id:1, updated_at:new Date().toISOString(),
+    data:{news, phone:f.phone.value.trim(), address:f.address.value.trim(), hours:f.hours.value.trim()}});
+  $("feSave").disabled = false;
+  toast(error ? "儲存失敗：" + error.message : "已儲存，官網重新整理就會更新");
+});
 
 /* ---------- 銷售統計（月份 × 廠牌） ---------- */
 let statYear = new Date().getFullYear();
