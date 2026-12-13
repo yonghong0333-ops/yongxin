@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1f2a5a">
+<meta name="theme-color" content="#ffffff">
 <title>永鑫車業</title>
 <meta name="application-name" content="永鑫車業">
 <meta name="apple-mobile-web-app-title" content="永鑫車業">
@@ -44,8 +44,8 @@
   .adback{animation:pageBack .3s cubic-bezier(.2,.8,.2,1) both}
   @media (prefers-reduced-motion:reduce){.salmodal.show,.salmodal.closing,.adin,.adback{animation:none}}
   body.salopen{overflow:hidden}
-  .saltop{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:12px;background:var(--navy);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 10px}
-  .saltop button{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25);color:#fff;padding:7px 14px;flex:none}
+  .saltop{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:12px;background:#fff;color:var(--ink);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 16px 10px}
+  .saltop button{background:#fff;border-color:var(--line);color:var(--ink);padding:7px 14px;flex:none}
   .saltop b{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .salbox{max-width:720px;margin:0 auto;padding:16px 16px 0}
   .salsec{background:#fff;border-radius:14px;padding:14px 16px 16px;margin-top:12px;box-shadow:var(--shadow)}
@@ -197,14 +197,14 @@
   .note a:hover{text-decoration:underline}
 
   /* ---------- app ---------- */
-  header{background:var(--navy);color:#fff;padding:calc(12px + env(safe-area-inset-top,0px)) 20px 12px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5}
+  header{background:#fff;color:var(--ink);border-bottom:1px solid var(--line);padding:calc(12px + env(safe-area-inset-top,0px)) 20px 12px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5}
   body{padding-bottom:env(safe-area-inset-bottom,0px)}
   #offv{padding-top:env(safe-area-inset-top,0px)}
   header .mark{height:34px;width:auto;max-width:96px;object-fit:contain;flex:none}
   header h1{font-size:17px;margin:0;flex:1;font-weight:600}
-  header .who{color:#c9d2f5;font-size:13px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  header button{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25);color:#fff;padding:7px 14px}
-  header button:hover{background:rgba(255,255,255,.22)}
+  header .who{color:var(--sub);font-size:13px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  header button{background:#fff;border-color:var(--line);color:var(--ink);padding:7px 14px}
+  header button:hover{background:var(--head)}
   main{max-width:1200px;margin:0 auto;padding:18px}
   @media(min-width:1280px){main{max-width:min(1680px,96vw);padding:22px 28px}}
   .bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
