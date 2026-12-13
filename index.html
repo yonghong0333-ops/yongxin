@@ -638,7 +638,6 @@
   </header>
   <main>
     <div class="bar">
-      <button type="button" id="listHome">← 首頁</button>
       <div class="search">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
         <input id="q" placeholder="搜尋車主、牌照、車身號碼、電話…">
@@ -1790,7 +1789,7 @@ function showPage(id){
 }
 const goHome = ()=>{ location.hash = "#/home"; };
 $("home").addEventListener("click", e=>{ const c = e.target.closest("[data-go]"); if(c) location.hash = c.dataset.go; });
-["homeLink","homeMark","listHome","clockBack","bkBack"].forEach(id=>$(id).onclick = goHome);
+["homeLink","homeMark","clockBack","bkBack"].forEach(id=>$(id).onclick = goHome);
 $("addBtn").onclick = ()=>{ location.hash = "#/new"; };
 
 /* ---------- 銷售統計（月份 × 廠牌） ---------- */
