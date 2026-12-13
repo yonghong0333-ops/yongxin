@@ -1373,6 +1373,8 @@ async function showApp(session){
   { const tc=document.getElementById("tcMeta"); if(tc) tc.content = session ? "#ffffff" : "#0b0b0d"; document.documentElement.classList.toggle("onlogin", !session); }   // 登入頁深色、進系統後白色，狀態列才不會色差
   clearTimeout(waitTimer);
   myEmail = session ? (session.user.email||"").toLowerCase() : "";
+  // 從官網首頁發起的登入（客戶）：送回首頁，不要送出員工審核申請
+  if(session && FROM_LOGIN && Date.now() - Number(localStorage.getItem("yx_home")) < 600000){ location.replace("/"); return; }
   let admin = ALLOWED.includes(myEmail), me = null;
   if(session && !admin){
     // 不認識的帳號會自動送出審核申請
@@ -1419,6 +1421,7 @@ window.addEventListener("online", restoreLogin);
 document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) restoreLogin(); });
 
 $("googleBtn").addEventListener("click", async ()=>{
+  localStorage.removeItem("yx_home");
   $("loginMsg").textContent = "";
   const {error} = await sb.auth.signInWithOAuth({provider:"google", options:{redirectTo: location.origin + location.pathname, queryParams:{prompt:"select_account"}}});
   if(error) $("loginMsg").textContent = "Google 登入失敗：" + error.message;

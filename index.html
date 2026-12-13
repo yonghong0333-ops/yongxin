@@ -36,6 +36,19 @@ nav a:hover,nav a.on{color:#fff;border-color:var(--red)}
 .pill{display:inline-flex;align-items:center;justify-content:center;padding:9px 26px;border-radius:999px;background:linear-gradient(90deg,#c10009,var(--red2));color:#fff;font-weight:700;font-size:15px;white-space:nowrap;box-shadow:0 4px 16px rgba(225,10,20,.35);transition:filter .2s,transform .2s}
 .pill:hover{filter:brightness(1.12)}.pill:active{transform:scale(.96)}
 .bar-r{display:flex;align-items:center;gap:12px}
+.acct{position:relative}
+.pill.user{background:transparent;border:1.5px solid var(--red2);box-shadow:none;max-width:11em;padding-inline:18px;gap:6px;cursor:pointer}
+.pill.user span{overflow:hidden;text-overflow:ellipsis}
+.pill.user::after{content:"▾";font-size:12px;color:var(--red2)}
+.amenu{position:absolute;right:0;top:calc(100% + 8px);min-width:150px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 12px 30px rgba(0,0,0,.6);z-index:70}
+.amenu>*{display:block;width:100%;text-align:left;padding:11px 14px;background:none;border:0;border-radius:8px;color:var(--text);font:inherit;font-size:15px;cursor:pointer}
+.amenu>[hidden],.amenu[hidden]{display:none}
+.amenu>:hover{background:#222226}
+dialog{margin:auto;width:min(340px,calc(100% - 40px));background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:24px}
+dialog::backdrop{background:rgba(0,0,0,.75)}
+dialog input{width:100%;margin:14px 0 6px;padding:12px;font-size:16px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px}
+#nickMsg{color:var(--red2);font-size:13px;min-height:1.7em}
+dialog .row{display:flex;justify-content:flex-end;gap:10px;margin-top:8px}
 /* hero */
 .hero{position:relative;min-height:560px;display:flex;align-items:center;overflow:hidden;background:#050506}
 .hero::before{content:"";position:absolute;inset:0;background:url(assets/hero-bike.jpg) right center/auto 100% no-repeat}
@@ -115,7 +128,7 @@ footer a:hover{color:#fff}
  #nav.open li:nth-child(1){transition-delay:.04s}nav.open li:nth-child(2){transition-delay:.08s}nav.open li:nth-child(3){transition-delay:.12s}nav.open li:nth-child(4){transition-delay:.16s}nav.open li:nth-child(5){transition-delay:.2s}nav.open li:nth-child(6){transition-delay:.24s}nav.open li:nth-child(7){transition-delay:.28s}
  #nav ul{flex-direction:column;gap:4px}
  #nav a{display:block;padding:12px 0}
- #menu{display:block}.bar>.btn{display:none}.bar{gap:8px}.pill{padding:8px 22px;margin-left:auto}
+ #menu{display:block}.bar>.btn{display:none}.bar{gap:8px}.pill{padding:8px 22px}.acct{margin-left:auto}
  .hero{min-height:520px;align-items:flex-end;padding-bottom:40px}
  .hero::before{background-position:78% top;background-size:auto 70%}
  .hero::after{background:linear-gradient(0deg,#050506 42%,rgba(5,5,6,.2) 75%,transparent),linear-gradient(0deg,var(--bg),transparent 25%)}
@@ -149,7 +162,14 @@ footer a:hover{color:#fff}
    </ul>
   </nav>
   <a class="btn" data-tel href="#contact">📞 預約服務</a>
-  <a class="pill" href="/staff/">登入</a>
+  <div class="acct">
+   <a class="pill" id="acctBtn" href="/staff/">登入</a>
+   <div class="amenu" id="acctMenu" hidden>
+    <a href="/staff/" id="mAdmin" hidden>後台管理</a>
+    <button type="button" id="mSet">設定</button>
+    <button type="button" id="mOut">登出</button>
+   </div>
+  </div>
   <button id="menu" aria-label="開啟選單" aria-expanded="false"><i></i><i></i><i></i></button>
  </div>
 </header>
@@ -244,12 +264,82 @@ $("[data-map]").forEach(a=>a.href=SHOP.mapUrl);
 document.getElementById("info").innerHTML=
  `<li><span>電話</span><a href="tel:${SHOP.phone.replace(/[^0-9+]/g,"")}">${SHOP.phone}</a></li><li><span>地址</span><a href="${SHOP.mapUrl}" target="_blank" rel="noopener">${SHOP.address}</a></li><li><span>營業</span>${SHOP.hours}</li>`;
 document.getElementById("bikeList").innerHTML=BIKES.map(b=>`<article class="bike"><img src="${b.img}" alt="${b.name}" loading="lazy"><div><span>${b.name}</span><b>${b.tag||""} ›</b></div></article>`).join("");
-// 已登入過：頂部「登入」改成「後台」，點了直接進後台
-try{if(Object.keys(localStorage).some(k=>/^sb-.*-auth-token$/.test(k)))document.querySelectorAll(".pill").forEach(a=>a.textContent="後台")}catch(e){}
 document.getElementById("yr").textContent=new Date().getFullYear();
 const m=document.getElementById("menu"),n=document.getElementById("nav");
 m.onclick=()=>{const o=n.classList.toggle("open");m.setAttribute("aria-expanded",o)};
 n.addEventListener("click",e=>{if(e.target.tagName==="A")n.classList.remove("open")});
+</script>
+
+<dialog id="nickDlg" aria-labelledby="nickTitle">
+ <form id="nickForm">
+  <h3 id="nickTitle"></h3>
+  <input id="nickInput" maxlength="12" required placeholder="最多 12 個字" autocomplete="nickname">
+  <p id="nickMsg" role="status"></p>
+  <div class="row"><button type="button" class="btn" id="nickCancel"></button><button class="btn" style="background:var(--red)">儲存</button></div>
+ </form>
+</dialog>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* 會員登入＋暱稱 */
+(()=>{
+if(!window.supabase) return;   // 載入失敗：按鈕照舊連到 /staff/
+const sb=supabase.createClient("https://vuffwrcaanoiaymibofm.supabase.co","sb_publishable_sg_pMhNDAhnDM4VJYIsbDw_0dzF00e-");
+const el=id=>document.getElementById(id);
+const btn=el("acctBtn"),menu=el("acctMenu"),dlg=el("nickDlg"),input=el("nickInput");
+let user=null,first=false;
+const nick=()=>(user&&user.user_metadata.nickname)||"";
+const toggle=o=>{menu.hidden=!o;btn.setAttribute("aria-expanded",o)};
+
+function ask(isFirst){
+  first=isFirst; toggle(false);
+  el("nickTitle").textContent=isFirst?"歡迎！幫自己取個暱稱":"設定暱稱";
+  el("nickCancel").textContent=isFirst?"登出":"取消";
+  el("nickMsg").textContent=""; input.value=nick();
+  if(!dlg.open) dlg.showModal();
+}
+function render(){
+  btn.classList.toggle("user",!!user);
+  const s=document.createElement("span"); s.textContent=user?(nick()||"會員"):"登入";
+  btn.replaceChildren(s);
+  if(!user){ toggle(false); el("mAdmin").hidden=true; if(dlg.open) dlg.close(); }
+}
+async function load(session){
+  const u=session?session.user:null, changed=(u&&u.id)!==(user&&user.id);
+  user=u; render();
+  if(!u) return;
+  try{localStorage.removeItem("yx_home")}catch(e){}
+  if(!nick()) ask(true);
+  if(changed){   // 只查身分，不會送出員工申請
+    const {data}=await sb.rpc("punch_me");
+    el("mAdmin").hidden=!(data&&(data.is_admin||data.name));
+  }
+}
+const logout=async()=>{await sb.auth.signOut();load(null)};
+
+btn.addEventListener("click",async e=>{
+  e.preventDefault();
+  if(user) return toggle(menu.hidden);
+  try{localStorage.setItem("yx_home",Date.now())}catch(e){}
+  const {error}=await sb.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+"/",queryParams:{prompt:"select_account"}}});
+  if(error) alert("登入失敗："+error.message);
+});
+document.addEventListener("click",e=>{if(!e.target.closest(".acct"))toggle(false)});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")toggle(false)});
+el("menu").addEventListener("click",()=>toggle(false));
+el("mSet").onclick=()=>ask(false);
+el("mOut").onclick=logout;
+el("nickCancel").onclick=()=>{dlg.close();if(first)logout()};
+dlg.addEventListener("cancel",e=>{if(first)e.preventDefault()});
+el("nickForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const v=input.value.trim();
+  if(!v) return void(el("nickMsg").textContent="請輸入暱稱");
+  const {data,error}=await sb.auth.updateUser({data:{nickname:v}});
+  if(error) return void(el("nickMsg").textContent="儲存失敗，請再試一次");
+  user=data.user; render(); dlg.close();
+});
+sb.auth.onAuthStateChange((_e,s)=>setTimeout(()=>load(s),0));
+})();
 </script>
 </body>
 </html>
