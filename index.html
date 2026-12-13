@@ -7,148 +7,94 @@
 <meta name="description" content="永鑫車業提供專業機車維修、車輛買賣與售後服務。用專業，讓每一次騎乘都更安心。">
 <link rel="icon" href="assets/logo.png">
 <style>
-:root{--bg:#0b0b0d;--panel:#141416;--line:#2a2a2e;--red:#e10a14;--red2:#ff2d37;--text:#f2f2f2;--mute:#9a9aa2;--gold:#ffd21f}
+:root{--bg:#fff;--soft:#f8fafc;--soft2:#f1f5f9;--panel:#fff;--line:#e2e8f0;--blue:#1d4ed8;--navy:#0f172a;--red:#dc2626;--text:#1e293b;--mute:#475569;color-scheme:light}
 *{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth;scroll-padding-top:84px}
-body{background:var(--bg);color:var(--text);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;line-height:1.7;padding-bottom:env(safe-area-inset-bottom)}
+html{scroll-behavior:smooth;scroll-padding-top:calc(84px + env(safe-area-inset-top))}
+body{background:var(--bg);color:var(--text);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;font-size:17px;line-height:1.75}
 a{color:inherit;text-decoration:none}
 img{max-width:100%;display:block}
-:focus-visible{outline:2px solid var(--red2);outline-offset:3px}
-.wrap{max-width:1200px;margin:0 auto;padding:0 20px}
-/* header */
-header{position:sticky;top:0;z-index:50;background:rgba(11,11,13,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
-.bar{display:flex;align-items:center;justify-content:flex-start;gap:16px;height:72px}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+header{position:sticky;top:0;z-index:50;background:#fff;border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+.bar{display:flex;align-items:center;gap:16px;height:72px}
 .bar nav{margin-left:auto}
 .bar img{height:52px;width:auto}
-nav ul{display:flex;gap:28px;list-style:none;font-size:15px}
-nav a{padding:6px 2px;border-bottom:2px solid transparent;color:#ddd}
-nav a:hover,nav a.on{color:#fff;border-color:var(--red)}
-.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 22px;border:1.5px solid var(--red);border-radius:10px;font-weight:700;color:#fff;background:transparent;cursor:pointer;font-size:15px;transition:background .2s}
-.btn:hover{background:var(--red)}
-.btn.solid{background:linear-gradient(90deg,#b80008,var(--red2));border-color:transparent;transform:skewX(-8deg)}
-.btn.solid span{display:inline-block;transform:skewX(8deg)}
-#menu{display:none;background:none;border:0;color:#fff;font-size:30px;line-height:1;cursor:pointer;width:44px;height:44px;position:relative}
-#menu i{position:absolute;left:10px;right:10px;height:2.5px;background:#fff;border-radius:2px;transition:transform .3s ease,opacity .2s ease,top .3s ease}
-#menu i:nth-child(1){top:14px}#menu i:nth-child(2){top:21px}#menu i:nth-child(3){top:28px}
+nav ul{display:flex;gap:24px;list-style:none;font-size:16px}
+nav a{padding:6px 2px;border-bottom:3px solid transparent}
+nav a:hover,nav a.on{color:var(--blue);border-color:var(--blue)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:8px 22px;border:2px solid var(--blue);border-radius:10px;font:inherit;font-weight:700;color:var(--blue);background:#fff;cursor:pointer}
+.btn.solid{background:var(--red);border-color:var(--red);color:#fff}
+#menu{display:none;background:none;border:0;cursor:pointer;width:44px;height:44px;position:relative}
+#menu i{position:absolute;left:10px;right:10px;height:3px;background:var(--navy);border-radius:2px;transition:transform .3s,opacity .2s,top .3s}
+#menu i:nth-child(1){top:13px}#menu i:nth-child(2){top:21px}#menu i:nth-child(3){top:29px}
 #menu[aria-expanded="true"] i:nth-child(1){top:21px;transform:rotate(45deg)}
 #menu[aria-expanded="true"] i:nth-child(2){opacity:0}
 #menu[aria-expanded="true"] i:nth-child(3){top:21px;transform:rotate(-45deg)}
-.pill{display:inline-flex;align-items:center;justify-content:center;padding:9px 26px;border-radius:999px;background:linear-gradient(90deg,#c10009,var(--red2));color:#fff;font-weight:700;font-size:15px;white-space:nowrap;box-shadow:0 4px 16px rgba(225,10,20,.35);transition:filter .2s,transform .2s}
-.pill:hover{filter:brightness(1.12)}.pill:active{transform:scale(.96)}
-.bar-r{display:flex;align-items:center;gap:12px}
+.pill{display:inline-flex;align-items:center;justify-content:center;padding:8px 24px;border:2px solid var(--blue);border-radius:999px;background:var(--blue);color:#fff;font:inherit;font-size:16px;font-weight:700;white-space:nowrap}
 .acct{position:relative}
-.pill.user{background:transparent;border:1.5px solid var(--red2);box-shadow:none;max-width:11em;padding-inline:18px;gap:6px;cursor:pointer}
+.pill.user{background:#fff;color:var(--navy);max-width:11em;padding-inline:18px;gap:6px;cursor:pointer}
 .pill.user span{overflow:hidden;text-overflow:ellipsis}
-.pill.user::after{content:"▾";font-size:12px;color:var(--red2);transition:transform .25s ease}
+.pill.user::after{content:"▾";font-size:12px;color:var(--blue);transition:transform .25s}
 .pill.user[aria-expanded="true"]::after{transform:rotate(180deg)}
-.amenu{position:absolute;right:0;top:calc(100% + 8px);min-width:150px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 12px 30px rgba(0,0,0,.6);z-index:70}
-.amenu>*{display:block;width:100%;text-align:left;padding:11px 14px;background:none;border:0;border-radius:8px;color:var(--text);font:inherit;font-size:15px;cursor:pointer}
-.amenu{transform-origin:top right;transition:opacity .2s ease,transform .25s cubic-bezier(.2,.8,.2,1),visibility 0s}
-.amenu[hidden]{display:block;opacity:0;visibility:hidden;transform:translateY(-10px) scale(.92);transition:opacity .2s ease,transform .25s ease,visibility 0s .25s}
+.amenu{position:absolute;right:0;top:calc(100% + 8px);min-width:160px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 12px 30px rgba(15,23,42,.16);z-index:70;transform-origin:top right;transition:opacity .2s,transform .25s cubic-bezier(.2,.8,.2,1),visibility 0s}
+.amenu>*{display:block;width:100%;text-align:left;padding:11px 14px;background:none;border:0;border-radius:8px;color:var(--text);font:inherit;cursor:pointer}
+.amenu[hidden]{display:block;opacity:0;visibility:hidden;transform:translateY(-10px) scale(.92);transition:opacity .2s,transform .25s,visibility 0s .25s}
 .amenu>[hidden]{display:none}
-.amenu>:hover{background:#222226}
-dialog{margin:auto;width:min(340px,calc(100% - 40px));background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:24px}
-dialog::backdrop{background:rgba(0,0,0,.75)}
-dialog input{width:100%;margin:14px 0 6px;padding:12px;font-size:16px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px}
-#nickMsg{color:var(--red2);font-size:13px;min-height:1.7em}
+.amenu>:hover{background:var(--soft2)}
+dialog{margin:auto;width:min(340px,calc(100% - 40px));background:#fff;color:var(--text);border:1px solid var(--line);border-radius:14px;padding:24px}
+dialog::backdrop{background:rgba(15,23,42,.55)}
+dialog input{width:100%;margin:14px 0 6px;padding:12px;font-size:17px;border:1px solid #94a3b8;border-radius:10px}
+#nickMsg{color:var(--red);font-size:14px;min-height:1.7em}
 dialog .row{display:flex;justify-content:flex-end;gap:10px;margin-top:8px}
-/* hero */
-.hero{position:relative;min-height:560px;display:flex;align-items:center;overflow:hidden;background:#050506}
-.hero::before{content:"";position:absolute;inset:0;background:url(assets/hero-bike.jpg) right center/auto 100% no-repeat}
-.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#050506 0%,#050506 34%,rgba(5,5,6,.55) 58%,transparent 80%),linear-gradient(0deg,var(--bg),transparent 25%)}
-.hero .wrap{position:relative;z-index:2;width:100%}
-.hero small{letter-spacing:.35em;font-style:italic;color:#ddd;font-size:14px}
-.hero h1{font-size:clamp(52px,9vw,104px);line-height:1.05;font-weight:900;font-style:italic;letter-spacing:.02em;margin:6px 0 14px}
-.hero h1 b{color:var(--red2);font-weight:900}
-.hero .sub{font-size:clamp(20px,2.6vw,28px);font-weight:700;font-style:italic}
-.hero .sub i{color:var(--red2);font-style:normal;padding:0 .3em}
-.hero p.tag{color:#ccc;margin:10px 0 28px;font-style:italic}
-.accent{position:absolute;z-index:1;pointer-events:none;background:var(--red)}
-.a1{left:0;top:0;width:150px;height:200px;clip-path:polygon(0 0,100% 0,0 100%)}
-.a2{right:0;bottom:0;width:180px;height:140px;clip-path:polygon(100% 0,100% 100%,0 100%)}
-/* feature strip */
-.strip{background:var(--panel);border-block:1px solid var(--line)}
-.strip ul{list-style:none;display:grid;grid-template-columns:repeat(4,1fr)}
-.strip li{padding:22px 16px;display:flex;gap:14px;align-items:center;border-left:1px solid var(--line)}
-.strip li:first-child{border-left:0}
-.strip li{position:relative}
-.cover{position:absolute;inset:0;z-index:3}
-.ico{flex:none;width:52px;height:52px;border:1.5px solid #555;border-radius:50%;display:grid;place-items:center;font-size:22px}
-.strip strong{display:block;font-size:17px}
-.strip span{color:var(--mute);font-size:13px}
-/* sections */
-section{padding:72px 0}
-.head{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:28px;gap:16px}
-.head h2{font-size:clamp(28px,4vw,40px);font-style:italic;font-weight:900;padding-left:18px;border-left:6px solid var(--red);line-height:1.2}
-.head h2 em{display:block;font-size:13px;font-style:normal;color:var(--mute);font-weight:400;letter-spacing:.2em;margin-top:6px}
-.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
-.card{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel);aspect-ratio:5/3.6}
-.card img{width:100%;height:100%;object-fit:cover;transition:transform .5s}
-.card:hover img{transform:scale(1.05)}
-.card::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.85),transparent 55%)}
-.card h3{position:absolute;z-index:2;left:16px;bottom:12px;font-size:18px}
-.card.nopic{display:grid;place-items:center;background:radial-gradient(circle at 30% 20%,#2a1013,var(--panel))}
-/* bikes */
-.bikes{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:12px}
-.bike{flex:0 0 min(420px,82%);scroll-snap-align:start;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel)}
-.bike img{aspect-ratio:16/9;width:100%;object-fit:cover}
-.bike div{padding:14px 16px;display:flex;justify-content:space-between;font-weight:700}
-.bike div b{color:var(--red2)}
-.note{color:var(--mute);font-size:14px;margin-top:10px}
-/* promo */
-.promo{position:relative;border-radius:16px;overflow:hidden;min-height:260px;display:flex;align-items:center;background:#111}
-.promo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:right center}
-.promo::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0b0b0d 25%,transparent 80%)}
-.promo div{position:relative;z-index:2;padding:32px}
-.promo h2{font-size:clamp(28px,4vw,44px);font-style:italic;line-height:1.3;margin-bottom:18px}
-.promo h2 b{color:var(--red2)}
-/* about + contact */
-.two{display:grid;grid-template-columns:1fr 1fr;gap:36px}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:28px}
-.panel h3{margin-bottom:12px;font-size:20px}
-.panel p,.panel li{color:#cfcfd4}
+.hero{background:var(--soft2);padding:36px 0 44px}
+.hero .wrap{display:grid;grid-template-columns:1fr 1.1fr;gap:36px;align-items:center}
+.hero h1{font-size:clamp(46px,7vw,76px);line-height:1.15;font-weight:900;color:var(--navy)}
+.hero .sub{font-size:clamp(20px,2.4vw,26px);font-weight:700;color:var(--blue);margin:6px 0 22px}
+.hero .sub span{display:inline-block}
+.acts{display:flex;flex-wrap:wrap;gap:12px}
+.photo{aspect-ratio:4/3;border-radius:16px;overflow:hidden;background:#fff;border:2px dashed #94a3b8;display:grid;place-content:center;text-align:center;color:var(--mute);padding:16px}
+.photo img{width:100%;height:100%;object-fit:cover}
+.photo:has(img){border:0;padding:0;display:block}
+section{padding:52px 0}
+.soft{background:var(--soft)}
+h2{font-size:clamp(28px,4vw,36px);color:var(--navy);line-height:1.3;margin-bottom:22px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.card,.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 2px 10px rgba(15,23,42,.06);padding:24px}
+.card{border-top:5px solid var(--blue)}
+h3{font-size:21px;color:var(--navy);margin-bottom:10px}
+.card ul{padding-left:1.2em}
+.card li::marker{color:var(--blue)}
+.card .btn{margin-top:18px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
 .panel ul{list-style:none}
-.panel li{padding:10px 0;border-bottom:1px solid var(--line);display:flex;gap:12px}
+.panel li{padding:12px 0;border-bottom:1px solid var(--line);display:flex;gap:12px}
 .panel li:last-child{border:0}
-.panel li span{flex:none;width:4.5em;color:var(--mute)}
-footer{border-top:1px solid var(--line);padding:30px 0 90px;color:var(--mute);font-size:14px}
-footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
-footer a:hover{color:#fff}
-footer .copy{font-size:12px;flex:0 0 100%;text-align:center}
-.ficons{flex:0 0 100%;display:flex;justify-content:center;gap:18px;margin-bottom:10px}
-.ficons a{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--panel);border:1px solid var(--line);transition:transform .15s,border-color .2s}
-.ficons a:hover{border-color:var(--red);transform:translateY(-2px)}
-.ficons a:active{transform:scale(.94)}
-.ficons .fl{width:52px;height:52px;border-radius:12px}
-.ficons a:has(.fl){background:none;border:0}
+.panel li span{flex:none;width:3em;color:var(--mute)}
+#info a{color:var(--blue);font-weight:700;text-decoration:underline;text-underline-offset:4px}
+footer{background:var(--soft2);border-top:1px solid var(--line);padding:28px 0;color:var(--mute)}
+.ficons{display:flex;justify-content:center;gap:18px;margin-bottom:14px}
+.ficons a{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--blue)}
+.ficons a:has(.fl){background:none}
+.ficons .fl{width:52px;height:52px}
 .ficons img:not(.fl){width:26px;height:26px;object-fit:contain}
-/* mobile dock */
+footer .copy{display:block;font-size:13px;text-align:center}
 .dock{display:none}
 @media(max-width:860px){
- #nav{position:fixed;inset:calc(72px + env(safe-area-inset-top)) 0 auto 0;background:#0b0b0d;border-bottom:1px solid var(--line);padding:10px 20px 20px;max-height:calc(100dvh - 72px - env(safe-area-inset-top));overflow-y:auto;
-  opacity:0;visibility:hidden;transform:translateY(-14px);clip-path:inset(0 0 100% 0);
-  transition:opacity .28s ease,transform .32s cubic-bezier(.2,.8,.2,1),clip-path .32s cubic-bezier(.2,.8,.2,1),visibility 0s linear .32s}
- #nav.open{opacity:1;visibility:visible;transform:none;clip-path:inset(0 0 0 0);transition-delay:0s}
- #nav li{opacity:0;transform:translateY(-8px);transition:opacity .3s ease,transform .3s ease}
- #nav.open li{opacity:1;transform:none}
- #nav.open li:nth-child(1){transition-delay:.04s}nav.open li:nth-child(2){transition-delay:.08s}nav.open li:nth-child(3){transition-delay:.12s}nav.open li:nth-child(4){transition-delay:.16s}nav.open li:nth-child(5){transition-delay:.2s}nav.open li:nth-child(6){transition-delay:.24s}nav.open li:nth-child(7){transition-delay:.28s}
- #nav ul{flex-direction:column;gap:4px}
+ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+ #nav{position:fixed;inset:calc(72px + env(safe-area-inset-top)) 0 auto 0;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 12px 24px rgba(15,23,42,.1);padding:8px 20px 16px;max-height:calc(100dvh - 72px - env(safe-area-inset-top));overflow-y:auto;opacity:0;visibility:hidden;transform:translateY(-14px);transition:opacity .28s,transform .32s,visibility 0s .32s}
+ #nav.open{opacity:1;visibility:visible;transform:none;transition-delay:0s}
+ #nav ul{flex-direction:column;gap:0}
  #nav a{display:block;padding:12px 0}
- #menu{display:block}.bar>.btn{display:none}.bar{gap:8px}.pill{padding:8px 22px}.acct{margin-left:auto}
- .hero{min-height:520px;align-items:flex-end;padding-bottom:40px}
- .hero::before{background-position:78% top;background-size:auto 70%}
- .hero::after{background:linear-gradient(0deg,#050506 42%,rgba(5,5,6,.2) 75%,transparent),linear-gradient(0deg,var(--bg),transparent 25%)}
- .strip ul{grid-template-columns:repeat(2,1fr)}
- .strip li:nth-child(3){border-left:0}
- .strip li{flex-direction:column;text-align:center;border-top:1px solid var(--line)}
- .grid4{grid-template-columns:repeat(2,1fr)}
- .two{grid-template-columns:1fr}
- section{padding:52px 0}
- .dock{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;z-index:60;inset:auto 0 0 0;background:rgba(11,11,13,.96);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
- .dock a{padding:10px 0 8px;text-align:center;font-size:12px;color:#ddd;border-left:1px solid var(--line)}
- .dock a:first-child{border:0;color:var(--red2)}
+ #menu{display:block}.bar>.btn{display:none}.bar{gap:8px}.acct{margin-left:auto}
+ .hero .wrap,.grid3,.two{grid-template-columns:1fr}
+ .hero{padding:24px 0 32px}.hero .wrap{gap:24px}
+ section{padding:36px 0}
+ .ficons{display:none}
+ .dock{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;z-index:60;inset:auto 0 0 0;background:#fff;border-top:1px solid var(--line);box-shadow:0 -4px 14px rgba(15,23,42,.07);padding-bottom:env(safe-area-inset-bottom)}
+ .dock a{padding:9px 0 7px;text-align:center;font-size:13px;font-weight:700;border-left:1px solid var(--line)}
+ .dock a:first-child{border:0;color:var(--blue)}
  .dock a b{display:block;font-size:22px;line-height:1.2}
- .dock a b img{display:block;width:24px;height:24px;margin:1px auto}
+ .dock a b img{width:24px;height:24px;margin:1px auto}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
@@ -161,8 +107,8 @@ footer .copy{font-size:12px;flex:0 0 100%;text-align:center}
    <ul>
     <li><a href="#top" class="on">首頁</a></li>
     <li><a href="#services">服務項目</a></li>
-    <li><a href="#bikes">車輛銷售</a></li>
-    <li><a href="#services">維修保養</a></li>
+    <li><a href="#sales">車輛銷售</a></li>
+    <li><a href="#repair">維修保養</a></li>
     <li><a href="#about">關於我們</a></li>
     <li><a href="#contact">聯絡我們</a></li>
    </ul>
@@ -181,57 +127,31 @@ footer .copy{font-size:12px;flex:0 0 100%;text-align:center}
 </header>
 
 <main id="top">
- <div class="hero">
-  <i class="accent a1"></i><i class="accent a2"></i>
-  <div class="wrap">
-   <small>YONGXIN MOTORCYCLE</small>
-   <h1><b>永鑫</b>車業</h1>
-   <p class="sub">專業維修<i>×</i>車輛買賣<i>×</i>售後服務</p>
-   <p class="tag">用專業，讓每一次騎乘都更安心</p>
-   <a class="btn" href="#services">了解更多 ›</a>
+ <div class="hero"><div class="wrap">
+  <div>
+   <h1>永鑫車業</h1>
+   <p class="sub"><span>在地用心服務・</span><span>機車保養維修・</span><span>新車買賣</span></p>
+   <div class="acts"><a class="btn solid" data-tel href="#contact">📞 打電話預約</a><a class="btn" data-map href="#contact" target="_blank" rel="noopener">📍 帶我到店裡</a></div>
   </div>
- </div>
-
- <div class="strip"><div class="wrap"><ul>
-  <li><div class="ico">🔧</div><div><strong>專業維修</strong><span>專業技師・快速維修</span></div></li>
-  <li><div class="ico">🏍</div><div><strong>車輛買賣</strong><span>嚴選車況・安心可靠</span></div><a class="cover" href="https://tw.sym-global.com" target="_blank" rel="noopener" aria-label="車輛買賣（開啟 SYM 官網）"></a></li>
-  <li><div class="ico">⚙</div><div><strong>保養服務</strong><span>定期保養・安心騎乘</span></div></li>
-  <li><div class="ico">🛡</div><div><strong>售後服務</strong><span>用心服務・長久陪伴</span></div></li>
- </ul></div></div>
-
- <section id="services"><div class="wrap">
-  <div class="head"><h2>服務項目<em>OUR SERVICES</em></h2></div>
-  <div class="grid4">
-   <article class="card"><img src="assets/svc1.jpg" alt="專業維修" loading="lazy"><h3>🔧 專業維修</h3></article>
-   <article class="card"><img src="assets/svc2.jpg" alt="車輛買賣" loading="lazy"><h3>🏷 車輛買賣</h3><a class="cover" href="https://tw.sym-global.com" target="_blank" rel="noopener" aria-label="車輛買賣（開啟 SYM 官網）"></a></article>
-   <article class="card"><img src="assets/svc3.jpg" alt="保養服務" loading="lazy"><h3>⚙ 保養服務</h3></article>
-   <article class="card"><img src="assets/svc4.jpg" alt="輪胎更換" loading="lazy"><h3>◎ 輪胎更換</h3></article>
-  </div>
- </div></section>
-
- <section id="bikes" style="padding-top:0"><div class="wrap">
-  <div class="head"><h2>精選車款<em>OUR BIKES</em></h2></div>
-  <div class="bikes" id="bikeList"></div>
-  <p class="note">車款資料集中在下方 script 的 BIKES 清單，之後改那裡即可。</p>
- </div></section>
-
- <div class="wrap"><div class="promo">
-  <img src="assets/mechanic.jpg" alt="" loading="lazy">
-  <div><h2>用<b>專業</b>，<br>守護您的騎乘旅程</h2><a class="btn solid" data-tel href="#contact"><span>📞 立即預約</span></a></div>
+  <!-- 換店面照片：把照片存成 assets/storefront.jpg，再把下面框內兩行換成 <img src="assets/storefront.jpg" alt="永鑫車業店面外觀"> -->
+  <div class="photo"><strong>實體店面外觀照片</strong><span>照片準備中（建議橫式 4:3）</span></div>
  </div></div>
 
- <section id="about"><div class="wrap two">
-  <div class="panel"><h3>關於永鑫車業</h3>
-   <p>永鑫車業專注於機車維修保養、車輛買賣與售後服務。每台車都由技師親自檢查，施工前先說明項目與費用，讓你騎得放心。</p>
-   <p style="margin-top:12px">（這段文字請換成店家的實際介紹。）</p></div>
-  <div class="panel"><h3>為什麼選我們</h3><ul>
-   <li><span>維修</span>先檢查、先報價，確認後才施工</li>
-   <li><span>買賣</span>車況逐台檢查，資料透明</li>
-   <li><span>保養</span>依里程與車況，提醒該做的項目</li>
-   <li><span>售後</span>保養提醒與後續追蹤</li></ul></div>
+ <section id="services"><div class="wrap">
+  <h2>服務項目</h2>
+  <div class="grid3">
+   <article class="card" id="care"><h3>日常定期保養</h3><ul><li>機油／齒輪油更換</li><li>空氣濾網</li><li>傳動清潔檢查</li><li>輪胎與煞車皮更換</li></ul></article>
+   <article class="card" id="repair"><h3>故障檢修與救援</h3><ul><li>電瓶沒電救援</li><li>車輛發不動檢修</li><li>線路與引擎異常排查</li><li>事故估價維修</li></ul></article>
+   <article class="card" id="sales"><h3>新車／中古車買賣</h3><ul><li>各大廠牌新車代訂</li><li>嚴選中古車</li><li>代辦過戶與強制險服務</li></ul><a class="btn" href="https://tw.sym-global.com" target="_blank" rel="noopener">看 SYM 新車款</a></article>
+  </div>
  </div></section>
 
- <section id="contact" style="padding-top:0"><div class="wrap">
+ <section id="about" class="soft"><div class="wrap two">
+  <div class="panel"><h3>關於永鑫車業</h3><p>永鑫車業是在地的機車行，提供保養維修與車輛買賣。每台車都由技師親自檢查，施工前先說明項目與費用，讓您騎得放心。</p></div>
+  <div class="panel"><h3>為什麼選我們</h3><ul><li><span>維修</span>先檢查、先報價，確認後才施工</li><li><span>買賣</span>車況逐台檢查，資料透明</li><li><span>保養</span>依里程與車況，提醒該做的項目</li><li><span>售後</span>保養提醒與後續追蹤</li></ul></div>
+ </div></section>
+
+ <section id="contact"><div class="wrap">
   <div class="panel"><h3>聯絡與預約</h3><ul id="info"></ul></div>
  </div></section>
 </main>
@@ -258,17 +178,12 @@ const SHOP={
  mapUrl:"https://www.google.com/maps/dir/?api=1&destination=%E9%AB%98%E9%9B%84%E5%B8%82%E5%89%8D%E9%8E%AE%E5%8D%80%E6%99%AF%E5%BE%B7%E8%B7%AF51%E8%99%9F",   // 直接導航
  hours:"週一至週五 09:00–20:00<br>週六 09:00–18:00<br>週日 公休"
 };
-const BIKES=[
- {name:"YAMAHA R7",img:"assets/bike-r7.jpg",tag:"精選"}
- // 新增車款：{name:"車名",img:"assets/檔名.jpg",tag:"標籤"},
-];
 const $=s=>document.querySelectorAll(s);
 $("[data-tel]").forEach(a=>a.href="tel:"+SHOP.phone.replace(/[^0-9+]/g,""));
 $("[data-line]").forEach(a=>a.href=SHOP.line);
 $("[data-map]").forEach(a=>a.href=SHOP.mapUrl);
 document.getElementById("info").innerHTML=
  `<li><span>電話</span><a href="tel:${SHOP.phone.replace(/[^0-9+]/g,"")}">${SHOP.phone}</a></li><li><span>地址</span><a href="${SHOP.mapUrl}" target="_blank" rel="noopener">${SHOP.address}</a></li><li><span>營業</span><div>${SHOP.hours}</div></li>`;
-document.getElementById("bikeList").innerHTML=BIKES.map(b=>`<article class="bike"><img src="${b.img}" alt="${b.name}" loading="lazy"><div><span>${b.name}</span><b>${b.tag||""} ›</b></div></article>`).join("");
 document.getElementById("yr").textContent=new Date().getFullYear();
 const m=document.getElementById("menu"),n=document.getElementById("nav");
 m.onclick=()=>{const o=n.classList.toggle("open");m.setAttribute("aria-expanded",o)};
@@ -280,7 +195,7 @@ n.addEventListener("click",e=>{if(e.target.tagName==="A")n.classList.remove("ope
   <h3 id="nickTitle"></h3>
   <input id="nickInput" maxlength="12" required placeholder="最多 12 個字" autocomplete="nickname">
   <p id="nickMsg" role="status"></p>
-  <div class="row"><button type="button" class="btn" id="nickCancel"></button><button class="btn" style="background:var(--red)">儲存</button></div>
+  <div class="row"><button type="button" class="btn" id="nickCancel"></button><button class="btn solid">儲存</button></div>
  </form>
 </dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
