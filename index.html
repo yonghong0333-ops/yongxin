@@ -204,6 +204,7 @@
   #app{padding-top:var(--hh,calc(64px + env(safe-area-inset-top,0px)))}
   body.tech #clockPage .backbar{display:none}   /* 技師的打卡頁已沒有按鈕，不留空白列 */
   .maint{display:flex;align-items:flex-start;gap:10px;margin:10px 14px 0;padding:10px 12px;border-radius:12px;background:#fff6dc;color:#7a5a0c;border:1px solid #f0dca0;font-size:13.5px;line-height:1.6}
+  .maint[hidden]{display:none}
   .maint span{flex:1}
   .maint.now{background:#fde8e6;color:#9b2c25;border-color:#f3c4bf}
   .maint button{flex:none;width:26px;height:26px;padding:0;border-radius:50%;line-height:1;background:rgba(255,255,255,.7);border-color:transparent}
@@ -3124,10 +3125,9 @@ const MAINT = [
   const bar = $("maintBar"); if(!bar) return;
   const fmt = d => new Intl.DateTimeFormat("zh-TW", {timeZone:"Asia/Taipei", month:"numeric", day:"numeric", weekday:"short", hour:"2-digit", minute:"2-digit", hourCycle:"h23"}).format(d);
   const hm  = d => new Intl.DateTimeFormat("zh-TW", {timeZone:"Asia/Taipei", hour:"2-digit", minute:"2-digit", hourCycle:"h23"}).format(d);
-  const seen = k => { try{ return localStorage.getItem("maint:" + k) === "1"; }catch(e){ return false; } };
   const paint = ()=>{
     const now = Date.now();
-    const m = MAINT.find(x=>now < Date.parse(x.to) && now >= Date.parse(x.from) - 3*864e5 && !seen(x.id));
+    const m = MAINT.find(x=>now < Date.parse(x.to) && now >= Date.parse(x.from) - 3*864e5);
     if(!m){ bar.hidden = true; return; }
     const a = new Date(m.from), b = new Date(m.to), ongoing = now >= a.getTime();
     $("maintText").textContent = `Supabase 官方${ongoing ? "維護中" : "預告維護"}：${fmt(a)} – ${hm(b)}（台灣時間）。${m.note}`;
