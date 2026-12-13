@@ -57,7 +57,7 @@ h1{font-size:26px;line-height:1.4;font-weight:900}
 <main>
  <article id="post" hidden>
   <img id="img" alt="">
-  <div class="body"><h1 id="title"></h1><p class="sub" id="text"></p><p class="note" id="until"></p><div id="detail"></div></div>
+  <div class="body"><h1 id="title"></h1><p class="sub" id="text"></p><p class="note" id="date"></p><div id="detail"></div></div>
  </article>
  <article id="none" hidden><div class="body"><h1>找不到這則消息</h1><p>可能已經下架了。</p></div></article>
 </main>
@@ -84,12 +84,13 @@ document.addEventListener("click",e=>{if(!e.target.closest("#nav"))openNav(false
 function show(d){
   links(d);
   const list=Array.isArray(d.news)?d.news:NEWS_DEFAULT;
-  const x=list.find((n,i)=>(n.id||"n"+i)===id&&!notYet(n.from));
+  const x=list.find((n,i)=>(n.id||"n"+i)===id&&!notYet(n.from)&&!ended(n.until));
   $("post").hidden=!x; $("none").hidden=!!x;
   if(!x) return;
   document.title=x.title+"｜永鑫車業";
   $("img").src=newsImage(x); $("title").textContent=x.title; $("text").textContent=x.text||""; $("detail").textContent=x.detail||"";
-  $("until").textContent=!x.until?"":Date.now()>Date.parse(x.until+"T23:59:59+08:00")?"這則活動已結束":"期限：到 "+x.until.replace(/-/g,"/");
+  const [y,m,day]=(x.from||"").slice(0,10).split("-").map(Number);
+  $("date").textContent=y?`上架日期：${y}年${m}月${day}日`:"";
 }
 loadSite().then(d=>show(d||{}));
 </script>

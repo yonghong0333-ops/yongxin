@@ -11,8 +11,10 @@ const IMAGE_BASES=[SB_URL+"/storage/v1/object/public/site-images/", /* 以前上
   "https://raw.githubusercontent.com/yonghong0333-ops/yongxin/images/"];
 const ownImage=x=>typeof x.image==="string"&&IMAGE_BASES.some(b=>x.image.startsWith(b))&&!/["'<>\s]/.test(x.image);
 const newsImage=x=>ownImage(x)?x.image:"assets/news.jpg";
-/* 還沒到上架日（台灣時間） */
-const notYet=d=>!!d&&Date.now()<Date.parse(d+"T00:00:00+08:00");
+/* 上下架時間（台灣時間）。舊資料只有日期：上架算 00:00:00，下架算 23:59:59 */
+const at=(v,end)=>Date.parse((v.length===10?v+(end?"T23:59:59":"T00:00:00"):v)+"+08:00");
+const notYet=v=>!!v&&Date.now()<at(v);
+const ended=v=>!!v&&Date.now()>=at(v,true)+1000;
 /* 讀後台存的內容；連不上時用上次的快取 */
 function loadSite(){
   const cached=()=>{try{return JSON.parse(localStorage.getItem("yx_site"))}catch(e){return null}};

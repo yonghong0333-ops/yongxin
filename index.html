@@ -156,7 +156,7 @@ dialog .row{display:flex;gap:10px;margin-top:12px}
 <div class="news">
   <span class="tag"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M3 9v6h3l1.500 6h3L9 15h1l9 5V4l-9 5zm17.500 0v6c2-.5 2-5.500 0-6z"/></svg>最新消息</span>
   <div class="track" id="track">
-   <article class="slide" data-until="2026-12-31T23:59:59+08:00"><img src="assets/news.jpg" alt=""><h2>機車冬季健檢活動</h2><p>即日起至 12/31，享免費檢查服務！</p><a href="news.html?id=winter">查看詳情 ›</a></article>
+   <article class="slide" data-until="2026-12-31"><img src="assets/news.jpg" alt=""><h2>機車冬季健檢活動</h2><p>即日起至 12/31，享免費檢查服務！</p><a href="news.html?id=winter">查看詳情 ›</a></article>
    <article class="slide"><img src="assets/news.jpg" alt=""><h2>定期保養別忘了</h2><p>機油、煞車、輪胎一起檢查</p><a href="news.html?id=care">查看詳情 ›</a></article>
    <article class="slide"><img src="assets/news.jpg" alt=""><h2>車子發不動？</h2><p>先打電話給我們</p><a href="news.html?id=start">查看詳情 ›</a></article>
   </div>
@@ -230,7 +230,7 @@ const track=document.getElementById("track"),dots=document.getElementById("dots"
 const mark=()=>{const i=Math.round(track.scrollLeft/track.clientWidth);[...dots.children].forEach((d,j)=>d.classList.toggle("on",i===j))};
 function buildNews(){
   $("#track [data-from]").forEach(s=>{if(notYet(s.dataset.from))s.remove()});
-  $("#track [data-until]").forEach(s=>{if(Date.now()>Date.parse(s.dataset.until))s.remove()});
+  $("#track [data-until]").forEach(s=>{if(ended(s.dataset.until))s.remove()});
   document.querySelector(".news").hidden=!track.children.length;
   dots.replaceChildren();
   if(track.children.length>1) [...track.children].forEach((_,i)=>{
@@ -258,10 +258,15 @@ dots.addEventListener("click",auto);   // 手動點圓點後重新計時
 auto();
 
 /* 後台「前台編輯區」存的內容；讀不到就用上面的預設值 */
+let site=null,onAir="";
+const airing=d=>(d.news||[]).map(x=>x&&!notYet(x.from)&&!ended(x.until)?1:0).join("");
+/* 頁面開著時，到了上下架時間就即時更新 */
+setInterval(()=>{if(site&&airing(site)!==onAir) applySite(site)},1000);
 function applySite(d){
   if(!d) return;
+  site=d; onAir=airing(d);
   if(Array.isArray(d.news)){
-    track.innerHTML=d.news.map((x,i)=>x&&x.title?`<article class="slide${ownImage(x)?" photo":""}"${x.from?` data-from="${h2t(x.from)}"`:""}${x.until?` data-until="${h2t(x.until)}T23:59:59+08:00"`:""}><img src="${newsImage(x)}" alt=""><h2>${h2t(x.title)}</h2><p>${h2t(x.text)}</p><a href="news.html?id=${encodeURIComponent(x.id||"n"+i)}">查看詳情 ›</a></article>`:"").join("");
+    track.innerHTML=d.news.map((x,i)=>x&&x.title?`<article class="slide${ownImage(x)?" photo":""}"${x.from?` data-from="${h2t(x.from)}"`:""}${x.until?` data-until="${h2t(x.until)}"`:""}><img src="${newsImage(x)}" alt=""><h2>${h2t(x.title)}</h2><p>${h2t(x.text)}</p><a href="news.html?id=${encodeURIComponent(x.id||"n"+i)}">查看詳情 ›</a></article>`:"").join("");
     buildNews();
   }
   for(const k of ["phone","address","hours"]) if(d[k]) SHOP[k]=d[k];

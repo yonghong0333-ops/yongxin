@@ -576,6 +576,9 @@
   #frontPage label{display:block;margin-bottom:10px;font-size:14px;color:var(--sub)}
   #frontPage .feitem{border:1px solid var(--line);border-radius:14px;padding:14px 14px 10px;margin-bottom:12px}
   #feSave{width:100%;padding:13px}
+  #frontPage .feat{display:flex;gap:8px}
+  #frontPage .feat input:first-child{flex:1;min-width:0}
+  #frontPage .feat input+input{width:72px;flex:none}
   #frontPage .feimg{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
   #frontPage .feimg img{width:100%;max-height:220px;object-fit:contain;border-radius:12px}
   #frontPage .fepick{margin:0;cursor:pointer;border:1px dashed var(--pri);color:var(--pri);border-radius:10px;padding:9px 16px}
@@ -766,7 +769,7 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape")t(false)});}
   <form id="feForm">
     <div class="pcard">
       <h3>最新消息</h3>
-      <div class="fedesc">官網首頁輪播，最多 5 則。到上架日期才顯示，過了下架日期自動隱藏；上架留空＝立刻顯示，下架留空＝一直顯示。</div>
+      <div class="fedesc">官網首頁輪播，最多 5 則。到上架時間才顯示，過了下架時間自動隱藏（台灣時間，可設到秒）。上架留空＝儲存當下立刻上架，下架留空＝一直顯示。</div>
       <div id="feNews"></div>
       <button type="button" id="feAdd">＋ 新增一則</button>
     </div>
@@ -1931,10 +1934,15 @@ function feItem(x={}){
     <label>標題<input data-k="title" maxlength="20" required></label>
     <label>副標題<input data-k="text" maxlength="30"></label>
     <label>內頁內容<textarea data-k="detail" rows="5" maxlength="1500"></textarea></label>
-    <label>上架日期<input type="date" data-k="from"></label>
-    <label>下架日期<input type="date" data-k="until"></label>
+    <label>上架時間<span class="feat"><input type="datetime-local" data-at="from"><input type="number" data-sec="from" min="0" max="59" inputmode="numeric" placeholder="秒" aria-label="上架時間的秒"></span></label>
+    <label>下架時間<span class="feat"><input type="datetime-local" data-at="until"><input type="number" data-sec="until" min="0" max="59" inputmode="numeric" placeholder="秒" aria-label="下架時間的秒"></span></label>
     <button type="button" data-del>刪除這則</button>`;
   d.querySelectorAll("[data-k]").forEach(i=>i.value = x[i.dataset.k] || "");
+  for(const [k,def] of [["from","00:00:00"],["until","23:59:59"]]){
+    const v = x[k] ? (x[k].length===10 ? x[k]+"T"+def : x[k]) : "";
+    d.querySelector(`[data-at="${k}"]`).value = v.slice(0,16);
+    d.querySelector(`[data-sec="${k}"]`).value = v.slice(17,19);
+  }
   d.querySelector("[data-del]").onclick = ()=>{ d.remove(); feCount(); };
   const pic = url=>{
     d.dataset.image = url || "";
@@ -1987,7 +1995,16 @@ $("feForm").addEventListener("submit", async e=>{
   if(!feReady || feBusy) return;
   const f = e.target.elements;
   const news = [...$("feNews").children].map(d=>({id:d.dataset.id, image:d.dataset.image, ...Object.fromEntries([...d.querySelectorAll("[data-k]")].map(i=>[i.dataset.k, i.value.trim()]))}));
-  if(news.some(n=>n.from && n.until && n.from > n.until)) return toast("上架日期不能晚於下架日期");
+  const now = new Date(Date.now() + 8*3600000).toISOString().slice(0,19);   // 台灣現在時間
+  [...$("feNews").children].forEach((d,i)=>{
+    for(const k of ["from","until"]){
+      const at = d.querySelector(`[data-at="${k}"]`), sec = d.querySelector(`[data-sec="${k}"]`);
+      let v = at.value ? at.value.slice(0,16) + ":" + String(Math.min(59, Math.max(0, parseInt(sec.value,10) || 0))).padStart(2,"0") : "";
+      if(k==="from" && !v){ v = now; at.value = v.slice(0,16); sec.value = v.slice(17); }
+      news[i][k] = v;
+    }
+  });
+  if(news.some(n=>n.until && n.from >= n.until)) return toast("下架時間要晚於上架時間");
   $("feSave").disabled = true;
   const {error} = await sb.from("site_content").upsert({id:1, updated_at:new Date().toISOString(),
     data:{news, phone:f.phone.value.trim(), address:f.address.value.trim(), hours:f.hours.value.trim()}});
