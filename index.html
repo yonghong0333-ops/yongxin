@@ -37,7 +37,8 @@ a{color:inherit;text-decoration:none}img{max-width:100%;height:auto;display:bloc
 .pill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pill.user{background:#fff;color:var(--red);border:2px solid var(--red)}
 .pill.user::after{content:"›"}
-.pill.back{margin:8px 0}
+#acctMenu{align-self:stretch;display:flex;flex-direction:column}
+.pill.back{margin-top:auto;flex:none}
 .pill.back::before{content:"‹"}
 .pill.back::after{content:none}
 .news{position:relative;z-index:3;margin:-64px 14px 0}
@@ -113,10 +114,10 @@ dialog .row{display:flex;gap:10px;margin-top:12px}
     <a class="pill" id="acctBtn" href="/staff/">登入</a>
    </div>
    <div class="view" id="acctMenu" hidden>
-    <button type="button" class="pill user back" id="mBack" aria-label="返回主選單"><span id="acctName"></span></button>
     <a href="/staff/" id="mAdmin" hidden>後台管理</a>
     <button type="button" id="mSet">設定</button>
     <button type="button" id="mOut">登出</button>
+    <button type="button" class="pill user back" id="mBack" aria-label="返回主選單"><span id="acctName"></span></button>
    </div>
   </div>
  </nav>
