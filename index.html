@@ -96,18 +96,25 @@ section{padding:72px 0}
 footer{border-top:1px solid var(--line);padding:30px 0 90px;color:var(--mute);font-size:14px}
 footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
 footer a:hover{color:#fff}
+.ficons{flex:0 0 100%;display:flex;justify-content:center;gap:18px;margin-bottom:10px}
+.ficons a{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--panel);border:1px solid var(--line);transition:transform .15s,border-color .2s}
+.ficons a:hover{border-color:var(--red);transform:translateY(-2px)}
+.ficons a:active{transform:scale(.94)}
+.ficons .fl{width:52px;height:52px;border-radius:12px}
+.ficons a:has(.fl){background:none;border:0}
+.ficons img:not(.fl){width:24px;height:24px}
 /* mobile dock */
 .dock{display:none}
 @media(max-width:860px){
- nav{position:fixed;inset:calc(72px + env(safe-area-inset-top)) 0 auto 0;background:#0b0b0d;border-bottom:1px solid var(--line);padding:10px 20px 20px;max-height:calc(100dvh - 72px - env(safe-area-inset-top));overflow-y:auto;
+ #nav{position:fixed;inset:calc(72px + env(safe-area-inset-top)) 0 auto 0;background:#0b0b0d;border-bottom:1px solid var(--line);padding:10px 20px 20px;max-height:calc(100dvh - 72px - env(safe-area-inset-top));overflow-y:auto;
   opacity:0;visibility:hidden;transform:translateY(-14px);clip-path:inset(0 0 100% 0);
   transition:opacity .28s ease,transform .32s cubic-bezier(.2,.8,.2,1),clip-path .32s cubic-bezier(.2,.8,.2,1),visibility 0s linear .32s}
- nav.open{opacity:1;visibility:visible;transform:none;clip-path:inset(0 0 0 0);transition-delay:0s}
- nav li{opacity:0;transform:translateY(-8px);transition:opacity .3s ease,transform .3s ease}
- nav.open li{opacity:1;transform:none}
- nav.open li:nth-child(1){transition-delay:.04s}nav.open li:nth-child(2){transition-delay:.08s}nav.open li:nth-child(3){transition-delay:.12s}nav.open li:nth-child(4){transition-delay:.16s}nav.open li:nth-child(5){transition-delay:.2s}nav.open li:nth-child(6){transition-delay:.24s}nav.open li:nth-child(7){transition-delay:.28s}
- nav ul{flex-direction:column;gap:4px}
- nav a{display:block;padding:12px 0}
+ #nav.open{opacity:1;visibility:visible;transform:none;clip-path:inset(0 0 0 0);transition-delay:0s}
+ #nav li{opacity:0;transform:translateY(-8px);transition:opacity .3s ease,transform .3s ease}
+ #nav.open li{opacity:1;transform:none}
+ #nav.open li:nth-child(1){transition-delay:.04s}nav.open li:nth-child(2){transition-delay:.08s}nav.open li:nth-child(3){transition-delay:.12s}nav.open li:nth-child(4){transition-delay:.16s}nav.open li:nth-child(5){transition-delay:.2s}nav.open li:nth-child(6){transition-delay:.24s}nav.open li:nth-child(7){transition-delay:.28s}
+ #nav ul{flex-direction:column;gap:4px}
+ #nav a{display:block;padding:12px 0}
  #menu{display:block}.bar>.btn{display:none}.bar{gap:8px}.pill{padding:8px 22px;margin-left:auto}
  .hero{min-height:520px;align-items:flex-end;padding-bottom:40px}
  .hero::before{background-position:78% top;background-size:auto 70%}
@@ -197,18 +204,17 @@ footer a:hover{color:#fff}
    <li><span>售後</span>保養提醒與後續追蹤</li></ul></div>
  </div></section>
 
- <section id="contact" style="padding-top:0"><div class="wrap two">
+ <section id="contact" style="padding-top:0"><div class="wrap">
   <div class="panel"><h3>聯絡與預約</h3><ul id="info"></ul></div>
-  <div class="panel"><h3>快速聯繫</h3>
-   <p style="margin-bottom:18px">預約維修、詢問車款，直接打電話或用 LINE 都可以。</p>
-   <div style="display:flex;gap:12px;flex-wrap:wrap">
-    <a class="btn solid" data-tel href="#"><span>📞 電話預約</span></a>
-    <a class="btn" data-line href="#">LINE 諮詢</a>
-    <a class="btn" data-map href="#" target="_blank" rel="noopener">店家位置</a></div></div>
  </div></section>
 </main>
 
 <footer><div class="wrap">
+ <div class="ficons">
+  <a data-line href="#" target="_blank" rel="noopener" aria-label="LINE 諮詢"><img class="fl" src="assets/icon-line.png" alt=""></a>
+  <a data-tel href="#" aria-label="電話撥打"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="#fff" d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></svg></a>
+  <a data-map href="#" target="_blank" rel="noopener" aria-label="地圖導航"><img src="assets/icon-pin.png" alt="" width="24" height="24"></a>
+ </div>
  <span>© <span id="yr"></span> 永鑫車業 YONGXIN MOTORCYCLE</span>
  <a href="/staff/">員工登入</a>
 </div></footer>
@@ -223,7 +229,7 @@ const SHOP={
  phone:"07-3334511",
  line:"https://line.me/R/ti/p/@066knrow",
  address:"高雄市前鎮區景德路51號",
- mapUrl:"https://www.google.com/maps/search/?api=1&query=%E9%AB%98%E9%9B%84%E5%B8%82%E5%89%8D%E9%8E%AE%E5%8D%80%E6%99%AF%E5%BE%B7%E8%B7%AF51%E8%99%9F",
+ mapUrl:"https://www.google.com/maps/dir/?api=1&destination=%E9%AB%98%E9%9B%84%E5%B8%82%E5%89%8D%E9%8E%AE%E5%8D%80%E6%99%AF%E5%BE%B7%E8%B7%AF51%E8%99%9F",   // 直接導航
  hours:"週一至週六 09:00–18:30（請依實際調整）"
 };
 const BIKES=[
@@ -235,7 +241,7 @@ $("[data-tel]").forEach(a=>a.href="tel:"+SHOP.phone.replace(/[^0-9+]/g,""));
 $("[data-line]").forEach(a=>a.href=SHOP.line);
 $("[data-map]").forEach(a=>a.href=SHOP.mapUrl);
 document.getElementById("info").innerHTML=
- `<li><span>電話</span>${SHOP.phone}</li><li><span>地址</span>${SHOP.address}</li><li><span>營業</span>${SHOP.hours}</li>`;
+ `<li><span>電話</span><a href="tel:${SHOP.phone.replace(/[^0-9+]/g,"")}">${SHOP.phone}</a></li><li><span>地址</span><a href="${SHOP.mapUrl}" target="_blank" rel="noopener">${SHOP.address}</a></li><li><span>營業</span>${SHOP.hours}</li>`;
 document.getElementById("bikeList").innerHTML=BIKES.map(b=>`<article class="bike"><img src="${b.img}" alt="${b.name}" loading="lazy"><div><span>${b.name}</span><b>${b.tag||""} ›</b></div></article>`).join("");
 // 已登入過：頂部「登入」改成「後台」，點了直接進後台
 try{if(Object.keys(localStorage).some(k=>/^sb-.*-auth-token$/.test(k)))document.querySelectorAll(".pill").forEach(a=>a.textContent="後台")}catch(e){}
