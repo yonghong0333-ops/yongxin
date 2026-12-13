@@ -317,6 +317,10 @@
   .kpi .v{font-size:24px;font-weight:700;color:var(--navy);margin-top:2px}
   .kpi .kbar{height:6px;border-radius:99px;background:#e9eefd;margin:8px 0 0;overflow:hidden}
   .kpi .kbar i{display:block;height:100%;background:var(--pri);border-radius:99px}
+  .sdetail{margin:0 0 14px;scroll-margin-top:calc(var(--hh,60px) + 8px)}
+  .sdhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px;padding:10px 14px;background:#e8eefc;color:var(--pri-d);border-radius:12px;font-size:14.5px}
+  .sdhead button{flex:none;width:30px;height:30px;padding:0;border-radius:50%;line-height:1}
+  .sdetail tr[data-id]{cursor:pointer}
   .stwrap{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:auto}
   table.stable{min-width:0;width:100%;font-size:14px}
   table.stable th,table.stable td{padding:10px 8px;text-align:center;white-space:nowrap}
@@ -872,6 +876,19 @@
   <div class="backbar"><button type="button" id="sBack">← 返回列表</button></div>
   <div class="stbar"><h2>銷售統計</h2><select id="sYear" aria-label="年份"></select></div>
   <div class="kpis" id="sKpis"></div>
+  <div class="sdetail" id="sDetail" hidden>
+    <div class="sdhead"><b id="sdTitle"></b><button type="button" id="sdClose" aria-label="關閉">✕</button></div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr>
+          <th>日期</th><th>車主姓名</th><th>聯絡電話</th><th>廠牌</th><th>牌照號碼</th>
+          <th>車身號碼</th><th>發照日期</th><th>排氣量</th><th>經銷商</th><th>補助金額</th><th>舊車</th>
+        </tr></thead>
+        <tbody id="sdRows"></tbody>
+      </table>
+      <div id="sdEmpty" class="empty" style="display:none">沒有資料</div>
+    </div>
+  </div>
   <div class="stwrap"><table class="stable"><thead id="sHead"></thead><tbody id="sBody"></tbody></table></div>
   <div class="sthint">依「日期」欄位統計。點任一數字可查看那些記錄。</div>
 </div>
@@ -1355,15 +1372,8 @@ function applySearch(query){
   const cols = ["owner_name","plate_number","vin","engine_number","phone","national_id"];
   return query.or(cols.map(c=>`${c}.ilike.%${t}%`).join(","));
 }
-async function load(){
-  let q = sb.from("vehicle_records").select("*",{count:"exact"})
-    .order("record_date",{ascending:false}).order("created_at",{ascending:false})
-    .range(page*PAGE, page*PAGE+PAGE-1);
-  q = applySearch(q);
-  const {data,error,count} = await q;
-  if(error){ toast("讀取失敗：" + error.message); return; }
-  total = count ?? 0;
-  $("rows").innerHTML = data.map(r=>`<tr data-id="${esc(r.id)}">
+function rowHtml(r, withAct){
+  return `<tr data-id="${esc(r.id)}">
     <td data-label="日期">${esc(r.record_date)}</td>
     <td data-label="車主姓名"><b>${esc(r.owner_name)}</b></td>
     <td data-label="聯絡電話">${esc(r.phone)}</td>
@@ -1375,8 +1385,18 @@ async function load(){
     <td class="m-hide" data-label="經銷商">${esc(r.dealer)}</td>
     <td class="m-hide" data-label="補助金額">${esc(money(r.subsidy_amount))}</td>
     <td class="m-hide" data-label="舊車">${esc(oldCarText(r))}</td>
-    <td class="act"><button data-edit="${r.id}">編輯</button><button class="danger" data-del="${r.id}">刪除</button></td>
-  </tr>`).join("");
+    ${withAct ? `<td class="act"><button data-edit="${r.id}">編輯</button><button class="danger" data-del="${r.id}">刪除</button></td>` : ""}
+  </tr>`;
+}
+async function load(){
+  let q = sb.from("vehicle_records").select("*",{count:"exact"})
+    .order("record_date",{ascending:false}).order("created_at",{ascending:false})
+    .range(page*PAGE, page*PAGE+PAGE-1);
+  q = applySearch(q);
+  const {data,error,count} = await q;
+  if(error){ toast("讀取失敗：" + error.message); return; }
+  total = count ?? 0;
+  $("rows").innerHTML = data.map(r=>rowHtml(r, true)).join("");
   $("empty").style.display = data.length ? "none" : "";
   const pages = Math.max(1, Math.ceil(total/PAGE));
   $("count").textContent = `共 ${total} 筆`;
@@ -1391,7 +1411,7 @@ $("rows").addEventListener("click", async e=>{
   const ed = e.target.dataset.edit, del = e.target.dataset.del;
   if((ed || del) && !isAdmin) return toast("技師只能查看，不能編輯");
   const tr = e.target.closest("tr[data-id]");
-  if(!ed && !del && tr){ location.hash = "#/view/" + tr.dataset.id; return; }
+  if(!ed && !del && tr){ fromStats = false; location.hash = "#/view/" + tr.dataset.id; return; }
   if(ed) location.hash = "#/edit/" + ed;
   if(del){
     const r = window._rows[del];
@@ -1811,6 +1831,7 @@ async function fetchYear(y){
   return all;
 }
 async function showStats(){
+  const back = fromStats; fromStats = false; if(!back) sdState = null; $("sDetail").hidden = true;   // 從記錄看完回來：還原剛剛展開的清單
   leaveList();
   ["overlay","viewer"].forEach(id=>$(id).classList.remove("show"));
   $("statsPage").classList.add("show");
@@ -1819,7 +1840,7 @@ async function showStats(){
   const ys = $("sYear"), now = new Date().getFullYear();
   if(!ys.options.length){
     for(let y=now; y>=now-5; y--) ys.add(new Option(`${y} 年`, y));
-    ys.onchange = ()=>{ statYear = +ys.value; renderStats(); };
+    ys.onchange = ()=>{ statYear = +ys.value; sdState = null; $("sDetail").hidden = true; renderStats(); };
   }
   ys.value = statYear;
   renderStats();
@@ -1851,12 +1872,33 @@ async function renderStats(){
     const m = i+1, t = brands.reduce((a,b)=>a+g[b],0);
     return `<tr><td>${m} 月</td>${brands.map(b=>cell(g[b], m, b)).join("")}${cell(t, m, "", "tot")}</tr>`;
   }).join("") + `<tr class="sum"><td>合計</td>${brands.map(b=>cell(colTot[b], null, b)).join("")}${cell(total, null, "", "tot")}</tr>`;
+  if(sdState) openDetail(sdState.m, sdState.b, true);
 }
-function drill(m, b){
-  const y = statYear, r = monthRange(y, m ? +m : null);
-  filt = {from:r.from, to:r.to, brand:b || null, label:`${y} 年${m ? ` ${m} 月` : "全年"}${b ? `・${b}` : ""}`};
-  page = 0; showChip(); load(); goList();
+/* 在統計頁點數字：資料直接顯示在這一頁（KPI 卡片下方），不跳到別的頁面 */
+let sdState = null, fromStats = false;
+async function openDetail(m, b, scroll){
+  const y = statYear, r = monthRange(y, m ? +m : null), key = {m:m || "", b:b || ""};
+  sdState = key;
+  const label = `${y} 年${m ? ` ${m} 月` : "全年"}${b ? `・${b}` : ""}`;
+  $("sdTitle").textContent = label + "（讀取中…）"; $("sDetail").hidden = false; $("sdRows").innerHTML = ""; $("sdEmpty").style.display = "none";
+  if(scroll) $("sDetail").scrollIntoView({behavior:"smooth", block:"start"});
+  let q = sb.from("vehicle_records").select("*",{count:"exact"}).gte("record_date", r.from).lt("record_date", r.to)
+    .order("record_date",{ascending:false}).order("created_at",{ascending:false}).range(0, 999);
+  if(b) q = q.eq("brand", b);
+  const {data, error, count} = await q;
+  if(!sdState || sdState.m !== key.m || sdState.b !== key.b) return;       // 使用者已經點了別的
+  if(error){ $("sdTitle").textContent = label + "（讀取失敗）"; return toast("讀取失敗：" + error.message); }
+  const n = count ?? data.length;
+  $("sdTitle").textContent = `${label}（共 ${n} 筆${n > data.length ? `，只列前 ${data.length} 筆` : ""}）`;
+  $("sdRows").innerHTML = data.map(x=>rowHtml(x, false)).join("");
+  $("sdEmpty").style.display = data.length ? "none" : "";
 }
+function drill(m, b){ openDetail(m, b, true); }
+$("sdClose").onclick = ()=>{ sdState = null; $("sDetail").hidden = true; };
+$("sdRows").addEventListener("click", e=>{
+  const tr = e.target.closest("tr[data-id]"); if(!tr) return;
+  fromStats = true; location.hash = "#/view/" + tr.dataset.id;          // 看完回來還是這個畫面
+});
 function showChip(){
   $("fchip").style.display = filt ? "flex" : "none";
   $("fchipText").textContent = filt ? "篩選：" + filt.label : "";
@@ -1866,10 +1908,10 @@ $("statsPage").addEventListener("click", e=>{
   if(t && (t.classList.contains("n") || t.classList.contains("kpi"))) drill(t.dataset.m, t.dataset.b);
 });
 $("statsBtn").onclick = ()=>{ location.hash = "#/stats"; };
-$("sBack").onclick = goList;
+$("sBack").onclick = ()=>{ sdState = null; goList(); };
 $("fchipX").onclick = ()=>{ filt = null; page = 0; showChip(); load(); };
 $("cancel").onclick = ()=>{ if(editingId) location.hash = "#/view/" + editingId; else goList(); };
-$("vBack").onclick = goList;
+$("vBack").onclick = ()=>{ if(fromStats){ fromStats = false; location.hash = "#/stats"; } else goList(); };
 $("pdfBtn").onclick = exportPdf;
 $("editBtn").onclick = ()=>{ if(viewingId) location.hash = "#/edit/" + viewingId; };
 $("delBtn").onclick = async ()=>{
