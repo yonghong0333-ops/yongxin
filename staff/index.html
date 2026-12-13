@@ -190,8 +190,25 @@
   #login>.acc{position:absolute;z-index:1;background:linear-gradient(135deg,#ff2d37,#a00008);pointer-events:none}
   .acc.a{left:0;top:0;width:120px;height:150px;clip-path:polygon(0 0,60% 0,0 70%)}
   .acc.b{right:0;bottom:0;width:110px;height:96px;clip-path:polygon(100% 0,100% 100%,0 100%)}
-  .back-site{position:absolute!important;top:calc(16px + env(safe-area-inset-top,0px));right:16px;z-index:3;color:#d8d8de;text-decoration:none;font-size:14px;padding:8px 14px;border-radius:999px;background:rgba(0,0,0,.35);backdrop-filter:blur(6px)}
-  .back-site:hover{color:#fff}
+  #login>.lg-bar{position:absolute;top:0;left:0;right:0;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:env(safe-area-inset-top,0px) 20px 0;height:calc(72px + env(safe-area-inset-top,0px));background:rgba(11,11,13,.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid #2a2a2e}
+  .lg-bar img{height:52px;width:auto;display:block}
+  #lgMenu{background:none;border:0;width:44px;height:44px;position:relative;cursor:pointer}
+  #lgMenu i{position:absolute;left:10px;right:10px;height:2.5px;background:#fff;border-radius:2px;transition:transform .3s ease,opacity .2s ease,top .3s ease}
+  #lgMenu i:nth-child(1){top:14px}#lgMenu i:nth-child(2){top:21px}#lgMenu i:nth-child(3){top:28px}
+  #lgMenu[aria-expanded="true"] i:nth-child(1){top:21px;transform:rotate(45deg)}
+  #lgMenu[aria-expanded="true"] i:nth-child(2){opacity:0}
+  #lgMenu[aria-expanded="true"] i:nth-child(3){top:21px;transform:rotate(-45deg)}
+  #lgMenu:focus-visible,#lgNav a:focus-visible{outline:2px solid #ff2d37;outline-offset:3px}
+  #login>#lgNav{position:absolute;z-index:4;top:calc(72px + env(safe-area-inset-top,0px));left:0;right:0;background:#0b0b0d;border-bottom:1px solid #2a2a2e;padding:10px 20px 20px;
+    opacity:0;visibility:hidden;transform:translateY(-14px);clip-path:inset(0 0 100% 0);
+    transition:opacity .28s ease,transform .32s cubic-bezier(.2,.8,.2,1),clip-path .32s cubic-bezier(.2,.8,.2,1),visibility 0s linear .32s}
+  #login>#lgNav.open{opacity:1;visibility:visible;transform:none;clip-path:inset(0 0 0 0);transition-delay:0s}
+  #lgNav ul{list-style:none;margin:0;padding:0}
+  #lgNav li{opacity:0;transform:translateY(-8px);transition:opacity .3s ease,transform .3s ease}
+  #lgNav.open li{opacity:1;transform:none}
+  #lgNav.open li:nth-child(1){transition-delay:.04s}#lgNav.open li:nth-child(2){transition-delay:.08s}#lgNav.open li:nth-child(3){transition-delay:.12s}#lgNav.open li:nth-child(4){transition-delay:.16s}#lgNav.open li:nth-child(5){transition-delay:.2s}#lgNav.open li:nth-child(6){transition-delay:.24s}#lgNav.open li:nth-child(7){transition-delay:.28s}
+  #lgNav a{display:block;padding:12px 0;color:#ddd;text-decoration:none;font-size:15px}
+  #lgNav a:hover{color:#fff}
   .login-card{width:100%;max-width:420px;text-align:center;color:#f2f2f2;animation:loginIn .6s cubic-bezier(.2,.8,.2,1) both}
   @keyframes loginIn{from{opacity:0;transform:translateY(18px)}}
   .logo{display:block;width:min(330px,86%);height:auto;object-fit:contain;margin:0 auto 6px;filter:drop-shadow(0 6px 24px rgba(0,0,0,.6))}
@@ -200,14 +217,14 @@
   .gbtn{width:100%;display:flex;align-items:center;justify-content:center;gap:12px;padding:17px 16px;background:linear-gradient(90deg,#b80008,#ff2d37);border:0;border-radius:999px;font-size:18px;font-weight:700;color:#fff;cursor:pointer;box-shadow:0 8px 28px rgba(225,10,20,.45);transition:transform .15s,filter .2s}
   .gbtn:hover{filter:brightness(1.1)}
   .gbtn:active{transform:scale(.97)}
-  .gbtn:focus-visible,.back-site:focus-visible,.login-card .note button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+  .gbtn:focus-visible,.login-card .note button:focus-visible{outline:2px solid #fff;outline-offset:3px}
   .gbtn svg{width:30px;height:30px;padding:5px;background:#fff;border-radius:50%;flex:none}
   .login-card .note{color:#9a9aa2}
   .login-card .note a{color:#ff6b72}
   .login-card .note button{background:none;border:0;color:#9a9aa2;font:inherit;text-decoration:underline;cursor:pointer;padding:6px 4px}
   .login-card .msg{color:#ff7b7b}
   @media (max-height:700px){.logo{width:min(250px,70%)}.login-card p{margin-bottom:18px}.gbtn{padding:14px 16px}.login-card .note{margin-top:10px}}
-  @media (prefers-reduced-motion:reduce){.login-card{animation:none}.gbtn{transition:none}}
+  @media (prefers-reduced-motion:reduce){.login-card{animation:none}.gbtn,#lgMenu i,#login>#lgNav,#lgNav li{transition:none}}
   .msg{margin-top:14px;color:var(--danger);min-height:20px;font-size:14px}
   #form .invalid{border-color:var(--danger)!important;box-shadow:0 0 0 3px rgba(201,48,44,.15)}
   #form .ferr{color:var(--danger);font-size:13px;margin-top:5px;line-height:1.4}
@@ -625,7 +642,14 @@
 
 <div id="login">
   <i class="acc a"></i><i class="acc b"></i>
-  <a class="back-site" href="/">回官網</a>
+  <div class="lg-bar">
+    <a href="/" aria-label="永鑫車業 官網首頁"><img src="/assets/logo.png" alt="YONGXIN 永鑫車業"></a>
+    <button type="button" id="lgMenu" aria-label="開啟選單" aria-expanded="false"><i></i><i></i><i></i></button>
+  </div>
+  <nav id="lgNav" aria-label="官網選單"><ul>
+    <li><a href="/">首頁</a></li><li><a href="/#services">服務項目</a></li><li><a href="/#bikes">車輛銷售</a></li>
+    <li><a href="/#services">維修保養</a></li><li><a href="/#services">精品改裝</a></li><li><a href="/#about">關於我們</a></li><li><a href="/#contact">聯絡我們</a></li>
+  </ul></nav>
   <div class="login-card">
     <img class="logo" src="/icons/logo-wide.png?v=4" alt="永鑫車業">
     <h1>永鑫車業</h1>
@@ -645,6 +669,13 @@
     <div class="note"><a href="/privacy">隱私權政策</a>　・　<a href="/terms">服務條款</a></div>
   </div>
 </div>
+
+<script>
+(function(){var m=document.getElementById("lgMenu"),n=document.getElementById("lgNav");if(!m||!n)return;
+function t(o){n.classList.toggle("open",o);m.setAttribute("aria-expanded",o)}
+m.onclick=function(){t(!n.classList.contains("open"))};
+document.addEventListener("keydown",function(e){if(e.key==="Escape")t(false)});})();
+</script>
 
 <div id="waiting" style="display:none">
   <div class="pwrap" style="padding-top:60px;text-align:center">
