@@ -21,16 +21,24 @@ a{color:inherit;text-decoration:none}img{max-width:100%;height:auto;display:bloc
 .top .logo img{height:54px;width:auto}
 .hero>img{width:100%;aspect-ratio:852/430;object-fit:cover;object-position:60% 100%}
 #menu{width:46px;height:46px;border:0;background:none;display:grid;place-content:center;gap:5px}
-#menu i{display:block;width:26px;height:3px;border-radius:2px;background:var(--dark)}
-#nav{position:absolute;right:12px;top:100%;z-index:40;width:220px;background:#fff;border-radius:14px;box-shadow:0 14px 34px rgba(0,0,0,.25);padding:8px;display:none}
-#nav.open{display:block}
-#nav>a{display:block;padding:11px 14px;font-weight:700;border-bottom:1px solid var(--line)}
-.acct{position:relative;padding-top:8px}
-.pill{display:flex;justify-content:center;gap:6px;width:100%;padding:10px;border:0;border-radius:999px;background:var(--red);color:#fff;font-weight:700}
+#menu i{display:block;width:26px;height:3px;border-radius:2px;background:var(--dark);transition:transform .3s,opacity .2s}
+#menu[aria-expanded="true"] i:nth-child(1){transform:translateY(8px) rotate(45deg)}
+#menu[aria-expanded="true"] i:nth-child(2){opacity:0}
+#menu[aria-expanded="true"] i:nth-child(3){transform:translateY(-8px) rotate(-45deg)}
+#nav{position:absolute;left:0;right:0;top:100%;z-index:40;background:#fff;border-radius:0 0 22px 22px;box-shadow:0 18px 34px rgba(0,0,0,.25);max-height:calc(100dvh - 64px - env(safe-area-inset-top) - var(--dock));overflow:hidden auto;opacity:0;visibility:hidden;transform:translateY(-18px);transition:opacity .25s,transform .35s cubic-bezier(.2,.8,.2,1),visibility 0s .35s}
+#nav.open{opacity:1;visibility:visible;transform:none;transition-delay:0s}
+.views{display:grid;grid-template-columns:100%;overflow:hidden}
+.view{grid-area:1/1;align-self:start;padding:8px 20px 20px;transition:transform .35s cubic-bezier(.2,.8,.2,1),visibility 0s}
+.view a,.view button:not(.pill){display:block;width:100%;text-align:left;padding:17px 6px;font-size:18px;font-weight:700;background:none;border:0;border-bottom:1px solid var(--line)}
+#nav:has(#acctMenu:not([hidden])) .main{transform:translateX(-100%);visibility:hidden;transition:transform .35s cubic-bezier(.2,.8,.2,1),visibility 0s .35s}
+#acctMenu[hidden]{transform:translateX(100%);visibility:hidden;transition:transform .35s cubic-bezier(.2,.8,.2,1),visibility 0s .35s}
+#acctMenu [hidden]{display:none}
+#acctName{padding:14px 6px 8px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill{display:flex;justify-content:center;gap:8px;width:100%;margin-top:16px;padding:14px;border:0;border-radius:999px;background:var(--red);color:#fff;font-size:18px;font-weight:700}
+.view a.pill{display:flex;text-align:center;padding:14px;border:0}
 .pill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pill.user{background:var(--dark)}
-.amenu>*{display:block;width:100%;text-align:left;padding:10px 14px;background:none;border:0}
-.amenu[hidden],.amenu>[hidden]{display:none}
+.pill.user::after{content:"›"}
 .news{position:relative;z-index:3;margin:-64px 14px 0}
 .tag{position:absolute;left:12px;top:-16px;z-index:2;display:flex;align-items:center;gap:6px;background:var(--red);color:#fff;font-weight:700;padding:3px 16px;border-radius:999px}
 .tag svg{width:20px;height:20px}
@@ -97,11 +105,15 @@ dialog .row{display:flex;gap:10px;margin-top:12px}
   <a class="logo" href="#top"><img src="assets/logo.png" alt="YONGXIN 永鑫車業"></a>
   <button id="menu" aria-label="開啟選單" aria-expanded="false"><i></i><i></i><i></i></button>
  <nav id="nav" aria-label="主選單">
-  <a href="#services">車款介紹</a><a href="#contact">聯絡我們</a>
-  <a data-line href="#" target="_blank" rel="noopener">LINE 諮詢</a><a data-map href="#" target="_blank" rel="noopener">帶我到店裡</a>
-  <div class="acct">
-   <a class="pill" id="acctBtn" href="/staff/">登入</a>
-   <div class="amenu" id="acctMenu" hidden>
+  <div class="views">
+   <div class="view main">
+    <a href="#services">車款介紹</a><a href="#contact">聯絡我們</a>
+    <a data-line href="#" target="_blank" rel="noopener">LINE 諮詢</a><a data-map href="#" target="_blank" rel="noopener">帶我到店裡</a>
+    <a class="pill" id="acctBtn" href="/staff/">登入</a>
+   </div>
+   <div class="view" id="acctMenu" hidden>
+    <button type="button" id="mBack">‹ 返回</button>
+    <p id="acctName"></p>
     <a href="/staff/" id="mAdmin" hidden>後台管理</a>
     <button type="button" id="mSet">設定</button>
     <button type="button" id="mOut">登出</button>
@@ -166,9 +178,9 @@ document.getElementById("info").innerHTML=
  `<li><span>電話</span><a href="tel:${SHOP.phone.replace(/[^0-9+]/g,"")}">${SHOP.phone}</a></li><li><span>地址</span><a href="${SHOP.mapUrl}" target="_blank" rel="noopener">${SHOP.address}</a></li><li><span>營業</span><div>${SHOP.hours}</div></li>`;
 document.getElementById("yr").textContent=new Date().getFullYear();
 const m=document.getElementById("menu"),n=document.getElementById("nav");
-const openNav=o=>{n.classList.toggle("open",o);m.setAttribute("aria-expanded",o)};
+const openNav=o=>{n.classList.toggle("open",o);m.setAttribute("aria-expanded",o);if(!o)document.getElementById("acctMenu").hidden=true};
 m.onclick=e=>{e.stopPropagation();openNav(!n.classList.contains("open"))};
-document.addEventListener("click",e=>{if(!e.target.closest("#nav")||e.target.closest("#nav>a"))openNav(false)});
+document.addEventListener("click",e=>{if(!e.target.closest("#nav")||e.target.closest(".main>a:not(#acctBtn)"))openNav(false)});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")openNav(false)});
 
 const book=document.getElementById("bookDlg");
@@ -229,6 +241,7 @@ function render(){
   btn.classList.toggle("user",!!user);
   const s=document.createElement("span"); s.textContent=user?(nick()||"會員"):"登入";
   btn.replaceChildren(s);
+  el("acctName").textContent=s.textContent;
   if(!user){ toggle(false); el("mAdmin").hidden=true; if(dlg.open) dlg.close(); }
 }
 async function load(session){
@@ -251,9 +264,10 @@ btn.addEventListener("click",async e=>{
   const {error}=await sb.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+"/",queryParams:{prompt:"select_account"}}});
   if(error) alert("登入失敗："+error.message);
 });
-document.addEventListener("click",e=>{if(!e.target.closest(".acct"))toggle(false)});
+document.addEventListener("click",e=>{if(!e.target.closest("#nav"))toggle(false)});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")toggle(false)});
 el("menu").addEventListener("click",()=>toggle(false));
+el("mBack").onclick=()=>toggle(false);
 el("mSet").onclick=()=>ask(false);
 el("mOut").onclick=logout;
 el("nickCancel").onclick=()=>{dlg.close();if(first)logout()};
