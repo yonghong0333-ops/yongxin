@@ -645,7 +645,7 @@
     <span class="who" id="who"></span>
     <button id="logout">登出</button>
   </header>
-  <div class="maint" id="maintBar" role="status" hidden><span id="maintText"></span><button type="button" id="maintX" aria-label="關閉提醒">✕</button></div>
+  <div class="maint" id="maintBar" role="status" hidden><span id="maintText"></span></div>
   <main>
     <div class="bar">
       <div class="search">
@@ -3115,7 +3115,7 @@ $("salProg").addEventListener("click", e=>{ if(e.target.closest(".ssdoc")) salFu
   if(window.ResizeObserver) new ResizeObserver(setHH).observe(hdr); window.addEventListener("resize", setHH); setHH(); })();
 /* ---------- Supabase 官方維護提醒（資料來自 https://status.supabase.com ） ----------
    有新的官方維護公告時，在這裡加一筆（時間用 UTC，畫面自動換成台灣時間）。
-   from 前 3 天開始顯示，to 之後自動消失；使用者按 ✕ 後，同一筆不會再跳出來。 */
+   from 前 3 天開始顯示，to 之後自動消失。 */
 const MAINT = [
   {id:"sb-20261215", from:"2026-12-15T14:15:00Z", to:"2026-12-15T15:15:00Z",
    note:"只影響 Supabase 管理後台，我們的系統（登入、打卡、記錄）預期不受影響。"}
@@ -3133,7 +3133,6 @@ const MAINT = [
     $("maintText").textContent = `Supabase 官方${ongoing ? "維護中" : "預告維護"}：${fmt(a)} – ${hm(b)}（台灣時間）。${m.note}`;
     bar.classList.toggle("now", ongoing); bar.dataset.k = m.id; bar.hidden = false;
   };
-  $("maintX").onclick = ()=>{ try{ localStorage.setItem("maint:" + bar.dataset.k, "1"); }catch(e){} bar.hidden = true; };
   paint(); setInterval(paint, 600000);
 })();
 
