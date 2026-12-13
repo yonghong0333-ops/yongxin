@@ -197,9 +197,11 @@
   .note a:hover{text-decoration:underline}
 
   /* ---------- app ---------- */
-  header{background:#fff;color:var(--ink);border-bottom:1px solid var(--line);padding:calc(12px + env(safe-area-inset-top,0px)) 20px 12px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5}
+  header{background:#fff;color:var(--ink);border-bottom:1px solid var(--line);padding:calc(12px + env(safe-area-inset-top,0px)) 20px 12px;display:flex;align-items:center;gap:12px;position:fixed;top:0;left:0;right:0;z-index:5}
   body{padding-bottom:env(safe-area-inset-bottom,0px)}
   #offv{padding-top:env(safe-area-inset-top,0px)}
+  html,body{overscroll-behavior-y:none}
+  #app{padding-top:var(--hh,calc(64px + env(safe-area-inset-top,0px)))}
   header .mark{height:34px;width:auto;max-width:96px;object-fit:contain;flex:none}
   header h1{font-size:17px;margin:0;flex:1;font-weight:600}
   header .who{color:var(--sub);font-size:13px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -3049,6 +3051,10 @@ const salFullView = ()=>{
 };
 $("salProg").addEventListener("click", e=>{ if(e.target.closest(".ssdoc")) salFullView(); });
 
+/* 最上面的標題列固定不動：header 是 fixed，內容用這個高度往下讓開 */
+(()=>{ const hdr = document.querySelector("#app > header"); if(!hdr) return;
+  const setHH = ()=>{ const h = hdr.offsetHeight; if(h) document.documentElement.style.setProperty("--hh", h + "px"); };
+  if(window.ResizeObserver) new ResizeObserver(setHH).observe(hdr); window.addEventListener("resize", setHH); setHH(); })();
 window.addEventListener("afterprint", ()=>{ document.body.classList.remove("salprint"); if(salCur && salCur.title) document.title = salCur.title; });
 
 /* 管理者：打卡管理頁 */
