@@ -71,6 +71,8 @@ dialog .row{display:flex;justify-content:flex-end;gap:10px;margin-top:8px}
 .strip ul{list-style:none;display:grid;grid-template-columns:repeat(4,1fr)}
 .strip li{padding:22px 16px;display:flex;gap:14px;align-items:center;border-left:1px solid var(--line)}
 .strip li:first-child{border-left:0}
+.strip li{position:relative}
+.cover{position:absolute;inset:0;z-index:3}
 .ico{flex:none;width:52px;height:52px;border:1.5px solid #555;border-radius:50%;display:grid;place-items:center;font-size:22px}
 .strip strong{display:block;font-size:17px}
 .strip span{color:var(--mute);font-size:13px}
@@ -191,7 +193,7 @@ footer a:hover{color:#fff}
 
  <div class="strip"><div class="wrap"><ul>
   <li><div class="ico">🔧</div><div><strong>專業維修</strong><span>專業技師・快速維修</span></div></li>
-  <li><div class="ico">🏍</div><div><strong>車輛買賣</strong><span>嚴選車況・安心可靠</span></div></li>
+  <li><div class="ico">🏍</div><div><strong>車輛買賣</strong><span>嚴選車況・安心可靠</span></div><a class="cover" href="https://tw.sym-global.com" target="_blank" rel="noopener" aria-label="車輛買賣（開啟 SYM 官網）"></a></li>
   <li><div class="ico">⚙</div><div><strong>保養服務</strong><span>定期保養・安心騎乘</span></div></li>
   <li><div class="ico">🛡</div><div><strong>售後服務</strong><span>用心服務・長久陪伴</span></div></li>
  </ul></div></div>
@@ -200,7 +202,7 @@ footer a:hover{color:#fff}
   <div class="head"><h2>服務項目<em>OUR SERVICES</em></h2></div>
   <div class="grid4">
    <article class="card"><img src="assets/svc1.jpg" alt="專業維修" loading="lazy"><h3>🔧 專業維修</h3></article>
-   <article class="card"><img src="assets/svc2.jpg" alt="車輛買賣" loading="lazy"><h3>🏷 車輛買賣</h3></article>
+   <article class="card"><img src="assets/svc2.jpg" alt="車輛買賣" loading="lazy"><h3>🏷 車輛買賣</h3><a class="cover" href="https://tw.sym-global.com" target="_blank" rel="noopener" aria-label="車輛買賣（開啟 SYM 官網）"></a></article>
    <article class="card"><img src="assets/svc3.jpg" alt="保養服務" loading="lazy"><h3>⚙ 保養服務</h3></article>
    <article class="card"><img src="assets/svc4.jpg" alt="輪胎更換" loading="lazy"><h3>◎ 輪胎更換</h3></article>
   </div>
