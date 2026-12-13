@@ -29,15 +29,17 @@ a{color:inherit;text-decoration:none}img{max-width:100%;height:auto;display:bloc
 #nav.open{opacity:1;visibility:visible;transform:none;transition-delay:0s}
 .views{display:grid;grid-template-columns:100%;overflow:hidden}
 .view{grid-area:1/1;align-self:start;padding:8px 20px 20px;transition:transform .35s cubic-bezier(.2,.8,.2,1),visibility 0s}
-.view a:not(.pill),.view button{display:block;width:100%;text-align:left;padding:17px 6px;font-size:18px;font-weight:700;background:none;border:0;border-bottom:1px solid var(--line)}
+.view a:not(.pill),.view button:not(.pill){display:block;width:100%;text-align:left;padding:17px 6px;font-size:18px;font-weight:700;background:none;border:0;border-bottom:1px solid var(--line)}
 #nav:has(#acctMenu:not([hidden])) .main{transform:translateX(-100%);visibility:hidden;transition:transform .35s cubic-bezier(.2,.8,.2,1),visibility 0s .35s}
 #acctMenu[hidden]{transform:translateX(100%);visibility:hidden;transition:transform .35s cubic-bezier(.2,.8,.2,1),visibility 0s .35s}
 #acctMenu [hidden]{display:none}
-#acctName{padding:14px 6px 8px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pill{display:flex;justify-content:center;gap:8px;width:100%;margin-top:16px;padding:14px;border:0;border-radius:999px;background:var(--red);color:#fff;font-size:18px;font-weight:700}
 .pill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pill.user{background:#fff;color:var(--red);border:2px solid var(--red)}
 .pill.user::after{content:"›"}
+.pill.back{margin:8px 0}
+.pill.back::before{content:"‹"}
+.pill.back::after{content:none}
 .news{position:relative;z-index:3;margin:-64px 14px 0}
 .tag{position:absolute;left:12px;top:-16px;z-index:2;display:flex;align-items:center;gap:6px;background:var(--red);color:#fff;font-weight:700;padding:3px 16px;border-radius:999px}
 .tag svg{width:20px;height:20px}
@@ -111,8 +113,7 @@ dialog .row{display:flex;gap:10px;margin-top:12px}
     <a class="pill" id="acctBtn" href="/staff/">登入</a>
    </div>
    <div class="view" id="acctMenu" hidden>
-    <button type="button" id="mBack">‹ 返回</button>
-    <p id="acctName"></p>
+    <button type="button" class="pill user back" id="mBack" aria-label="返回主選單"><span id="acctName"></span></button>
     <a href="/staff/" id="mAdmin" hidden>後台管理</a>
     <button type="button" id="mSet">設定</button>
     <button type="button" id="mOut">登出</button>
