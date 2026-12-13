@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>永鑫車業｜打卡</title>
+<style>body{background:#0b0b0d}</style>
+</head>
+<body>
+<script>
+/* 打卡專用入口：記下「要打卡」，再進後台（登入後直接開打卡頁） */
+try{ localStorage.setItem("yx_punch", Date.now()); localStorage.removeItem("yx_home"); }catch(e){}
+location.replace("/staff/");
+</script>
+</body>
+</html>

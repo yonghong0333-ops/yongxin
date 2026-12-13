@@ -1369,6 +1369,8 @@ function setChoice(name, list, val){
 
 /* ---------- auth (Google only) ---------- */
 let bootHome = false;
+// 從 /punch/ 進來：登入後直接開打卡頁（管理員會照舊轉到打卡管理）
+let toPunch = Date.now() - Number(localStorage.getItem("yx_punch")) < 600000;
 async function showApp(session){
   { const tc=document.getElementById("tcMeta"); if(tc) tc.content = session ? "#ffffff" : "#0b0b0d"; document.documentElement.classList.toggle("onlogin", !session); }   // 登入頁深色、進系統後白色，狀態列才不會色差
   clearTimeout(waitTimer);
@@ -1395,8 +1397,9 @@ async function showApp(session){
   $("login").style.display = session ? "none" : "";
   $("app").style.display = inside ? "" : "none";
   $("waiting").style.display = session && !inside ? "" : "none";
-  if(inside && FROM_LOGIN){ location.replace("/"); return; }   // 登入完成 → 前台
-  if(inside){ if(!bootHome){ bootHome = true; history.replaceState(null, "", location.pathname + location.search + "#/home"); }   // 重新整理／重開：一律回首頁
+  if(inside && FROM_LOGIN && !toPunch){ location.replace("/"); return; }   // 登入完成 → 前台
+  if(inside){ if(!bootHome){ bootHome = true; history.replaceState(null, "", location.pathname + location.search + (toPunch ? "#/clock" : "#/home"));
+      toPunch = false; localStorage.removeItem("yx_punch"); }   // 重新整理／重開：一律回首頁
     await loadCalendar(); $("who").textContent = session.user.email; load(); route(); if(admin) countPending(); else loadMySalary(); return; }
   hideForm();
   if(session) showWaiting(session, me);
