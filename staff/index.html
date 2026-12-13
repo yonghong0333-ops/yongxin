@@ -249,6 +249,9 @@
   header .who{color:var(--sub);font-size:13px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   header button{background:#fff;border-color:var(--line);color:var(--ink);padding:7px 14px}
   header button:hover{background:var(--head)}
+  header{gap:8px}
+  header h1{white-space:nowrap}
+  header #toSite,header #logout{padding:7px 11px;white-space:nowrap}
   main{max-width:1200px;margin:0 auto;padding:18px}
   @media(min-width:1280px){main{max-width:min(1680px,96vw);padding:22px 28px}}
   .bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
@@ -696,6 +699,7 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape")t(false)});}
     <img class="mark" id="homeMark" src="/icons/logo-wide.png?v=4" alt="回首頁">
     <h1 id="homeLink">永鑫車業</h1>
     <span class="who" id="who"></span>
+    <button type="button" id="toSite" onclick="location.href='/'">回官網</button>
     <button id="logout">登出</button>
   </header>
   <div class="maint" id="maintBar" role="status" hidden><span id="maintText"></span></div>
