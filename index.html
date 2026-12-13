@@ -1234,7 +1234,9 @@ const CSV_COLS = [
 <script>
 const SUPABASE_URL = "https://vuffwrcaanoiaymibofm.supabase.co";
 const SUPABASE_KEY = "sb_publishable_sg_pMhNDAhnDM4VJYIsbDw_0dzF00e-";
-const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+/* 登入狀態記在這支手機的瀏覽器裡（localStorage），關掉 App、重開機都還在；token 過期會自動換新 */
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:true, storage:window.localStorage}});
+try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}   // 請瀏覽器不要自動清掉登入資料
 
 const OWNER = "yonghong0333@gmail.com";                 // 唯一能審核的帳號
 const ALLOWED = [OWNER,"r81882@gmail.com"];             // 固定管理員
@@ -1293,10 +1295,12 @@ async function showApp(session){
   if(session && !admin){
     // 不認識的帳號會自動送出審核申請
     const {data,error} = await sb.rpc("request_access");
-    if(error){
-      await sb.auth.signOut();
-      $("loginMsg").textContent = "無法確認使用權限，請稍後再試";
-      session = null;
+    if(error){        // 可能只是網路不穩：不要登出，留在原地讓他按「重試」
+      $("login").style.display = "none"; $("app").style.display = "none"; $("waiting").style.display = "";
+      $("waitTitle").textContent = "暫時連不上伺服器";
+      $("waitText").innerHTML = esc(myEmail) + "<br>登入狀態還在，網路恢復後按「重新整理狀態」就會進入系統";
+      isAdmin = false; hideForm();
+      return;
     }else{ me = data; admin = me.is_admin; }
   }
   const staff = !!(session && !admin && me && me.name);
@@ -1322,6 +1326,13 @@ $("waitRetry").onclick = async ()=>{ const {data} = await sb.auth.getSession(); 
 $("waitLogout").onclick = ()=>$("logout").click();
 sb.auth.getSession().then(({data})=>showApp(data.session)).catch(()=>{ $("login").style.display = ""; $("loginMsg").textContent = "連不上伺服器，可以改用備份檔查看資料"; });
 sb.auth.onAuthStateChange((_e,s)=>{ if(!s) showApp(null); });
+/* 網路恢復或回到 App 時，如果停在登入頁，再試一次把已存的登入狀態讀回來 */
+const restoreLogin = async ()=>{
+  if($("login").style.display === "none") return;
+  try{ const {data} = await sb.auth.getSession(); if(data && data.session) showApp(data.session); }catch(e){}
+};
+window.addEventListener("online", restoreLogin);
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) restoreLogin(); });
 
 $("googleBtn").addEventListener("click", async ()=>{
   $("loginMsg").textContent = "";
