@@ -85,7 +85,8 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:22px 0}
 .dock>*{display:flex;flex-direction:column;align-items:center;background:none;border:0;border-left:1px solid var(--line);font-size:14px;font-weight:700}
 .dock>:first-child{border:0;color:var(--red)}
 .dock>:first-child::after{content:"";width:60%;height:3px;background:var(--red)}
-.dock svg{width:28px;height:28px}
+.dock svg,.dock img,.dock .pin{width:28px;height:28px}
+.dock .pin{background:currentColor;-webkit-mask:url(assets/icon-pin.png) center/contain no-repeat;mask:url(assets/icon-pin.png) center/contain no-repeat}
 dialog{margin:auto;width:min(340px,calc(100% - 40px));background:#fff;color:var(--text);border:0;border-radius:16px;padding:22px}
 dialog::backdrop{background:rgba(15,16,20,.6)}
 dialog h3{font-size:21px}
@@ -152,9 +153,9 @@ dialog .row{display:flex;gap:10px;margin-top:12px}
 
 <nav class="dock" aria-label="快速操作">
  <a href="#top"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 2.500 1.500 12H4v9h6v-6h4v6h6v-9h2.500z"/></svg>首頁</a>
- <button type="button" data-book="預約服務" data-desc="打電話或用 LINE 跟我們約時間。"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path fill-rule="evenodd" d="M6 2h2v2h8V2h2v2h3v18H3V4h3zM5 9v11h14V9zM7 11h2.500v2.500H7zm3.750 0h2.500v2.500h-2.500zm3.750 0H17v2.500h-2.500zM7 15h2.500v2.500H7zm3.750 0h2.500v2.500h-2.500z"/></svg>預約服務</button>
- <a href="#contact"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M6.600 10.800c1.400 2.800 3.800 5.100 6.600 6.600l2.200-2.200c.3-.3.7-.4 1-.2 1.100.4 2.300.6 3.600.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.600 21 3 13.400 3 4c0-.6.4-1 1-1h3.500c.6 0 1 .4 1 1 0 1.300.2 2.500.6 3.600.1.3 0 .7-.2 1l-2.300 2.200z"/></svg>聯絡我們</a>
- <button type="button" id="member"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="12" cy="7" r="5"/><path d="M2.500 22c0-5.500 4.200-8.500 9.500-8.500s9.500 3 9.500 8.500z"/></svg>會員中心</button>
+ <a data-tel href="#"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M6.600 10.800c1.400 2.800 3.800 5.100 6.600 6.600l2.200-2.200c.3-.3.7-.4 1-.2 1.100.4 2.300.6 3.600.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.600 21 3 13.400 3 4c0-.6.4-1 1-1h3.500c.6 0 1 .4 1 1 0 1.300.2 2.500.6 3.600.1.3 0 .7-.2 1l-2.300 2.200z"/></svg>電話</a>
+ <a data-line href="#" target="_blank" rel="noopener"><img src="assets/icon-line.png" alt="" width="28" height="28">LINE</a>
+ <a data-map href="#" target="_blank" rel="noopener"><i class="pin" aria-hidden="true"></i>地圖</a>
 </nav>
 
 <dialog id="bookDlg" aria-labelledby="bookTitle">
@@ -191,14 +192,6 @@ $("[data-book]").forEach(el=>el.addEventListener("click",e=>{
   document.getElementById("bookDesc").textContent=el.dataset.desc;
   book.showModal();
 }));
-
-/* 會員中心：未登入→登入；已登入→打開會員選單 */
-document.getElementById("member").onclick=e=>{
-  e.stopPropagation();
-  const b=document.getElementById("acctBtn");
-  if(b.classList.contains("user")){openNav(true);window.scrollTo({top:0});if(document.getElementById("acctMenu").hidden)b.click();}
-  else b.click();
-};
 
 /* 最新消息輪播（過期活動自動拿掉） */
 $("[data-until]").forEach(s=>{if(Date.now()>Date.parse(s.dataset.until))s.remove()});
