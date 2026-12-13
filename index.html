@@ -53,7 +53,7 @@ a{color:inherit;text-decoration:none}img{max-width:100%;height:auto;display:bloc
 .slide p{font-size:clamp(13px,3.6vw,16px)}
 .slide a{display:inline-block;margin-top:10px;font-weight:700;font-style:normal;border-bottom:2px solid var(--red)}
 .slide{cursor:pointer}
-.slide.photo{display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;aspect-ratio:16/11}
+.slide.photo{display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;aspect-ratio:16/9}
 .slide.photo img{width:100%;height:100%;-webkit-mask-image:none;mask-image:none}
 .slide.photo::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 35%,rgba(10,11,14,.88))}
 .slide.photo>*:not(img){z-index:1}
@@ -112,11 +112,11 @@ dialog .row{display:flex;gap:10px;margin-top:12px}
  main>*{grid-column:1/-1;min-width:0}
  main>.news{margin:0}
  .tag{top:16px;left:16px}
- .slide{display:flex;flex-direction:column;min-height:320px;justify-content:center;align-items:flex-start;padding:48px}
+ .slide{display:flex;flex-direction:column;min-height:260px;justify-content:center;align-items:flex-start;padding:40px 48px 24px}
  .slide:not(.photo) img{width:52%;height:100%}
  .slide h2{font-size:40px}.slide p{font-size:20px}.slide a{font-size:18px;margin-top:18px}
  .dots{padding:12px 0 0}
- .slide.photo{aspect-ratio:auto;min-height:420px;justify-content:center}
+ .slide.photo{aspect-ratio:auto;min-height:280px;justify-content:center}
  .slide.photo img{width:62%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 25%);mask-image:linear-gradient(90deg,transparent,#000 25%)}
  .slide.photo::after{content:none}
  .svc{margin:0;padding:20px 0}

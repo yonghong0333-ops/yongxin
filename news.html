@@ -7,43 +7,81 @@
 <title>最新消息｜永鑫車業</title>
 <link rel="icon" href="assets/logo.png">
 <style>
-:root{--red:#d70f1c;--dark:#17181d;color-scheme:light}
+:root{--red:#d70f1c;--dark:#17181d;--line:#d5d7de;--dock:calc(72px + env(safe-area-inset-bottom));color-scheme:light}
 *{box-sizing:border-box;margin:0;padding:0}
 html{background:#fff}
-body{background:#eef0f3;color:var(--dark);min-height:100vh;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;line-height:1.8;padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+body{background:#eef0f3;color:var(--dark);min-height:100vh;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;line-height:1.8;padding-bottom:calc(var(--dock) + 8px)}
 a{color:inherit;text-decoration:none}img{max-width:100%;display:block}[hidden]{display:none!important}
-header{position:sticky;top:0;z-index:5;height:calc(64px + env(safe-area-inset-top));padding:env(safe-area-inset-top) max(12px,calc((100% - 720px)/2)) 0;display:flex;align-items:center;justify-content:space-between;background:#fff;border-bottom:3px solid var(--red)}
-header img{height:54px;width:auto}
-.back{font-weight:700;padding:10px 6px}
+.top{position:sticky;top:0;z-index:35;height:calc(64px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 12px 0;display:flex;justify-content:space-between;align-items:center;background:#fff;border-bottom:3px solid var(--red);box-shadow:0 3px 10px rgba(20,22,30,.12)}
+.top .logo img{height:54px;width:auto}
+#menu{width:46px;height:46px;border:0;background:none;display:grid;place-content:center;gap:5px;cursor:pointer}
+#menu i{display:block;width:26px;height:3px;border-radius:2px;background:var(--dark)}
+#nav{display:none;position:absolute;left:0;right:0;top:100%;background:#fff;padding:8px 20px 20px;border-radius:0 0 18px 18px;box-shadow:0 18px 34px rgba(0,0,0,.25)}
+#nav.open{display:block}
+#nav a{display:block;padding:15px 6px;font-size:18px;font-weight:700;border-bottom:1px solid var(--line)}
+.quick{display:none}
+.quick svg,.quick img,.quick .pin{width:30px;height:30px}
+.dock{position:fixed;z-index:30;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:560px;height:var(--dock);padding-bottom:env(safe-area-inset-bottom);display:grid;grid-template-columns:repeat(4,1fr);align-items:center;background:#fff;border-radius:24px 24px 0 0;box-shadow:0 -4px 18px rgba(20,22,30,.14)}
+.dock>*{display:flex;flex-direction:column;align-items:center;border-left:1px solid var(--line);font-size:14px;font-weight:700}
+.dock>:first-child{border:0;color:var(--red)}
+.dock svg,.dock img,.dock .pin{width:28px;height:28px}
+.pin{display:block;background:currentColor;-webkit-mask:url(assets/icon-pin.png) center/contain no-repeat;mask:url(assets/icon-pin.png) center/contain no-repeat}
+@media(min-width:900px){
+ .top{padding-inline:max(24px,calc((100% - 1352px)/2));justify-content:flex-start;gap:12px}
+ .quick{display:flex;gap:8px;margin-left:auto}
+ .quick a{width:48px;height:48px;border-radius:50%;display:grid;place-items:center}
+ #nav{left:auto;right:max(24px,calc((100% - 1352px)/2));width:360px}
+}
 main{max-width:720px;margin:0 auto;padding:16px 14px}
 article{background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 6px 18px rgba(20,22,30,.14)}
-#img{width:100%;height:auto;background:var(--dark)}
+#img{width:100%;aspect-ratio:16/9;max-height:320px;object-fit:cover;background:var(--dark)}
 .body{padding:20px 18px 24px}
 h1{font-size:26px;line-height:1.4;font-weight:900}
 .sub{color:var(--red);font-weight:700;margin-top:6px}
 .note{color:#555a66;font-size:14px;margin-top:4px}
 #detail{margin-top:16px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:17px}
-.acts{display:flex;gap:10px;margin-top:16px}
-.btn{flex:1;min-height:50px;display:flex;align-items:center;justify-content:center;border-radius:12px;font-weight:700;border:2px solid var(--dark);background:#fff}
-.btn.solid{background:var(--red);border-color:var(--red);color:#fff}
-.btn.line{background:#06c755;border-color:#06c755;color:#fff}
 </style>
 </head>
 <body>
-<header><a class="back" href="/">‹ 返回首頁</a><a href="/"><img src="assets/logo.png" alt="永鑫車業"></a></header>
+<header class="top">
+  <a class="logo" href="/"><img src="assets/logo.png" alt="永鑫車業（回首頁）"></a>
+  <div class="quick"><a data-tel href="#" aria-label="電話" title="電話"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M6.600 10.800c1.400 2.800 3.800 5.100 6.600 6.600l2.200-2.200c.3-.3.7-.4 1-.2 1.100.4 2.300.6 3.600.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.600 21 3 13.400 3 4c0-.6.4-1 1-1h3.500c.6 0 1 .4 1 1 0 1.300.2 2.500.6 3.600.1.3 0 .7-.2 1l-2.300 2.200z"/></svg></a><a data-line href="#" target="_blank" rel="noopener" aria-label="LINE" title="LINE"><img src="assets/icon-line.png" alt="" width="30" height="30"></a><a data-map href="#" target="_blank" rel="noopener" aria-label="地圖" title="地圖"><i class="pin"></i></a></div>
+  <button id="menu" aria-label="開啟選單" aria-expanded="false"><i></i><i></i><i></i></button>
+  <nav id="nav" aria-label="主選單">
+    <a href="/#services">車款介紹</a><a href="/#contact">聯絡我們</a>
+    <a data-line href="#" target="_blank" rel="noopener">LINE 諮詢</a><a data-map href="#" target="_blank" rel="noopener">帶我到店裡</a>
+    <a href="/staff/">登入／後台</a>
+  </nav>
+</header>
 <main>
  <article id="post" hidden>
   <img id="img" alt="">
   <div class="body"><h1 id="title"></h1><p class="sub" id="text"></p><p class="note" id="until"></p><div id="detail"></div></div>
  </article>
  <article id="none" hidden><div class="body"><h1>找不到這則消息</h1><p>可能已經下架了。</p></div></article>
- <div class="acts"><a class="btn solid" id="tel" href="tel:073334511">打電話</a><a class="btn line" href="https://line.me/R/ti/p/@066knrow" target="_blank" rel="noopener">LINE</a></div>
 </main>
+<nav class="dock" aria-label="快速操作">
+ <a href="/"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 2.500 1.500 12H4v9h6v-6h4v6h6v-9h2.500z"/></svg>首頁</a>
+ <a data-tel href="#"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M6.600 10.800c1.400 2.800 3.800 5.100 6.600 6.600l2.200-2.200c.3-.3.7-.4 1-.2 1.100.4 2.300.6 3.600.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.600 21 3 13.400 3 4c0-.6.4-1 1-1h3.500c.6 0 1 .4 1 1 0 1.300.2 2.500.6 3.600.1.3 0 .7-.2 1l-2.300 2.200z"/></svg>電話</a>
+ <a data-line href="#" target="_blank" rel="noopener"><img src="assets/icon-line.png" alt="" width="28" height="28">LINE</a>
+ <a data-map href="#" target="_blank" rel="noopener"><i class="pin" aria-hidden="true"></i>地圖</a>
+</nav>
 <script src="assets/news.js"></script>
 <script>
 const id=new URLSearchParams(location.search).get("id"), $=i=>document.getElementById(i);
+/* 電話、地圖用後台存的資料 */
+function links(d){
+  const set=(k,v)=>document.querySelectorAll("["+k+"]").forEach(a=>a.href=v);
+  set("data-tel","tel:"+(d.phone||"07-3334511").replace(/[^0-9+]/g,""));
+  set("data-line","https://line.me/R/ti/p/@066knrow");
+  set("data-map","https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(d.address||"高雄市前鎮區景德路51號"));
+}
+links({});
+const menu=$("menu"), openNav=o=>{$("nav").classList.toggle("open",o);menu.setAttribute("aria-expanded",o)};
+menu.onclick=e=>{e.stopPropagation();openNav(!$("nav").classList.contains("open"))};
+document.addEventListener("click",e=>{if(!e.target.closest("#nav"))openNav(false)});
 function show(d){
-  if(d.phone) $("tel").href="tel:"+d.phone.replace(/[^0-9+]/g,"");
+  links(d);
   const list=Array.isArray(d.news)?d.news:NEWS_DEFAULT;
   const x=list.find((n,i)=>(n.id||"n"+i)===id&&!notYet(n.from));
   $("post").hidden=!x; $("none").hidden=!!x;
