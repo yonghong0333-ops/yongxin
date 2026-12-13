@@ -237,6 +237,8 @@ $("[data-map]").forEach(a=>a.href=SHOP.mapUrl);
 document.getElementById("info").innerHTML=
  `<li><span>電話</span>${SHOP.phone}</li><li><span>地址</span>${SHOP.address}</li><li><span>營業</span>${SHOP.hours}</li>`;
 document.getElementById("bikeList").innerHTML=BIKES.map(b=>`<article class="bike"><img src="${b.img}" alt="${b.name}" loading="lazy"><div><span>${b.name}</span><b>${b.tag||""} ›</b></div></article>`).join("");
+// 已登入過：頂部「登入」改成「後台」，點了直接進後台
+try{if(Object.keys(localStorage).some(k=>/^sb-.*-auth-token$/.test(k)))document.querySelectorAll(".pill").forEach(a=>a.textContent="後台")}catch(e){}
 document.getElementById("yr").textContent=new Date().getFullYear();
 const m=document.getElementById("menu"),n=document.getElementById("nav");
 m.onclick=()=>{const o=n.classList.toggle("open");m.setAttribute("aria-expanded",o)};
