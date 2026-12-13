@@ -54,8 +54,8 @@ main{padding-bottom:22px}
 .dots button{width:28px;height:14px;border:0;border-radius:99px;background:#a9abb3}
 .dots button.on{background:var(--red)}
 .svc{margin:0 14px;display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border-radius:20px;padding:14px 0;box-shadow:0 6px 18px rgba(20,22,30,.14)}
-.svc button{background:none;border:0;border-left:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:700;font-size:clamp(13px,3.9vw,16px)}
-.svc button:first-child{border:0}
+.svc>*{background:none;border:0;border-left:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:700;font-size:clamp(13px,3.9vw,16px)}
+.svc>:first-child{border:0}
 .svc svg{width:44px;height:44px;color:#2b2d35}
 section{padding:22px 14px 0}
 .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
@@ -119,7 +119,7 @@ dialog .row{display:flex;gap:10px;margin-top:12px}
  .slide:only-child{grid-column:1/-1;justify-self:center;width:min(640px,100%)}
  .dots{display:none}
  .svc{margin:0;padding:20px 0}
- .svc button:hover{color:var(--red)}
+ .svc>:hover{color:var(--red)}
  section{padding:0}
  .cars{gap:20px}
  .car img{height:240px;object-fit:contain;padding:8px 0 4px;background:#f5f5f8}
@@ -165,7 +165,7 @@ dialog .row{display:flex;gap:10px;margin-top:12px}
   </div>
   <div class="dots" id="dots"></div>
  </div>
- <div class="svc"><button type="button" data-book="維修預約" data-desc="車子有異音、發不動或其他狀況，先打給我們約時間。"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M22 6.5a6 6 0 0 1-8.200 5.600L5.800 20.600a2.200 2.200 0 0 1-3.100-3.100l8.500-8A6 6 0 0 1 18.800 2.200L15.200 5.800l.700 2.600 2.600.7 3.200-3.400c.2.3.3.6.3.8z"/></svg><span>維修預約</span></button><button type="button" data-book="機油保養" data-desc="機油、齒輪油更換，順便檢查空濾、傳動與煞車。"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path fill-rule="evenodd" d="M6 2h6v3h3l4 4v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM12 10.500s-3.200 3.700-3.200 5.800a3.200 3.200 0 0 0 6.400 0c0-2.100-3.200-5.800-3.200-5.800zM15 7v2h2z"/></svg><span>機油保養</span></button><button type="button" data-book="輪胎更換" data-desc="胎紋磨損、漏氣、補胎換胎，都可以先來檢查。"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9" stroke-width="3.500"/><circle cx="12" cy="12" r="4.500" stroke-width="1.200"/><circle cx="12" cy="12" r="1.200"/><path stroke-width="1.200" d="M12 7.500v9M7.500 12h9M8.800 8.800l6.400 6.400M15.200 8.800l-6.400 6.400"/></svg><span>輪胎更換</span></button><button type="button" data-book="電瓶更換" data-desc="電瓶沒電、不好發動，幫您檢測後再決定要不要換。"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path fill-rule="evenodd" d="M5 4h4v3h6V4h4v3h3v13H2V7h3zM13 9.500l-4 5h2.500l-.8 4 4.300-5.300h-2.700zM4.500 13v1.500h3V13zM16.500 13v1.500h3V13z"/></svg><span>電瓶更換</span></button></div>
+ <div class="svc"><a href="/hours.html"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 6.500V12l3.800 2.400"/></svg><span>營業時間</span></a><button type="button" data-book="機油保養" data-desc="機油、齒輪油更換，順便檢查空濾、傳動與煞車。"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path fill-rule="evenodd" d="M6 2h6v3h3l4 4v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM12 10.500s-3.200 3.700-3.200 5.800a3.200 3.200 0 0 0 6.400 0c0-2.100-3.200-5.800-3.200-5.800zM15 7v2h2z"/></svg><span>機油保養</span></button><button type="button" data-book="輪胎更換" data-desc="胎紋磨損、漏氣、補胎換胎，都可以先來檢查。"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9" stroke-width="3.500"/><circle cx="12" cy="12" r="4.500" stroke-width="1.200"/><circle cx="12" cy="12" r="1.200"/><path stroke-width="1.200" d="M12 7.500v9M7.500 12h9M8.800 8.800l6.400 6.400M15.200 8.800l-6.400 6.400"/></svg><span>輪胎更換</span></button><button type="button" data-book="電瓶更換" data-desc="電瓶沒電、不好發動，幫您檢測後再決定要不要換。"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path fill-rule="evenodd" d="M5 4h4v3h6V4h4v3h3v13H2V7h3zM13 9.500l-4 5h2.500l-.8 4 4.300-5.300h-2.700zM4.500 13v1.500h3V13zM16.500 13v1.500h3V13z"/></svg><span>電瓶更換</span></button></div>
  <section id="services">
   <div class="head"><h2 class="t">精選服務</h2><a href="https://tw.sym-global.com" target="_blank" rel="noopener">查看更多 ›</a></div>
   <div class="cars"><a class="car" href="https://tw.sym-global.com" target="_blank" rel="noopener"><img src="assets/car-jet.jpg?v=3" alt="SYM JET SL" width="238" height="149"><span><b>SYM<br>JET SL</b><i>›</i></span></a><a class="car" href="https://tw.sym-global.com" target="_blank" rel="noopener"><img src="assets/car-fiddle.jpg?v=3" alt="SYM Fiddle 125" width="238" height="149"><span><b>SYM<br>Fiddle 125</b><i>›</i></span></a><a class="car" href="https://tw.sym-global.com" target="_blank" rel="noopener"><img src="assets/car-orbit.jpg?v=3" alt="SYM Orbit III" width="238" height="149"><span><b>SYM<br>Orbit III</b><i>›</i></span></a></div>
