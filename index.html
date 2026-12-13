@@ -202,6 +202,7 @@
   #offv{padding-top:env(safe-area-inset-top,0px)}
   html,body{overscroll-behavior-y:none}
   #app{padding-top:var(--hh,calc(64px + env(safe-area-inset-top,0px)))}
+  body.tech #clockPage .backbar{display:none}   /* 技師的打卡頁已沒有按鈕，不留空白列 */
   header .mark{cursor:pointer;height:34px;width:auto;max-width:96px;object-fit:contain;flex:none}
   header h1{font-size:17px;margin:0;flex:1;font-weight:600}
   header .who{color:var(--sub);font-size:13px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -714,7 +715,6 @@
 
 <div class="overlay" id="clockPage">
   <div class="backbar vbar">
-    <button type="button" id="clockBack">← 返回首頁</button>
     <button type="button" class="adminonly" id="toAdmin">打卡管理</button>
   </div>
   <div style="max-width:460px;margin:0 auto">
@@ -1312,7 +1312,7 @@ async function showApp(session){
   $("app").style.display = inside ? "" : "none";
   $("waiting").style.display = session && !inside ? "" : "none";
   if(inside){ if(!bootHome){ bootHome = true; history.replaceState(null, "", location.pathname + location.search + "#/home"); }   // 重新整理／重開：一律回首頁
-    await loadCalendar(); $("who").textContent = session.user.email; load(); route(); if(admin) countPending(); else loadMySalary(); autoPunch(); return; }
+    await loadCalendar(); $("who").textContent = session.user.email; load(); route(); if(admin) countPending(); else loadMySalary(); return; }
   hideForm();
   if(session) showWaiting(session, me);
 }
@@ -1789,7 +1789,7 @@ function showPage(id){
 }
 const goHome = ()=>{ location.hash = "#/home"; };
 $("home").addEventListener("click", e=>{ const c = e.target.closest("[data-go]"); if(c) location.hash = c.dataset.go; });
-["homeLink","homeMark","clockBack","bkBack"].forEach(id=>$(id).onclick = goHome);
+["homeLink","homeMark","bkBack"].forEach(id=>$(id).onclick = goHome);
 $("addBtn").onclick = ()=>{ location.hash = "#/new"; };
 
 /* ---------- 銷售統計（月份 × 廠牌） ---------- */
