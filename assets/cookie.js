@@ -24,12 +24,15 @@ document.head.insertAdjacentHTML("beforeend",`<style>
 .ck b{display:block;font-size:18px}
 .ck p{margin:6px 0 14px;font-size:14px;color:#555a66}
 .ck div{display:flex;gap:10px}
-.ck button{flex:1;min-height:46px;border-radius:12px;border:2px solid #17181d;background:#fff;color:#17181d;font-size:16px;font-weight:700;font-family:inherit;cursor:pointer}
+.ck button{flex:1;min-height:46px;border-radius:12px;border:2px solid #17181d;background:#fff;color:#17181d;font-size:16px;font-weight:700;font-family:inherit;cursor:pointer;transition:transform .15s,filter .15s}
+.ck button:active,.ck button.on{transform:scale(.94);filter:brightness(.9)}
+.ck.out{pointer-events:none;animation:ckout .4s .12s cubic-bezier(.4,0,1,1) forwards}
 .ck button[data-v=all]{background:#d70f1c;border-color:#d70f1c;color:#fff}
 .ckset{display:block;margin:6px auto 0;padding:6px 10px;border:0;background:none;color:#8a8f9c;font-size:12px;font-family:inherit;text-decoration:underline;cursor:pointer}
 @keyframes ckin{from{opacity:0;transform:translateY(24px)}}
+@keyframes ckout{to{opacity:0;transform:translateY(calc(100% + 32px)) scale(.96)}}
 @media(min-width:900px){.ck{left:auto;right:24px;bottom:24px;margin:0}}
-@media(prefers-reduced-motion:reduce){.ck{animation:none}}
+@media(prefers-reduced-motion:reduce){.ck,.ck.out{animation:none}.ck.out{opacity:0}}
 </style>`);
 
 let box=null;
@@ -42,7 +45,10 @@ function open(){
     const b=e.target.closest("button"); if(!b) return;
     value=b.dataset.v;
     try{localStorage.setItem(KEY,value)}catch(e){}
-    box.remove(); box=null; apply();
+    const card=box; box=null; apply();
+    /* 按下後：按鈕縮一下，卡牌往下滑出淡掉，再移除 */
+    b.classList.add("on"); card.classList.add("out");
+    setTimeout(()=>card.remove(),550);
   });
   document.body.append(box);
 }
