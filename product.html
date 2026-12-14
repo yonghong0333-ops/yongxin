@@ -261,19 +261,21 @@ footer .copy{display:block;margin-top:10px;font-size:13px;color:#8a8f9c}
 .fs footer .addr{color:#f5f5f7}
 .fs footer nav a[data-tel]{background:#2c2c2e}
 #price:empty,#more span:empty{display:none}
-/* rh550 首圖「解鎖」：一開始暗著，往下滑漸亮，閃暗一下後全亮 */
-.lock{display:none}
-.fs .pd .hero{overflow:visible}
-.fs .track .stage{position:sticky;top:calc(76px + env(safe-area-inset-top));max-width:min(560px,calc((100vh - 110px)*.75))}
-.fs .track::after{content:"";display:block;height:38vh}
-.fs #img{animation:none;filter:brightness(.07)}
-.fs #img.lit{animation:unlock .9s linear both}
-@keyframes unlock{0%{filter:brightness(.8)}18%,34%{filter:brightness(.05)}58%{filter:brightness(1.35)}100%{filter:brightness(1)}}
-.fs .lock{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#f5f5f7;font-size:15px;font-weight:700;letter-spacing:.12em;pointer-events:none;transition:opacity .2s}
-.lock svg{width:54px;height:54px}
-.lock span{animation:nudge 1.4s ease-in-out infinite}
-@keyframes nudge{50%{transform:translateY(6px)}}
-@media(prefers-reduced-motion:reduce){.fs #img,.fs #img.lit{animation:none;filter:none}.fs .lock,.fs .track::after{display:none}}
+/* rh550 首圖開場動畫：預設全暗，一滑就播（暗 → 漸亮 → 閃暗 → 全亮），播完才能往下捲 */
+.fr{display:none}
+.fs .fr{display:block;position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;pointer-events:none;-webkit-mask-image:linear-gradient(to bottom,transparent,#000 7%,#000 93%,transparent),linear-gradient(to right,transparent,#000 6%,#000 94%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(to bottom,transparent,#000 7%,#000 93%,transparent),linear-gradient(to right,transparent,#000 6%,#000 94%,transparent);mask-composite:intersect}
+.fs .fr1,.fs .fr2,.fs #img{opacity:0}
+.fs #img{animation:none}
+.fs .play .fr0{animation:fr0 4.8s linear both}
+.fs .play .fr1{animation:fr1 4.8s linear both}
+.fs .play .fr2{animation:fr2 4.8s linear both}
+.fs .play #img{animation:fr3 4.8s linear both}
+.fs .done .fr{display:none}
+.fs .done #img{opacity:1}
+@keyframes fr0{0%,69.9%{opacity:1}70%,100%{opacity:0}}
+@keyframes fr1{0%,6%{opacity:0}30%,55.9%{opacity:1}56%,100%{opacity:0}}
+@keyframes fr2{0%,26%{opacity:0;filter:brightness(1)}46%{opacity:1;filter:brightness(1)}55.9%{opacity:1;filter:brightness(1.6)}56%,100%{opacity:0}}
+@keyframes fr3{0%,69.9%{opacity:0}70%{opacity:1;filter:brightness(.15)}85%{opacity:1;filter:brightness(1.35)}100%{opacity:1;filter:brightness(1)}}
 /* 容量切換：同一支油有不同容量時，在首圖下方切換 */
 .sizes{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:18px}
 .sizes span{font-weight:700;color:#6e6e73;margin-right:4px}
@@ -377,7 +379,7 @@ footer .copy{display:block;margin-top:10px;font-size:13px;color:#8a8f9c}
    <a class="up" href="/oils">‹ 油品</a>
    <p class="eyebrow" id="name"></p>
    <h1 id="head"></h1>
-   <div class="track"><div class="stage"><img id="img" alt=""><div class="lock" id="lock" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/></svg><span>往下滑解鎖</span></div></div></div>
+   <div class="stage" id="stage"><img id="img" alt=""></div>
    <nav class="sizes" id="sizes" aria-label="選擇容量" hidden></nav>
    <p id="price"></p>
     <a id="buy" data-map href="#" target="_blank" rel="noopener">帶我去店裡購買</a>
@@ -587,17 +589,29 @@ if(cached) goods(cached);
   };
   requestAnimationFrame(tick);
 })();
-/* rh550 首圖解鎖：亮度跟著捲動走，滑到七成時閃一下定格全亮；滑回頂端重新上鎖 */
-if(FS){
-  const img=$("img"), lock=$("lock");
-  const unlock=()=>{
-    const p=Math.max(0,scrollY)/(innerHeight*.5);
-    lock.style.opacity=Math.max(0,1-p*4);
-    if(img.classList.contains("lit")){ if(p>.3) return; img.classList.remove("lit"); }
-    if(p>=.7) img.classList.add("lit"); else img.style.filter=`brightness(${.07+p*1.05})`;
+/* rh550 首圖開場動畫 */
+if(FS) (()=>{
+  const stage=$("stage"), de=document.documentElement;
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches||scrollY>20){stage.classList.add("done");return}
+  const frames=[0,1,2].map(n=>{const i=new Image(); i.src="assets/oil/rh550-f"+n+".jpg"; i.className="fr fr"+n; i.alt=""; stage.append(i); return i});
+  let state=0, y0=0;   /* 0 等待滑動、1 播放中、2 播完 */
+  const free=e=>e.target.closest&&e.target.closest("#nav,#menu,dialog");
+  const finish=()=>{if(state===2) return; state=2; stage.classList.remove("play"); stage.classList.add("done"); de.style.overflow=""};
+  const play=()=>{
+    if(state||$("post").hidden) return; state=1;
+    const ready=Promise.all([...frames,$("img")].map(i=>i.decode?i.decode().catch(()=>{}):null));
+    Promise.race([ready,new Promise(r=>setTimeout(r,1500))]).then(()=>{stage.classList.add("play"); setTimeout(finish,4850)});
   };
-  addEventListener("scroll",unlock,{passive:true}); unlock();
-}
+  const hold=e=>{if(state<2&&!free(e)&&!$("post").hidden){e.preventDefault();return true}};
+  de.style.overflow="hidden";
+  addEventListener("touchstart",e=>{y0=e.touches[0].clientY},{passive:true});
+  addEventListener("touchmove",e=>{if(hold(e)&&y0-e.touches[0].clientY>8) play()},{passive:false});
+  addEventListener("wheel",e=>{if(hold(e)&&e.deltaY>0) play()},{passive:false});
+  addEventListener("keydown",e=>{if([" ","ArrowDown","PageDown","End"].includes(e.key)&&!e.target.closest("button,a,input")&&hold(e)) play()});
+  stage.addEventListener("click",play);
+  addEventListener("scroll",()=>{if(!state&&scrollY>20) finish()},{passive:true});
+  setTimeout(()=>{if($("post").hidden) finish()},4000);
+})();
 /* 捲到哪個段落，那段就浮上來 */
 if("IntersectionObserver" in window){
   const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}}),{threshold:.08});
