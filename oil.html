@@ -88,7 +88,7 @@ ul.list span{color:#555a66;font-size:15px}
 .pick summary{display:flex;align-items:center;gap:8px;min-height:56px;padding:12px 16px;font-size:19px;font-weight:900;cursor:pointer;list-style:none}
 .pick summary::-webkit-details-marker{display:none}
 .pick summary::after{content:"›";margin-left:auto;font-size:28px;line-height:1;color:#555a66;transition:transform .25s}
-.pick[open] summary::after{transform:rotate(90deg)}
+.pick.is-open summary::after{transform:rotate(90deg)}
 .pick .in{padding:0 14px 14px}
 .pick fieldset{border:0;margin-bottom:12px;min-width:0}
 .pick legend{font-size:15px;font-weight:700;color:#555a66;margin-bottom:6px}
@@ -168,7 +168,7 @@ footer .copy{display:block;margin-top:10px;font-size:13px;color:#8a8f9c}
   <h1>機油保養</h1>
   <p>機油、齒輪油更換，順便檢查空濾、傳動與煞車。</p>
  </div></article>
- <details class="pick" id="pick" open>
+ <details class="pick" id="pick">
   <summary>3 秒幫你挑機油</summary>
   <form class="in" id="pickForm">
    <fieldset><legend>① 平常怎麼騎？</legend><div class="chips"><label><input type="radio" name="ride" value="city"><span>市區<br>短程代步</span></label><label><input type="radio" name="ride" value="commute"><span>每天通勤<br>20km 以上</span></label><label><input type="radio" name="ride" value="hill"><span>雙載爬坡<br>或跑山</span></label></div></fieldset>
@@ -358,6 +358,26 @@ el("nickForm").addEventListener("submit",async e=>{
   user=data.user; render(); dlg.close();
 });
 sb.auth.onAuthStateChange((_e,s)=>setTimeout(()=>load(s),0));
+})();
+</script>
+<script>
+/* 「3 秒幫你挑機油」：預設收合，展開／收合有高度＋淡入淡出動畫 */
+(()=>{
+  const d=document.getElementById("pick"),c=d.querySelector(".in"),s=d.querySelector("summary");
+  const reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
+  let a=null;
+  function go(open){
+    d.classList.toggle("is-open",open);
+    if(reduce||!c.animate){d.open=open;return}
+    const from=d.open?c.getBoundingClientRect().height:0;
+    if(a){a.onfinish=a.oncancel=null;a.cancel();a=null}
+    if(open)d.open=true;
+    c.style.overflow="hidden";
+    const to=open?c.scrollHeight:0;
+    a=c.animate([{height:from+"px",opacity:open?0:1},{height:to+"px",opacity:open?1:0}],{duration:340,easing:"cubic-bezier(.2,.8,.2,1)"});
+    a.onfinish=()=>{c.style.overflow="";a=null;if(!open)d.open=false};
+  }
+  s.addEventListener("click",e=>{e.preventDefault();go(!d.classList.contains("is-open"))});
 })();
 </script>
 </body>
