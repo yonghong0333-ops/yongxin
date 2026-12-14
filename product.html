@@ -96,10 +96,28 @@ ul.list span{color:#555a66;font-size:15px}
 .goods h2{font-size:16px;margin:0}
 .goods p{color:var(--red);font-size:17px;font-weight:900;margin-top:4px}
 @media(min-width:700px){.goods{grid-template-columns:repeat(3,minmax(0,1fr))}}
-#post img{width:100%;height:auto;max-height:52vh;object-fit:contain;background:#fff}
-#post .body{border-top:1px solid var(--line)}
-#price{color:var(--red);font-size:24px;font-weight:900;margin-top:4px}
-#detail{margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:17px}
+body{background:#fff}
+main.pd{max-width:none;padding:0;color:#1d1d1f}
+.pd section{padding:36px 22px}
+.pd .hero{text-align:center;padding:14px 22px 44px;background:linear-gradient(#fff 82%,#f5f5f7)}
+.pd .up{display:block;width:max-content;font-size:15px;color:#555a66}
+.pd .eyebrow{margin-top:18px;font-size:17px;font-weight:700;color:#6e6e73}
+.pd h1{max-width:640px;margin:6px auto 0;font-size:clamp(30px,8.6vw,52px);line-height:1.3;font-weight:900;text-wrap:balance;background:linear-gradient(100deg,#1d1d1f 35%,#d70f1c);-webkit-background-clip:text;background-clip:text;color:transparent}
+#img{display:block;background:transparent;max-height:none;margin:22px auto 0;width:100%;max-width:520px;height:min(62vh,520px);object-fit:contain;mix-blend-mode:multiply;animation:rise .9s cubic-bezier(.2,.8,.2,1) both}
+#price{margin-top:18px;font-size:26px;font-weight:700}
+.pd .hl{background:#f5f5f7;padding:40px 0 30px;overflow:hidden}
+.hl h2,.story{max-width:720px;margin-left:auto;margin-right:auto}
+.hl h2{padding:0 22px;font-size:30px;font-weight:900}
+#points{list-style:none;display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 22px;padding:20px max(22px,calc((100% - 676px)/2)) 14px;scrollbar-width:none}
+#points::-webkit-scrollbar{display:none}
+#points li{flex:0 0 min(76%,300px);scroll-snap-align:start;background:#fff;border-radius:26px;padding:30px 26px;min-height:200px;display:flex;flex-direction:column;justify-content:space-between;gap:24px}
+#points b{font-size:34px;line-height:1.2;font-weight:900;background:linear-gradient(100deg,#d70f1c,#7a0a12);-webkit-background-clip:text;background-clip:text;color:transparent;overflow-wrap:anywhere}
+#points span{font-size:17px;font-weight:700;color:#6e6e73}
+.pd .story{padding-top:48px;padding-bottom:56px}
+.story p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:23px;line-height:1.75;font-weight:700;color:#6e6e73;margin-bottom:28px}
+.story p:last-child{margin-bottom:0;color:#1d1d1f}
+@keyframes rise{from{opacity:0;transform:translateY(46px) scale(.94)}}
+@media(prefers-reduced-motion:reduce){#img{animation:none}}
 </style>
 </head>
 <body>
@@ -123,13 +141,22 @@ ul.list span{color:#555a66;font-size:15px}
   </div>
  </nav>
 </header>
-<main>
- <a class="up" href="/oils.html">‹ 油品</a>
- <article id="post" hidden>
-  <img id="img" alt="">
-  <div class="body"><h1 id="name"></h1><p id="price"></p><div id="detail"></div></div>
- </article>
- <article id="none" hidden><div class="body"><h1>找不到這個商品</h1><p>可能已經下架了。</p></div></article>
+<main class="pd">
+ <div id="post" hidden>
+  <section class="hero">
+   <a class="up" href="/oils.html">‹ 油品</a>
+   <p class="eyebrow" id="name"></p>
+   <h1 id="head"></h1>
+   <img id="img" alt="">
+   <p id="price"></p>
+  </section>
+  <section class="hl" id="hlBox">
+   <h2>看這裡，畫重點。</h2>
+   <ul id="points"></ul>
+  </section>
+  <section class="story" id="story"></section>
+ </div>
+ <div class="hero" id="none" hidden><h1>找不到這個商品</h1><a class="up" href="/oils.html">‹ 回油品</a></div>
 </main>
 <footer>
  <nav aria-label="聯絡方式">
@@ -167,7 +194,19 @@ function goods(d){
   if(!x) return;
   document.title=x.name+"｜永鑫車業";
   $("img").src=productImage(x.image)||"icons/logo-wide.png?v=4"; $("img").alt=$("name").textContent=x.name;
-  $("price").textContent=priceText(x.price); $("detail").textContent=productDetail(x);
+  $("price").textContent=priceText(x.price);
+  /* 文案第一段當大標題，其餘是完整介紹 */
+  const el=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;return e};
+  const parts=productDetail(x).split(/\n\s*\n/).map(v=>v.trim()).filter(Boolean);
+  $("head").textContent=parts.shift()||x.name;
+  $("name").hidden=$("head").textContent===x.name;
+  $("story").replaceChildren(...parts.map(v=>el("p",v))); $("story").hidden=!parts.length;
+  const pts=productPoints(x).split("\n").map(v=>v.trim()).filter(Boolean);
+  $("hlBox").hidden=!pts.length;
+  $("points").replaceChildren(...pts.map(line=>{
+    const m=line.match(/^(.+?)[：:](.*)$/), li=document.createElement("li");
+    li.append(el("b",m?m[1]:line),el("span",m?m[2]:"")); return li;
+  }));
 }
 /* 有上次的快取就先畫出來，讀到最新的再更新 */
 let cached=null; try{cached=JSON.parse(localStorage.getItem("yx_site"))}catch(e){}
