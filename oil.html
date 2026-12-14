@@ -374,7 +374,9 @@ sb.auth.onAuthStateChange((_e,s)=>setTimeout(()=>load(s),0));
     if(open)d.open=true;
     c.style.overflow="hidden";
     const to=open?c.scrollHeight:0;
-    a=c.animate([{height:from+"px",opacity:open?0:1},{height:to+"px",opacity:open?1:0}],{duration:340,easing:"cubic-bezier(.2,.8,.2,1)"});
+    /* 內容區底部有 14px padding：高度縮到 0 時 padding 還在，最後 details 關閉會「跳」一下，所以 padding 也一起動畫 */
+    const pb=getComputedStyle(c).paddingBottom;
+    a=c.animate([{height:from+"px",paddingBottom:open?"0px":pb,opacity:open?0:1},{height:to+"px",paddingBottom:open?pb:"0px",opacity:open?1:0}],{duration:340,easing:"cubic-bezier(.2,.8,.2,1)"});
     a.onfinish=()=>{c.style.overflow="";a=null;if(!open)d.open=false};
   }
   s.addEventListener("click",e=>{e.preventDefault();go(!d.classList.contains("is-open"))});
