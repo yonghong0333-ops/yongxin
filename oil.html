@@ -83,6 +83,43 @@ ul.list b{display:block}
 ul.list span{color:#555a66;font-size:15px}
 .acts{display:flex;gap:10px;margin-top:16px}
 .acts .btn{min-height:52px}
+/* 3 秒幫你挑機油 */
+.pick{background:#fff;border-radius:18px;margin:16px 0;box-shadow:0 6px 18px rgba(20,22,30,.14);line-height:1.5}
+.pick summary{display:flex;align-items:center;gap:8px;min-height:56px;padding:12px 16px;font-size:19px;font-weight:900;cursor:pointer;list-style:none}
+.pick summary::-webkit-details-marker{display:none}
+.pick summary::after{content:"›";margin-left:auto;font-size:28px;line-height:1;color:#555a66;transition:transform .25s}
+.pick[open] summary::after{transform:rotate(90deg)}
+.pick .in{padding:0 14px 14px}
+.pick fieldset{border:0;margin-bottom:12px;min-width:0}
+.pick legend{font-size:15px;font-weight:700;color:#555a66;margin-bottom:6px}
+.chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.chips label{position:relative;display:flex}
+.chips input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.chips span{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;min-height:56px;padding:6px 4px;border:2px solid var(--line);border-radius:12px;font-size:16px;font-weight:700;pointer-events:none}
+.chips small{font-size:13px;font-weight:500;color:#555a66}
+.chips input:checked+span{border-color:var(--red);background:var(--red);color:#fff}
+.chips input:checked+span small{color:#fff}
+.chips input:focus-visible+span{outline:3px solid #2563eb;outline-offset:2px}
+.pick .wait{font-size:15px;color:#555a66;text-align:center;padding:6px 0}
+.why{font-size:16px;margin:4px 0 10px}
+.rec{border:2px solid var(--red);border-radius:14px;padding:12px;margin-bottom:10px;background:#fff5f5;animation:rec-in .35s ease backwards}
+.rec .row1{display:flex;align-items:center;gap:12px}
+.rec img{width:72px;height:96px;object-fit:contain;background:#fff;border-radius:8px;flex:none}
+.rec h3{font-size:17px;line-height:1.4}
+.rec .cost{color:var(--red);font-size:22px;font-weight:900}
+.rec .cost small{font-size:13px;margin-left:4px}
+.rec .acts{gap:8px;margin-top:10px}
+.rec .acts a{flex:1;display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;border:2px solid var(--dark);background:#fff;color:var(--dark);font-size:16px;font-weight:700}
+.rec .acts a[data-map]{border-color:var(--red);background:var(--red);color:#fff}
+.rec.flag{background:linear-gradient(150deg,#23242c,#0b0b0f);color:#fff}
+.rec.flag .tag{display:inline-block;padding:1px 10px;border-radius:999px;background:var(--red);font-size:13px;font-weight:700;margin-bottom:4px}
+.rec.flag .cost{color:#ff5a64}
+.rec.flag .acts a:not([data-map]){background:transparent;border-color:#f5f5f7;color:#fff}
+.up5{font-size:15px;margin-bottom:10px}
+.up5 button{border:0;background:none;padding:8px 0;font:inherit;font-weight:700;color:var(--red);text-decoration:underline;cursor:pointer}
+.pick .fine{font-size:12px;color:#6b707c;text-align:center;text-wrap:balance}
+@keyframes rec-in{from{opacity:0;transform:translateY(10px)}}
+@media(prefers-reduced-motion:reduce){.rec{animation:none}}
 /* 頁尾（與首頁相同）；body 用白色，瀏覽器底部列後面才不會露出灰色 */
 body{background:#fff}
 .page{flex:1;display:flex;flex-direction:column;background:#eef0f3}
@@ -116,6 +153,15 @@ footer .copy{display:block;margin-top:10px;font-size:13px;color:#8a8f9c}
   <h1>機油保養</h1>
   <p>機油、齒輪油更換，順便檢查空濾、傳動與煞車。</p>
  </div></article>
+ <details class="pick" id="pick" open>
+  <summary>3 秒幫你挑機油</summary>
+  <form class="in" id="pickForm">
+   <fieldset><legend>① 平常怎麼騎？</legend><div class="chips"><label><input type="radio" name="ride" value="city"><span>市區<br>短程代步</span></label><label><input type="radio" name="ride" value="commute"><span>每天通勤<br>20km 以上</span></label><label><input type="radio" name="ride" value="hill"><span>雙載爬坡<br>或跑山</span></label></div></fieldset>
+   <fieldset><legend>② 期望預算？</legend><div class="chips"><label><input type="radio" name="budget" value="eco"><span>經濟實惠<small>$250 以下</small></span></label><label><input type="radio" name="budget" value="pro"><span>進階保護<small>$350 以上</small></span></label><label><input type="radio" name="budget" value="any"><span>不限預算</span></label></div></fieldset>
+   <div id="pickOut" aria-live="polite"></div>
+   <p class="fine">實際適用黏度請依原廠車主手冊為準，歡迎到店由師傅現場評估</p>
+  </form>
+ </details>
  <article><div class="body">
   <h2>保養項目</h2>
   <ul class="list">
@@ -148,6 +194,7 @@ footer .copy{display:block;margin-top:10px;font-size:13px;color:#8a8f9c}
 </div>
 <script src="assets/map.js?v=2"></script>
 <script src="assets/news.js"></script>
+<script src="assets/products.js"></script>
 <script>
 const $=i=>document.getElementById(i);
 /* 電話、地圖用後台存的資料 */
@@ -164,7 +211,60 @@ const openNav=o=>{n.classList.toggle("open",o);m.setAttribute("aria-expanded",o)
 m.onclick=e=>{e.stopPropagation();openNav(!n.classList.contains("open"))};
 document.addEventListener("click",e=>{if(!e.target.closest("#nav")||e.target.closest(".main>a:not(#acctBtn)"))openNav(false)});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")openNav(false)});
-loadSite().then(d=>{if(d) links(d)});
+/* 3 秒幫你挑機油：[推薦商品 id, 推薦原因] */
+const HOT="雙載爬坡、跑山時引擎負荷大、溫度高。5W50 全合成黏度範圍寬，冷車啟動和高溫都照顧得到。";
+const TOP="預算不設限，就選全合成 5W50：黏度範圍寬，冷車啟動到高溫運轉都照顧得到。";
+const PICKS={
+  city:{eco:[["m300","rh1040"],"短程代步，定期換油最重要。這兩款價格實在，日常使用就很夠。"],
+        pro:[["rh1040e"],"短程走走停停，引擎也想顧好一點，就選這支全合成 10W40。"],
+        any:[["rh550"],TOP]},
+  commute:{eco:[["rh1040","m300"],"每天通勤里程累積快，選實惠款、按時勤換最划算。"],
+        pro:[["rh1040e"],"每天騎得遠，全合成 10W40 保護更到位，通勤很合適。"],
+        any:[["rh550"],TOP]},
+  hill:{eco:[["rh1040"],"$250 以內可以先用這支 10W40；常雙載、爬坡的話，換油週期建議抓短一點。"],
+        pro:[["rh550"],HOT],
+        any:[["rh550"],HOT]}
+};
+/* 後台沒有資料時的價格 */
+const PICK_PRICE={m300:"200",rh1040:"250",rh1040e:"350",rh550:"500"};
+let pickList=PRODUCTS_DEFAULT.map(x=>({...x,price:PICK_PRICE[x.id]||x.price}));
+const pf=$("pickForm");
+function pickShow(){
+  const ride=pf.elements.ride.value,budget=pf.elements.budget.value,out=$("pickOut");
+  const make=(t,c,text)=>{const e=document.createElement(t);if(c)e.className=c;if(text)e.textContent=text;return e};
+  if(!ride||!budget) return void out.replaceChildren(make("p","wait",ride?"再選預算，馬上推薦給你":budget?"再選怎麼騎，馬上推薦給你":"點兩下，馬上推薦給你"));
+  const [ids,why]=PICKS[ride][budget];
+  const cards=ids.map(id=>pickList.find(x=>x&&x.id===id)).filter(Boolean).map(x=>{
+    const flag=x.id==="rh550",card=make("div",flag?"rec flag":"rec"),row=make("div","row1"),info=make("div"),img=new Image();
+    img.src=productImage(x.image)||"icons/logo-wide.png?v=4"; img.alt="";
+    if(flag) info.append(make("span","tag","旗艦推薦"));
+    const cost=make("p","cost",priceText(x.price));
+    if(String(x.price||"").trim()) cost.append(make("small","","（含工資）"));
+    info.append(make("h3","",x.name),cost); row.append(img,info);
+    const acts=make("div","acts"),go=make("a","","查看詳情"),nav=make("a","","導航到店");
+    go.href="/product?from=oil&id="+encodeURIComponent(x.id);
+    nav.href=document.querySelector("footer [data-map]").href; nav.target="_blank"; nav.rel="noopener"; nav.setAttribute("data-map","");
+    acts.append(go,nav); card.append(row,acts); return card;
+  });
+  const extra=[];
+  if(ride==="hill"&&budget==="eco"){
+    const p=make("p","up5","想要更好的高溫保護？"),b=make("button","","看旗艦款 5W50");
+    b.type="button"; b.onclick=()=>{pf.elements.budget.value="any";pickSave();pickShow()};
+    p.append(b); extra.push(p);
+  }
+  out.replaceChildren(make("p","why",cards.length?why:"這個組合的油品目前沒有上架，歡迎到店詢問。"),...cards,...extra);
+}
+/* 看完詳情再回來，保留剛剛的選擇 */
+const pickSave=()=>{try{sessionStorage.setItem("yx_pick",JSON.stringify([pf.elements.ride.value,pf.elements.budget.value]))}catch(e){}};
+try{const [r,b]=JSON.parse(sessionStorage.getItem("yx_pick"));pf.elements.ride.value=r;pf.elements.budget.value=b}catch(e){}
+pf.onchange=()=>{pickSave();pickShow()};
+function pickData(d){
+  if(d&&Array.isArray(d.products)) pickList=d.products;
+  pickShow();
+}
+/* 有上次的快取就先用，讀到最新的再更新 */
+try{pickData(JSON.parse(localStorage.getItem("yx_site")))}catch(e){pickShow()}
+loadSite().then(d=>{if(d){links(d);pickData(d)}});
 </script>
 
 <dialog id="nickDlg" aria-labelledby="nickTitle">
