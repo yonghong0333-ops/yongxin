@@ -131,6 +131,20 @@ dialog .row{display:flex;gap:10px;margin-top:12px}
  h2.t{font-size:22px}
 }
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+/* 頁面轉場：換頁時淡入＋輕微上滑，頂部列固定不動 */
+@view-transition{navigation:auto}
+.top{view-transition-name:site-top}
+::view-transition-old(root){animation:vtOut .22s ease both}
+::view-transition-new(root){animation:vtIn .5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes vtOut{to{opacity:0;transform:scale(.985)}}
+@keyframes vtIn{from{opacity:0;transform:translateY(16px) scale(1.01)}}
+@supports not (view-transition-name:none){
+ main,footer{animation:vtIn .5s cubic-bezier(.2,.8,.2,1) both}
+}
+@media (prefers-reduced-motion:reduce){
+ ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}
+ main,footer{animation:none!important}
+}
 </style>
 </head>
 <body>
