@@ -89,7 +89,8 @@ ul.list span{color:#555a66;font-size:15px}
 .cat svg{width:48px;height:48px;color:var(--red);flex:none}
 .cat::after{content:"›";margin-left:auto;font-size:28px;color:#555a66}
 .goods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:8px}
-.goods article{margin:0}
+.goods article{margin:0;position:relative}
+.goods article>a{position:absolute;inset:0;border-radius:18px}
 .goods img{width:100%;height:auto;aspect-ratio:3/4;object-fit:contain}
 .goods div{padding:10px 12px 14px;border-top:1px solid var(--line);line-height:1.5}
 .goods h2{font-size:16px;margin:0}
@@ -153,10 +154,13 @@ document.addEventListener("click",e=>{if(!e.target.closest("#nav")||e.target.clo
 document.addEventListener("keydown",e=>{if(e.key==="Escape")openNav(false)});
 function goods(d){
   const list=d&&Array.isArray(d.products)?d.products:PRODUCTS_DEFAULT;
-  document.getElementById("goods").replaceChildren(...list.filter(x=>x&&x.name).map(x=>{
+  document.getElementById("goods").replaceChildren(...list.map((x,i)=>{
+    if(!x||!x.name) return "";
     const a=document.createElement("article"),img=new Image(),t=document.createElement("div"),h=document.createElement("h2"),p=document.createElement("p");
     img.src=productImage(x.image)||"icons/logo-wide.png?v=4"; img.alt=h.textContent=x.name; img.width=600; img.height=800;
-    p.textContent=priceText(x.price); t.append(h,p); a.append(img,t); return a;
+    p.textContent=priceText(x.price); t.append(h,p);
+    const go=document.createElement("a"); go.href="product.html?id="+encodeURIComponent(x.id||"p"+i); go.setAttribute("aria-label","查看 "+x.name);
+    a.append(img,t,go); return a;
   }));
 }
 /* 有上次的快取就先畫出來，讀到最新的再更新 */

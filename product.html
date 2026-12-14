@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>商品｜永鑫車業</title>
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/tab-32.png?v=8">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/tab-192.png?v=8">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=8">
+<style>
+:root{--red:#d70f1c;--dark:#17181d;--line:#d5d7de;color-scheme:light}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:#fff}
+body{background:#eef0f3;color:var(--dark);min-height:100vh;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;line-height:1.8;display:flex;flex-direction:column}
+a{color:inherit;text-decoration:none}img{max-width:100%;display:block}[hidden]{display:none!important}
+.top{position:sticky;top:0;z-index:35;height:calc(64px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 12px 0;display:flex;justify-content:space-between;align-items:center;background:#fff;border-bottom:3px solid var(--red);box-shadow:0 3px 10px rgba(20,22,30,.12)}
+.top .logo img{height:54px;width:auto}
+:root{--bg:#eef0f3;--text:#17181d;--dock:0px}
+#nav,dialog{line-height:1.6}
+:where(#nav,dialog) button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
+#menu{width:46px;height:46px;border:0;background:none;display:grid;place-content:center;gap:5px}
+#menu i{display:block;width:26px;height:3px;border-radius:2px;background:var(--dark);transition:transform .3s,opacity .2s}
+#menu[aria-expanded="true"] i:nth-child(1){transform:translateY(8px) rotate(45deg)}
+#menu[aria-expanded="true"] i:nth-child(2){opacity:0}
+#menu[aria-expanded="true"] i:nth-child(3){transform:translateY(-8px) rotate(-45deg)}
+#nav{position:absolute;left:0;right:0;top:100%;z-index:40;background:#fff;border-radius:0 0 22px 22px;box-shadow:0 18px 34px rgba(0,0,0,.25);max-height:calc(100dvh - 64px - env(safe-area-inset-top) - var(--dock));overflow:hidden auto;opacity:0;visibility:hidden;transform:translateY(-18px);transition:opacity .25s,transform .35s cubic-bezier(.2,.8,.2,1),visibility 0s .35s}
+#nav.open{opacity:1;visibility:visible;transform:none;transition-delay:0s}
+.views{display:grid;grid-template-columns:100%;overflow:hidden}
+.view{grid-area:1/1;align-self:start;padding:8px 20px 20px;transition:transform .35s cubic-bezier(.2,.8,.2,1),visibility 0s}
+.view a:not(.pill),.view button:not(.pill){display:block;width:100%;text-align:left;padding:17px 6px;font-size:18px;font-weight:700;background:none;border:0;border-bottom:1px solid var(--line)}
+#nav:has(#acctMenu:not([hidden])) .main{transform:translateX(-100%);visibility:hidden;transition:transform .35s cubic-bezier(.2,.8,.2,1),visibility 0s .35s}
+#acctMenu[hidden]{transform:translateX(100%);visibility:hidden;transition:transform .35s cubic-bezier(.2,.8,.2,1),visibility 0s .35s}
+#acctMenu[hidden]{display:flex!important}
+#acctMenu [hidden]{display:none}
+.pill{display:flex;justify-content:center;gap:8px;width:100%;margin-top:16px;padding:14px;border:0;border-radius:999px;background:var(--red);color:#fff;font-size:18px;font-weight:700}
+.pill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill.user{background:#fff;color:var(--red);border:2px solid var(--red)}
+.pill.user::after{content:"›"}
+#acctMenu{align-self:stretch;display:flex;flex-direction:column}
+.pill.back{margin-top:auto;flex:none}
+.pill.back::before{content:"‹"}
+.pill.back::after{content:none}
+.btn{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;border-radius:12px;border:2px solid var(--dark);background:#fff;font-weight:700}
+.btn.solid{background:var(--red);border-color:var(--red);color:#fff}
+.btn.line{background:#06c755;border-color:#06c755;color:#fff}
+dialog{margin:auto;width:min(340px,calc(100% - 40px));background:#fff;color:var(--text);border:0;border-radius:16px;padding:22px}
+dialog::backdrop{background:rgba(15,16,20,.6)}
+dialog h3{font-size:21px}
+dialog input{width:100%;margin:14px 0 6px;padding:12px;font-size:17px;border:1px solid #94a3b8;border-radius:10px}
+#nickMsg{color:var(--red);font-size:14px;min-height:1.7em}
+dialog .row{display:flex;gap:10px;margin-top:12px}
+.quick{display:none}
+.quick svg,.quick img,.quick .pin{width:30px;height:30px}
+.pin{display:block;background:currentColor;-webkit-mask:url(assets/icon-pin.png) center/contain no-repeat;mask:url(assets/icon-pin.png) center/contain no-repeat}
+@media(min-width:900px){
+ .top{padding-inline:max(24px,calc((100% - 1352px)/2));justify-content:flex-start;gap:12px}
+ .quick{display:flex;gap:8px;margin-left:auto}
+ .quick a{width:48px;height:48px;border-radius:50%;display:grid;place-items:center}
+ #nav{left:auto;right:max(24px,calc((100% - 1352px)/2));width:360px}
+}
+main{width:100%;max-width:720px;margin:0 auto;padding:16px 14px}
+article{background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 6px 18px rgba(20,22,30,.14)}
+#img{width:100%;height:auto;max-height:420px;object-fit:contain;background:var(--dark)}
+.body{padding:20px 18px 24px}
+h1{font-size:26px;line-height:1.4;font-weight:900}
+.sub{color:var(--red);font-weight:700;margin-top:6px}
+.note{color:#555a66;font-size:14px;margin-top:4px}
+#detail{margin-top:16px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:17px}
+footer{margin-top:auto;background:#fff;border-top:3px solid var(--red);text-align:center;color:#555a66;font-size:13px;padding:16px 0 calc(16px + env(safe-area-inset-bottom))}
+footer nav{display:flex;justify-content:center;gap:28px;margin-bottom:12px}
+footer nav a{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:var(--dark);color:#fff}
+footer nav a[data-map]{background:var(--red)}
+footer nav svg,footer nav .pin{width:28px;height:28px}
+footer nav img{width:52px;height:52px}
+footer .addr{display:block;width:max-content;max-width:100%;margin:0 auto 6px;padding:2px 12px;color:var(--dark);font-size:15px;font-weight:700}
+article+article{margin-top:16px}
+h2{font-size:20px;font-weight:900;margin-bottom:6px}
+ul.list{list-style:none}
+ul.list li{padding:11px 4px;border-bottom:1px solid var(--line);font-size:17px}
+ul.list li:last-child{border:0}
+ul.list b{display:block}
+ul.list span{color:#555a66;font-size:15px}
+.acts{display:flex;gap:10px;margin-top:16px}
+.acts .btn{min-height:52px}
+.up{display:inline-block;font-weight:700;padding:4px 0 8px}
+.cat{display:flex;align-items:center;gap:16px;background:#fff;border-radius:18px;padding:18px;box-shadow:0 6px 18px rgba(20,22,30,.14);font-size:21px;font-weight:900}
+.cat svg{width:48px;height:48px;color:var(--red);flex:none}
+.cat::after{content:"›";margin-left:auto;font-size:28px;color:#555a66}
+.goods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:8px}
+.goods article{margin:0;position:relative}
+.goods article>a{position:absolute;inset:0;border-radius:18px}
+.goods img{width:100%;height:auto;aspect-ratio:3/4;object-fit:contain}
+.goods div{padding:10px 12px 14px;border-top:1px solid var(--line);line-height:1.5}
+.goods h2{font-size:16px;margin:0}
+.goods p{color:var(--red);font-size:17px;font-weight:900;margin-top:4px}
+@media(min-width:700px){.goods{grid-template-columns:repeat(3,minmax(0,1fr))}}
+#post img{width:100%;height:auto;max-height:52vh;object-fit:contain;background:#fff}
+#post .body{border-top:1px solid var(--line)}
+#price{color:var(--red);font-size:24px;font-weight:900;margin-top:4px}
+#detail{margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:17px}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="/"><img src="assets/logo.png" alt="永鑫車業（回首頁）"></a>
+  <div class="quick"><a data-tel href="#" aria-label="電話" title="電話"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M6.600 10.800c1.400 2.800 3.800 5.100 6.600 6.600l2.200-2.200c.3-.3.7-.4 1-.2 1.100.4 2.300.6 3.600.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.600 21 3 13.400 3 4c0-.6.4-1 1-1h3.500c.6 0 1 .4 1 1 0 1.300.2 2.500.6 3.600.1.3 0 .7-.2 1l-2.300 2.200z"/></svg></a><a data-line href="#" target="_blank" rel="noopener" aria-label="LINE" title="LINE"><img src="assets/icon-line.png" alt="" width="30" height="30"></a><a data-map href="#" target="_blank" rel="noopener" aria-label="地圖" title="地圖"><i class="pin"></i></a></div>
+  <button id="menu" aria-label="開啟選單" aria-expanded="false"><i></i><i></i><i></i></button>
+ <nav id="nav" aria-label="主選單">
+  <div class="views">
+   <div class="view main">
+    <a href="/#services">車款介紹</a><a href="/products.html">商品</a><a href="/hours.html">營業時間</a><a href="/#contact">聯絡我們</a>
+    <a data-line href="#" target="_blank" rel="noopener">LINE 諮詢</a><a data-map href="#" target="_blank" rel="noopener">帶我到店裡</a>
+    <a class="pill" id="acctBtn" href="/login.html">登入</a>
+   </div>
+   <div class="view" id="acctMenu" hidden>
+    <a href="/staff/" id="mAdmin" hidden>後台管理</a>
+    <button type="button" id="mSet">設定</button>
+    <button type="button" id="mOut">登出</button>
+    <button type="button" class="pill user back" id="mBack" aria-label="返回主選單"><span id="acctName"></span></button>
+   </div>
+  </div>
+ </nav>
+</header>
+<main>
+ <a class="up" href="/oils.html">‹ 油品</a>
+ <article id="post" hidden>
+  <img id="img" alt="">
+  <div class="body"><h1 id="name"></h1><p id="price"></p><div id="detail"></div></div>
+ </article>
+ <article id="none" hidden><div class="body"><h1>找不到這個商品</h1><p>可能已經下架了。</p></div></article>
+ <div class="acts"><a class="btn solid" data-tel href="#">打電話詢問</a><a class="btn line" data-line href="#" target="_blank" rel="noopener">LINE 詢問</a></div>
+</main>
+<footer>
+ <nav aria-label="聯絡方式">
+ <a data-tel href="#" aria-label="電話"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M6.600 10.800c1.400 2.800 3.800 5.100 6.600 6.600l2.200-2.200c.3-.3.7-.4 1-.2 1.100.4 2.300.6 3.600.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.600 21 3 13.400 3 4c0-.6.4-1 1-1h3.500c.6 0 1 .4 1 1 0 1.300.2 2.500.6 3.600.1.3 0 .7-.2 1l-2.300 2.200z"/></svg></a>
+ <a data-line href="#" target="_blank" rel="noopener" aria-label="LINE"><img src="assets/icon-line.png" alt="" width="52" height="52"></a>
+ <a data-map href="#" target="_blank" rel="noopener" aria-label="地圖"><i class="pin" aria-hidden="true"></i></a>
+ </nav>
+ <a class="addr" data-map href="#" target="_blank" rel="noopener"><span data-addr>高雄市前鎮區景德路51號</span></a>
+ © <span id="yr"></span> YONGXIN 永鑫車業
+</footer>
+<script src="assets/news.js"></script>
+<script src="assets/products.js"></script>
+<script>
+const $=i=>document.getElementById(i);
+/* 電話、地圖用後台存的資料 */
+function links(d){
+  if(d.address) document.querySelector("[data-addr]").textContent=d.address;
+  const set=(k,v)=>document.querySelectorAll("["+k+"]").forEach(a=>a.href=v);
+  set("data-tel","tel:"+(d.phone||"07-3334511").replace(/[^0-9+]/g,""));
+  set("data-line","https://line.me/R/ti/p/@066knrow");
+  set("data-map","https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(d.address||"高雄市前鎮區景德路51號"));
+}
+$("yr").textContent=new Date().getFullYear();
+links({});
+const m=document.getElementById("menu"),n=document.getElementById("nav");
+const openNav=o=>{n.classList.toggle("open",o);m.setAttribute("aria-expanded",o);if(!o)document.getElementById("acctMenu").hidden=true};
+m.onclick=e=>{e.stopPropagation();openNav(!n.classList.contains("open"))};
+document.addEventListener("click",e=>{if(!e.target.closest("#nav")||e.target.closest(".main>a:not(#acctBtn)"))openNav(false)});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")openNav(false)});
+const id=new URLSearchParams(location.search).get("id");
+function goods(d){
+  const list=d&&Array.isArray(d.products)?d.products:PRODUCTS_DEFAULT;
+  const x=list.find((n,i)=>n&&n.name&&(n.id||"p"+i)===id);
+  $("post").hidden=!x; $("none").hidden=!!x;
+  if(!x) return;
+  document.title=x.name+"｜永鑫車業";
+  $("img").src=productImage(x.image)||"icons/logo-wide.png?v=4"; $("img").alt=$("name").textContent=x.name;
+  $("price").textContent=priceText(x.price); $("detail").textContent=productDetail(x);
+}
+/* 有上次的快取就先畫出來，讀到最新的再更新 */
+let cached=null; try{cached=JSON.parse(localStorage.getItem("yx_site"))}catch(e){}
+if(cached) goods(cached);
+loadSite().then(d=>{if(d) links(d); goods(d||cached)});
+</script>
+
+<dialog id="nickDlg" aria-labelledby="nickTitle">
+ <form id="nickForm">
+  <h3 id="nickTitle"></h3>
+  <input id="nickInput" maxlength="12" required placeholder="最多 12 個字" autocomplete="nickname">
+  <p id="nickMsg" role="status"></p>
+  <div class="row"><button type="button" class="btn" id="nickCancel"></button><button class="btn solid">儲存</button></div>
+ </form>
+</dialog>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* 會員登入＋暱稱 */
+(()=>{
+if(!window.supabase) return;   // 載入失敗：按鈕照舊連到登入頁
+const sb=supabase.createClient("https://vuffwrcaanoiaymibofm.supabase.co","sb_publishable_sg_pMhNDAhnDM4VJYIsbDw_0dzF00e-");
+const el=id=>document.getElementById(id);
+const btn=el("acctBtn"),menu=el("acctMenu"),dlg=el("nickDlg"),input=el("nickInput");
+let user=null,first=false;
+const nick=()=>(user&&user.user_metadata.nickname)||"";
+const toggle=o=>{menu.hidden=!o;btn.setAttribute("aria-expanded",o)};
+
+function ask(isFirst){
+  first=isFirst; toggle(false);
+  el("nickTitle").textContent=isFirst?"歡迎！幫自己取個暱稱":"設定暱稱";
+  el("nickCancel").textContent=isFirst?"登出":"取消";
+  el("nickMsg").textContent=""; input.value=nick();
+  if(!dlg.open) dlg.showModal();
+}
+function render(){
+  btn.classList.toggle("user",!!user);
+  const s=document.createElement("span"); s.textContent=user?(nick()||"會員"):"登入";
+  btn.replaceChildren(s);
+  el("acctName").textContent=s.textContent;
+  if(!user){ toggle(false); el("mAdmin").hidden=true; if(dlg.open) dlg.close(); }
+}
+async function load(session){
+  const u=session?session.user:null, changed=(u&&u.id)!==(user&&user.id);
+  user=u; render();
+  if(!u) return;
+  try{localStorage.removeItem("yx_home")}catch(e){}
+  if(!nick()) ask(true);
+  if(changed){   // 只查身分，不會送出員工申請
+    const {data}=await sb.rpc("punch_me");
+    el("mAdmin").hidden=!(data&&(data.is_admin||data.name));
+  }
+}
+const logout=async()=>{await sb.auth.signOut();load(null)};
+
+btn.addEventListener("click",async e=>{
+  e.preventDefault();
+  if(user) return toggle(menu.hidden);
+  location.href="/login.html";
+});
+document.addEventListener("click",e=>{if(!e.target.closest("#nav"))toggle(false)});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")toggle(false)});
+el("menu").addEventListener("click",()=>toggle(false));
+el("mBack").onclick=()=>toggle(false);
+el("mSet").onclick=()=>ask(false);
+el("mOut").onclick=logout;
+el("nickCancel").onclick=()=>{dlg.close();if(first)logout()};
+dlg.addEventListener("cancel",e=>{if(first)e.preventDefault()});
+el("nickForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const v=input.value.trim();
+  if(!v) return void(el("nickMsg").textContent="請輸入暱稱");
+  const {data,error}=await sb.auth.updateUser({data:{nickname:v}});
+  if(error) return void(el("nickMsg").textContent="儲存失敗，請再試一次");
+  user=data.user; render(); dlg.close();
+});
+sb.auth.onAuthStateChange((_e,s)=>setTimeout(()=>load(s),0));
+})();
+</script>
+</body>
+</html>

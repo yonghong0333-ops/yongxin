@@ -1,7 +1,7 @@
 -- 首頁可編輯內容（後台「前台編輯區」）：所有人可讀，只有管理員能寫。is_admin() 定義在 punch.sql
 create table if not exists public.site_content (
   id int primary key default 1 check (id = 1),
-  data jsonb not null default '{}'::jsonb check (pg_column_size(data) < 20000),
+  data jsonb not null default '{}'::jsonb check (pg_column_size(data) < 100000),
   updated_at timestamptz not null default now()
 );
 alter table public.site_content enable row level security;
