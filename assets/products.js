@@ -5,7 +5,8 @@ const PRODUCTS_DEFAULT=[
   {id:"rh550",points:"全合成：PAO 加酯類基礎油配方\n5W50：寬黏度，冷車與高溫都照顧\nAPI SN：汽油引擎機油服務等級\nJASO MA2：機車四行程機油規格",detail:"給愛車更寬廣的保護。\n\nPAO 加酯類全合成配方，5W50 黏度，兼顧冷車啟動與高溫保護，通過 API SN、JASO MA2 規格。\n\n常跑長途、重視引擎手感的您，值得試試！",name:"藤森鐵罐合成 5W50",price:"",image:"assets/oil/redheat-5w50.jpg"},
   {id:"rh1040",points:"10W40：日常代步常用黏度\nAPI SL：汽油引擎機油服務等級\nJASO MA2：機車四行程機油規格",detail:"通勤代步的實在好選擇。\n\n10W40 黏度，API SL、JASO MA2 規格，每天上下班、接送買菜都好用。\n\n定期換油，引擎順順跑！",name:"藤森合成 10W40",price:"",image:"assets/oil/redheat-10w40-sl.jpg"},
   {id:"m300",points:"SYM OIL：三陽品牌機油\n15W40：礦物機油，日常保養實在\n0.8L：小包裝，換油剛剛好\nJASO MA2：機車四行程機油規格，API SL",detail:"三陽車主的日常保養好夥伴。\n\nSYM OIL M300，15W40 黏度，API SL、JASO MA2 規格，0.8L 小包裝，速克達換油剛剛好。\n\n價格親民，定期保養沒負擔！",name:"三陽礦物機油 15W40",price:"",image:"assets/oil/sym-m300.jpg"},
-  {id:"sym8200",points:"合成機油：SYM OIL 4F 8200+\n5W40：冷車啟動與高溫運轉兼顧\n1L：鐵罐包裝\nJASO MA2：機車四行程機油規格",detail:"升級合成機油，騎起來更有感。\n\nSYM OIL 4F 8200+，5W40 黏度、JASO MA2 規格，1L 鐵罐裝。冷車好啟動，高溫有保護。\n\n想給愛車好一點，就選它！",name:"SYM 4F 8200+ 5W-40",price:"",image:"assets/oil/sym-8200.jpg"}
+  {id:"sym8200",points:"合成機油：SYM OIL 4F 8200+\n5W40：冷車啟動與高溫運轉兼顧\n1L：鐵罐包裝\nJASO MA2：機車四行程機油規格",detail:"升級合成機油，騎起來更有感。\n\nSYM OIL 4F 8200+，5W40 黏度、JASO MA2 規格，1L 鐵罐裝。冷車好啟動，高溫有保護。\n\n想給愛車好一點，就選它！",name:"SYM 4F 8200+ 5W-40",price:"",image:"assets/oil/sym-8200.jpg"},
+  {id:"sym8200-08",points:"全合成：SYM OIL 4F 8200+\n5W40：冷車啟動與高溫運轉兼顧\n0.8L：鐵罐包裝\nJASO MA2：機車四行程機油規格",detail:"全新上架，全合成機油騎起來更有感。\n\nSYM OIL 4F 8200+，5W40 黏度、JASO MA2 規格，0.8L 鐵罐裝，全合成配方。冷車好啟動，高溫有保護。\n\n想給愛車好一點，就選它！",name:"SYM 4F 8200+ 5W-40 0.8L",price:"",image:"assets/oil/sym-8200-08.jpg"}
 ];
 /* 有四面照片的商品可以整圈轉（順序：正面、刻度側、背面、握把側）；後台換掉主圖就不套用 */
 const SPIN_FRAMES={

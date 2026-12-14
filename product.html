@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
-<script>(function(){var id=new URLSearchParams(location.search).get("id"),h=document.documentElement,t=document.querySelector('meta[name=theme-color]');if(id==="rh550"){h.classList.add("fs");if(t)t.content="#000000"}else if(id==="sym8200"){h.classList.add("gd");if(t)t.content="#0A0A0B"}})()</script>
+<script>(function(){var id=new URLSearchParams(location.search).get("id"),h=document.documentElement,t=document.querySelector('meta[name=theme-color]');if(id==="rh550"){h.classList.add("fs");if(t)t.content="#000000"}else if(id==="sym8200"||id==="sym8200-08"){h.classList.add("gd");if(t)t.content="#0A0A0B"}})()</script>
 <title>商品｜永鑫車業</title>
 <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg?v=16">
 <link rel="shortcut icon" href="/favicon.ico?v=16">
@@ -482,7 +482,7 @@ function goods(d){
   $("post").hidden=!x; $("none").hidden=!!x;
   if(!x) return;
   document.title=x.name+"｜永鑫車業"; $("fsName").textContent=x.name;
-  const orig=productImage(x.image)||"icons/logo-wide.png?v=4"; $("img").src=document.documentElement.classList.contains("fs")?"assets/oil/rh550-hero-2.jpg":document.documentElement.classList.contains("gd")?"assets/oil/sym8200-hero.jpg":orig; $("img").alt=$("name").textContent=x.name;
+  const orig=productImage(x.image)||"icons/logo-wide.png?v=4"; $("img").src=document.documentElement.classList.contains("fs")?"assets/oil/rh550-hero-2.jpg":document.documentElement.classList.contains("gd")?"assets/oil/"+id+"-hero.jpg":orig; $("img").alt=$("name").textContent=x.name;
   $("price").textContent=priceText(livePrice(x));
   if(String(livePrice(x)||"").trim()){const w=document.createElement("small");w.textContent="（含工資）";$("price").append(w)}
   /* 文案第一段當大標題，其餘是完整介紹 */
