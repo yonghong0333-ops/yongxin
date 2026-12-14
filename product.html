@@ -274,8 +274,8 @@ footer .copy{display:block;margin-top:10px;font-size:13px;color:#8a8f9c}
 .gd .pd .up{background:transparent;border-color:var(--gold);color:var(--gold-hi)}
 .gd .pd .eyebrow{color:var(--muted)}
 .gd .pd h1{background:linear-gradient(100deg,#C9CCD2 20%,#F0CF7A 70%,#D4A94F);-webkit-background-clip:text;background-clip:text;color:transparent}
-.gd .stage{position:relative;isolation:isolate;max-width:540px;margin:18px auto 0;background:var(--gold-spot)}
-.gd #img{margin:0 auto;mix-blend-mode:multiply}
+.gd .stage{max-width:560px;margin:14px auto 0}
+.gd #img{margin:0 auto;mix-blend-mode:normal;height:auto;max-width:560px;aspect-ratio:3/4;object-fit:cover;-webkit-mask-image:linear-gradient(to bottom,transparent,#000 7%,#000 93%,transparent),linear-gradient(to right,transparent,#000 6%,#000 94%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(to bottom,transparent,#000 7%,#000 93%,transparent),linear-gradient(to right,transparent,#000 6%,#000 94%,transparent);mask-composite:intersect}
 .gd #price{color:var(--gtext)}
 .gd #price small{color:var(--muted)}
 .gd #buy{background:var(--gold-grad);color:var(--bg0);box-shadow:0 0 0 1px rgba(240,207,122,.5) inset,0 10px 36px rgba(212,169,79,.35)}
@@ -484,7 +484,7 @@ function goods(d){
   $("post").hidden=!x; $("none").hidden=!!x;
   if(!x) return;
   document.title=x.name+"｜永鑫車業"; $("fsName").textContent=x.name;
-  const orig=productImage(x.image)||"icons/logo-wide.png?v=4"; $("img").src=document.documentElement.classList.contains("fs")?"assets/oil/rh550-hero-2.jpg":orig; $("img").alt=$("name").textContent=x.name;
+  const orig=productImage(x.image)||"icons/logo-wide.png?v=4"; $("img").src=document.documentElement.classList.contains("fs")?"assets/oil/rh550-hero-2.jpg":document.documentElement.classList.contains("gd")?"assets/oil/sym8200-hero.jpg":orig; $("img").alt=$("name").textContent=x.name;
   $("price").textContent=priceText(livePrice(x));
   if(String(livePrice(x)||"").trim()){const w=document.createElement("small");w.textContent="（含工資）";$("price").append(w)}
   /* 文案第一段當大標題，其餘是完整介紹 */
