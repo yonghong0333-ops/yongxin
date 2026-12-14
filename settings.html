@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="robots" content="noindex">
+<title>設定｜永鑫車業</title>
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/tab-32.png?v=8">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/tab-192.png?v=8">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=8">
+<style>
+:root{--red:#d70f1c;--dark:#17181d;--line:#d5d7de;color-scheme:light}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:#fff}
+body{background:#eef0f3;color:var(--dark);min-height:100vh;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;line-height:1.7}
+a{color:inherit;text-decoration:none}img{max-width:100%;display:block}[hidden]{display:none!important}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
+.top{position:sticky;top:0;z-index:35;height:calc(64px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 12px 0;display:flex;justify-content:space-between;align-items:center;background:#fff;border-bottom:3px solid var(--red);box-shadow:0 3px 10px rgba(20,22,30,.12)}
+.top .logo img{height:54px;width:auto}
+.back{display:flex;align-items:center;gap:2px;min-height:46px;padding:0 10px;font-size:17px;font-weight:700;color:var(--red)}
+.back::before{content:"‹";font-size:28px;line-height:1;margin-top:-3px}
+main{width:min(560px,100%);margin:0 auto;padding:22px 16px calc(40px + env(safe-area-inset-bottom))}
+h1{font-size:26px;margin-bottom:16px}
+.card{background:#fff;border-radius:16px;padding:18px;margin-bottom:16px;box-shadow:0 2px 8px rgba(20,22,30,.06)}
+.card h2{font-size:18px}
+.card p.hint{font-size:14px;color:#64748b;margin:2px 0 8px}
+.opt{display:flex;align-items:center;gap:12px;padding:14px 4px;border-top:1px solid var(--line);font-size:17px;cursor:pointer}
+.opt:first-of-type{border-top:0}
+.opt input{width:22px;height:22px;accent-color:var(--red);flex:none}
+.card input[type=text]{width:100%;margin:10px 0 4px;padding:12px;font-size:17px;border:1px solid #94a3b8;border-radius:10px;background:#fff}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin-top:10px;border-radius:12px;border:2px solid var(--dark);background:#fff;font-weight:700;cursor:pointer}
+.btn.solid{background:var(--red);border-color:var(--red);color:#fff}
+.msg{min-height:1.6em;margin-top:6px;font-size:14px;color:#15803d}
+.msg.err{color:var(--red)}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="/" aria-label="回首頁"><img src="assets/logo.png" alt="永鑫車業" width="162" height="54"></a>
+  <a class="back" href="/">返回</a>
+</header>
+<main>
+  <h1>設定</h1>
+
+  <section class="card" aria-labelledby="mapT">
+    <h2 id="mapT">導航地圖</h2>
+    <p class="hint">按「帶我到店裡」時使用的地圖。</p>
+    <div id="mapOpts"></div>
+    <p class="msg" id="mapMsg" role="status"></p>
+  </section>
+
+  <section class="card" id="acct" aria-labelledby="acctT" hidden>
+    <h2 id="acctT">帳號</h2>
+    <input type="text" id="nick" maxlength="12" placeholder="暱稱（最多 12 個字）" autocomplete="nickname" aria-label="暱稱">
+    <button class="btn solid" id="nickSave" type="button">儲存暱稱</button>
+    <p class="msg" id="nickMsg" role="status"></p>
+    <button class="btn" id="out" type="button">登出</button>
+  </section>
+
+  <section class="card" id="guest" hidden>
+    <h2>帳號</h2>
+    <p class="hint">登入後可以設定暱稱。</p>
+    <a class="btn solid" href="/login.html">登入</a>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const $=id=>document.getElementById(id);
+
+/* 導航地圖偏好（與首頁共用 yx_map）：auto＝蘋果裝置用 Apple Maps，其他用 Google Maps；非蘋果裝置沒有 Apple Maps 選項 */
+const isApple=/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const getPref=()=>{try{return localStorage.getItem("yx_map")||"auto"}catch(e){return"auto"}};
+const setPref=v=>{try{localStorage.setItem("yx_map",v)}catch(e){}};
+(function(){
+  let cur=getPref(); if(cur==="apple"&&!isApple) cur="auto";
+  const opts=[["auto","自動（依裝置）"],["google","Google Maps"],...(isApple?[["apple","Apple Maps"]]:[])];
+  $("mapOpts").innerHTML=opts.map(([v,t])=>`<label class="opt"><input type="radio" name="map" value="${v}"${v===cur?" checked":""}>${t}</label>`).join("");
+  $("mapOpts").onchange=e=>{setPref(e.target.value);$("mapMsg").textContent="已儲存"};
+})();
+
+/* 帳號 */
+(()=>{
+  if(!window.supabase){$("guest").hidden=false;return}
+  const sb=supabase.createClient("https://vuffwrcaanoiaymibofm.supabase.co","sb_publishable_sg_pMhNDAhnDM4VJYIsbDw_0dzF00e-");
+  sb.auth.getSession().then(({data})=>{
+    const u=data.session&&data.session.user;
+    $("acct").hidden=!u; $("guest").hidden=!!u;
+    if(u) $("nick").value=u.user_metadata.nickname||"";
+  });
+  $("nickSave").onclick=async()=>{
+    const v=$("nick").value.trim(), m=$("nickMsg");
+    m.className="msg";
+    if(!v){m.className="msg err";m.textContent="請輸入暱稱";return}
+    const {error}=await sb.auth.updateUser({data:{nickname:v}});
+    if(error){m.className="msg err";m.textContent="儲存失敗，請再試一次";return}
+    m.textContent="已儲存";
+  };
+  $("out").onclick=async()=>{await sb.auth.signOut();location.href="/"};
+})();
+</script>
+</body>
+</html>

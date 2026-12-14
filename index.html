@@ -98,8 +98,6 @@ dialog{margin:auto;width:min(340px,calc(100% - 40px));background:#fff;color:var(
 dialog::backdrop{background:rgba(15,16,20,.6)}
 dialog h3{font-size:21px}
 dialog input{width:100%;margin:14px 0 6px;padding:12px;font-size:17px;border:1px solid #94a3b8;border-radius:10px}
-.mapRow{display:block;margin-top:10px;font-size:15px;color:#475569}
-.mapRow select{display:block;width:100%;margin-top:6px;padding:12px;font-size:17px;border:1px solid #94a3b8;border-radius:10px;background:#fff;color:var(--text)}
 #nickMsg{color:var(--red);font-size:14px;min-height:1.7em}
 dialog .row{display:flex;gap:10px;margin-top:12px}
 .quick{display:none}
@@ -301,7 +299,6 @@ loadSite().then(d=>{if(d&&JSON.stringify(d)!==shown) applySite(d)});
  <form id="nickForm">
   <h3 id="nickTitle"></h3>
   <input id="nickInput" maxlength="12" required placeholder="最多 12 個字" autocomplete="nickname">
-  <label id="mapRow" class="mapRow">導航地圖<select id="mapSel"></select></label>
   <p id="nickMsg" role="status"></p>
   <div class="row"><button type="button" class="btn" id="nickCancel"></button><button class="btn solid">儲存</button></div>
  </form>
@@ -320,12 +317,9 @@ const toggle=o=>{menu.hidden=!o;btn.setAttribute("aria-expanded",o)};
 
 function ask(isFirst){
   first=isFirst; toggle(false);
+  el("nickTitle").textContent=isFirst?"歡迎！幫自己取個暱稱":"設定暱稱";
   el("nickCancel").textContent=isFirst?"登出":"取消";
   el("nickMsg").textContent=""; input.value=nick();
-  el("nickTitle").textContent=isFirst?"歡迎！幫自己取個暱稱":"設定";
-  el("mapRow").hidden=isFirst;
-  const sel=el("mapSel"); let cur=getMapPref(); if(cur==="apple"&&!isApple) cur="auto";
-  sel.innerHTML=[["auto","自動（依裝置）"],["google","Google Maps"],...(isApple?[["apple","Apple Maps"]]:[])].map(([v,t])=>`<option value="${v}"${v===cur?" selected":""}>${t}</option>`).join("");
   if(!dlg.open) dlg.showModal();
 }
 function render(){
@@ -357,9 +351,8 @@ document.addEventListener("click",e=>{if(!e.target.closest("#nav"))toggle(false)
 document.addEventListener("keydown",e=>{if(e.key==="Escape")toggle(false)});
 el("menu").addEventListener("click",()=>toggle(false));
 el("mBack").onclick=()=>toggle(false);
-el("mSet").onclick=()=>ask(false);
+el("mSet").onclick=()=>{location.href="/settings.html"};
 el("mOut").onclick=logout;
-el("mapSel").onchange=e=>{setMapPref(e.target.value);applyShop()};
 el("nickCancel").onclick=()=>{dlg.close();if(first)logout()};
 dlg.addEventListener("cancel",e=>{if(first)e.preventDefault()});
 el("nickForm").addEventListener("submit",async e=>{
