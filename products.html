@@ -89,11 +89,12 @@ ul.list span{color:#555a66;font-size:15px}
 .cat::after{content:"›";margin-left:auto;font-size:28px;color:#555a66}
 /* 頁尾（與首頁相同）；body 用白色，瀏覽器底部列後面才不會露出灰色 */
 body{background:#fff}
+.cat+.cat{margin-top:12px}
 .page{flex:1;display:flex;flex-direction:column;background:#eef0f3}
 footer .copy{display:block;margin-top:10px;font-size:13px;color:#8a8f9c}
 </style>
 <link rel="stylesheet" href="assets/motion.css">
-<script>if(/\/oils/.test(document.referrer))document.documentElement.classList.add("back-nav")</script>
+<script>if(/\/(oils|tires)/.test(document.referrer))document.documentElement.classList.add("back-nav")</script>
 </head>
 <body>
 <div class="page">
@@ -120,6 +121,7 @@ footer .copy{display:block;margin-top:10px;font-size:13px;color:#8a8f9c}
 <main>
  <h1>商品</h1>
  <a class="cat" href="/oils"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path fill-rule="evenodd" d="M6 2h6v3h3l4 4v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM12 10.500s-3.200 3.700-3.200 5.800a3.200 3.200 0 0 0 6.400 0c0-2.100-3.200-5.800-3.200-5.800zM15 7v2h2z"/></svg><span>油品</span></a>
+ <a class="cat" href="/tires" style="--i:1"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round"><circle cx="12" cy="12" r="9" stroke-width="3.5"/><circle cx="12" cy="12" r="4.5" stroke-width="1.2"/><circle cx="12" cy="12" r="1.2" stroke-width="2.2"/><path stroke-width="1.2" d="M12 7.5v9M7.5 12h9M8.8 8.8l6.4 6.4M15.2 8.8l-6.4 6.4"/></svg><span>輪胎</span></a>
 </main>
  <footer>
   <nav aria-label="聯絡方式">
