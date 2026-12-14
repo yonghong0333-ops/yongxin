@@ -97,6 +97,8 @@ ul.list span{color:#555a66;font-size:15px}
 .goods p{color:var(--red);font-size:17px;font-weight:900;margin-top:4px}
 @media(min-width:700px){.goods{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
+<link rel="stylesheet" href="assets/motion.css">
+<script>if(/\/product(?!s)/.test(document.referrer))document.documentElement.classList.add("back-nav")</script>
 </head>
 <body>
 <header class="top">
@@ -154,13 +156,14 @@ document.addEventListener("click",e=>{if(!e.target.closest("#nav")||e.target.clo
 document.addEventListener("keydown",e=>{if(e.key==="Escape")openNav(false)});
 function goods(d){
   const list=d&&Array.isArray(d.products)?d.products:PRODUCTS_DEFAULT;
+  const key=JSON.stringify(list); if(key===goods.key) return; goods.key=key;
   document.getElementById("goods").replaceChildren(...list.map((x,i)=>{
     if(!x||!x.name) return "";
     const a=document.createElement("article"),img=new Image(),t=document.createElement("div"),h=document.createElement("h2"),p=document.createElement("p");
     img.src=productImage(x.image)||"icons/logo-wide.png?v=4"; img.alt=h.textContent=x.name; img.width=600; img.height=800;
     p.textContent=priceText(x.price); t.append(h,p);
     const go=document.createElement("a"); go.href="product.html?id="+encodeURIComponent(x.id||"p"+i); go.setAttribute("aria-label","查看 "+x.name);
-    a.append(img,t,go); return a;
+    a.style.setProperty("--i",Math.min(i,8)); a.append(img,t,go); return a;
   }));
 }
 /* 有上次的快取就先畫出來，讀到最新的再更新 */

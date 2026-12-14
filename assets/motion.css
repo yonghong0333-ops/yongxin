@@ -1,0 +1,14 @@
+/* 商品、油品頁的過場動畫：進下一層從右邊滑入，返回從左邊滑入，卡牌依序浮上來 */
+html{overflow-x:clip}
+@view-transition{navigation:auto}
+main>h1,main>.up{animation:in-next .45s cubic-bezier(.2,.8,.2,1) backwards}
+.back-nav main>h1,.back-nav main>.up{animation-name:in-back}
+.cat,.goods article{animation:card-up .55s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0) * 80ms + 100ms);transition:transform .18s}
+.cat:active,.goods article:active{transform:scale(.96)}
+@keyframes in-next{from{opacity:0;transform:translateX(48px)}}
+@keyframes in-back{from{opacity:0;transform:translateX(-48px)}}
+@keyframes card-up{from{opacity:0;transform:translateY(40px) scale(.95)}}
+@media(prefers-reduced-motion:reduce){
+ @view-transition{navigation:none}
+ main>h1,main>.up,.cat,.goods article{animation:none}
+}
