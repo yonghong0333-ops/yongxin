@@ -606,6 +606,16 @@
   #frontPage .feat{display:flex;gap:8px}
   #frontPage .feat input:first-child{flex:1;min-width:0}
   #frontPage .feat input+input{width:72px;flex:none}
+  #frontPage .npv{margin:4px 0 16px}
+  #frontPage .npvlabel{display:block;font-size:14px;color:var(--sub);margin-bottom:22px}
+  #frontPage .npvcard{position:relative;max-width:420px}
+  #frontPage .npvtag{position:absolute;left:12px;top:-14px;z-index:2;background:#d70f1c;color:#fff;font-weight:700;font-size:15px;padding:2px 16px;border-radius:999px}
+  #frontPage .npvslide{position:relative;aspect-ratio:16/9;display:flex;flex-direction:column;justify-content:flex-end;padding:14px 16px;overflow:hidden;border-radius:18px;background:#17181d;color:#fff;line-height:1.6}
+  #frontPage .npvslide img{position:absolute;inset:0;width:100%;height:100%}
+  #frontPage .npvslide::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 48%,rgba(10,11,14,.85))}
+  #frontPage .npvslide b,#frontPage .npvslide p{position:relative;z-index:1;margin:0;text-shadow:0 1px 4px #000;overflow-wrap:anywhere}
+  #frontPage .npvslide b{font-size:clamp(18px,5vw,22px);line-height:1.35}
+  #frontPage .npvslide p{font-size:14px}
   #frontPage .rich{margin-bottom:12px}
   #frontPage .rbar{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
   #frontPage .rbar button,#frontPage .rbar select,#frontPage .rbar label{width:auto;min-width:40px;min-height:40px;margin:0;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:transparent;color:inherit;font-size:16px;display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer}
@@ -2148,6 +2158,23 @@ function feFold(d, key, blank, extra){
 const feLock = off=>document.querySelectorAll(".fesave").forEach(b=>b.disabled = off);
 document.querySelectorAll("[data-fe]").forEach(b=>b.onclick = ()=>openPage($(b.dataset.fe)));
 document.querySelectorAll("[data-feback]").forEach(b=>b.onclick = ()=>closePage(b.closest(".salmodal")));
+/* 首頁輪播的即時預覽：文字壓在圖片上（樣式比照官網首頁的 .slide） */
+function fePreview(d){
+  const box = document.createElement("div"); box.className = "npv";
+  box.innerHTML = `<span class="npvlabel">首頁預覽</span><div class="npvcard"><span class="npvtag">最新消息</span><div class="npvslide"><img alt=""><b></b><p></p></div></div>`;
+  d.querySelector(".feimg").after(box);
+  const img = box.querySelector("img"), title = box.querySelector("b"), text = box.querySelector("p");
+  const draw = ()=>{
+    const url = d.dataset.image || "", own = ownImage({image:url});
+    img.src = own ? url : "/assets/news.jpg";
+    img.style.objectFit = own ? "contain" : "cover";
+    title.textContent = d.querySelector("[data-k=title]").value.trim() || "（請輸入標題）";
+    text.textContent = d.querySelector("[data-k=text]").value.trim();
+  };
+  d.addEventListener("input", draw);
+  new MutationObserver(draw).observe(d, {attributes:true, attributeFilter:["data-image"]});
+  draw();
+}
 function feItem(x={}){
   const d = document.createElement("details"); d.className = "feitem"; d.open = !x.id;
   d.dataset.id = x.id || Date.now().toString(36) + Math.random().toString(36).slice(2,6);
@@ -2167,6 +2194,7 @@ function feItem(x={}){
   d.querySelector("[data-del]").onclick = ()=>{ d.remove(); feCount(); };
   fePic(d, x.image);
   feRich(d.querySelector(".rich"), x);
+  fePreview(d);
   feFold(d, "title", "新消息", ()=>"");
   $("feNews").append(d); feCount();
 }
