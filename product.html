@@ -397,7 +397,7 @@ function goods(d){
   $("post").hidden=!x; $("none").hidden=!!x;
   if(!x) return;
   document.title=x.name+"｜永鑫車業"; $("fsName").textContent=x.name;
-  const orig=productImage(x.image)||"icons/logo-wide.png?v=4"; $("img").src=document.documentElement.classList.contains("fs")?"assets/oil/rh550-hero.jpg":orig; $("img").alt=$("name").textContent=x.name;
+  const orig=productImage(x.image)||"icons/logo-wide.png?v=4"; $("img").src=document.documentElement.classList.contains("fs")?"assets/oil/rh550-hero-2.jpg":orig; $("img").alt=$("name").textContent=x.name;
   $("price").textContent=priceText(x.price);
   if(String(x.price||"").trim()){const w=document.createElement("small");w.textContent="（含工資）";$("price").append(w)}
   /* 文案第一段當大標題，其餘是完整介紹 */
