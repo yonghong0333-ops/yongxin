@@ -107,6 +107,7 @@ footer .addr{display:block;width:max-content;max-width:100%;margin:0 auto 6px;pa
   <a class="home" href="/">‹ 返回官網</a>
  </div>
 </main>
+<script src="assets/map.js"></script>
 <script src="assets/news.js"></script>
 <script>
 const $=i=>document.getElementById(i);
@@ -116,7 +117,7 @@ function links(d){
   const set=(k,v)=>document.querySelectorAll("["+k+"]").forEach(a=>a.href=v);
   set("data-tel","tel:"+(d.phone||"07-3334511").replace(/[^0-9+]/g,""));
   set("data-line","https://line.me/R/ti/p/@066knrow");
-  set("data-map","https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(d.address||"高雄市前鎮區景德路51號"));
+  set("data-map",yxMapHref(d.address||"高雄市前鎮區景德路51號"));
 }
 links({});
 const m=document.getElementById("menu"),n=document.getElementById("nav");
