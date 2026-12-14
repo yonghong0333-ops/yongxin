@@ -88,6 +88,13 @@ ul.list span{color:#555a66;font-size:15px}
 .cat{display:flex;align-items:center;gap:16px;background:#fff;border-radius:18px;padding:18px;box-shadow:0 6px 18px rgba(20,22,30,.14);font-size:21px;font-weight:900}
 .cat svg{width:48px;height:48px;color:var(--red);flex:none}
 .cat::after{content:"›";margin-left:auto;font-size:28px;color:#555a66}
+.goods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:8px}
+.goods article{margin:0}
+.goods img{width:100%;height:auto}
+.goods div{padding:10px 12px 14px;border-top:1px solid var(--line);line-height:1.5}
+.goods h2{font-size:16px;margin:0}
+.goods p{color:#555a66;font-size:13px;margin-top:2px}
+@media(min-width:700px){.goods{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -114,6 +121,14 @@ ul.list span{color:#555a66;font-size:15px}
 <main>
  <a class="up" href="/products.html">‹ 商品</a>
  <h1>油品</h1>
+ <div class="goods">
+  <article><img src="assets/oil/yebahva-gear.jpg" alt="YEBAHVA 齒輪油 85W/140" width="600" height="800" loading="lazy"><div><h2>YEBAHVA 齒輪油</h2><p>85W/140</p></div></article>
+  <article><img src="assets/oil/redheat-10w40-ester.jpg" alt="RED HEAT 10W40 全合成・SN / JASO MA2" width="600" height="800" loading="lazy"><div><h2>RED HEAT 10W40</h2><p>全合成・SN / JASO MA2</p></div></article>
+  <article><img src="assets/oil/redheat-5w50.jpg" alt="RED HEAT 5W50 全合成・SN / JASO MA2" width="600" height="800" loading="lazy"><div><h2>RED HEAT 5W50</h2><p>全合成・SN / JASO MA2</p></div></article>
+  <article><img src="assets/oil/redheat-10w40-sl.jpg" alt="RED HEAT 10W40 SL / JASO MA2" width="600" height="800" loading="lazy"><div><h2>RED HEAT 10W40</h2><p>SL / JASO MA2</p></div></article>
+  <article><img src="assets/oil/sym-m300.jpg" alt="SYM M300 15W-40 0.8L・SL / JASO MA2" width="600" height="800" loading="lazy"><div><h2>SYM M300 15W-40</h2><p>0.8L・SL / JASO MA2</p></div></article>
+  <article><img src="assets/oil/sym-8200.jpg" alt="SYM 4F 8200+ 5W-40 1L・合成機油・JASO MA2" width="600" height="800" loading="lazy"><div><h2>SYM 4F 8200+ 5W-40</h2><p>1L・合成機油・JASO MA2</p></div></article>
+ </div>
 </main>
 <footer>
  <nav aria-label="聯絡方式">
