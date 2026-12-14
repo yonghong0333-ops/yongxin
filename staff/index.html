@@ -16,6 +16,7 @@
 <link rel="manifest" href="/site.webmanifest">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/assets/hours.js"></script>
+<script src="/assets/products.js"></script>
 <style>
   :root{--bg:#f3f5fb;--card:#fff;--line:#e1e5f0;--ink:#1b2140;--sub:#6a7392;--pri:#2f4fd8;--pri-d:#2340b8;--navy:#1f2a5a;--danger:#c9302c;--head:#eef1fb;--shadow:0 1px 2px rgba(27,33,64,.06),0 8px 24px rgba(27,33,64,.06)}
   *{box-sizing:border-box}
@@ -782,6 +783,12 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape")t(false)});}
       <div class="fedesc">官網首頁輪播，最多 5 則。到上架時間才顯示，過了下架時間自動隱藏（台灣時間，可設到秒）。上架留空＝儲存當下立刻上架，下架留空＝一直顯示。</div>
       <div id="feNews"></div>
       <button type="button" id="feAdd">＋ 新增一則</button>
+    </div>
+    <div class="pcard">
+      <h3>商品（油品）</h3>
+      <div class="fedesc">官網「商品 → 油品」的卡牌。價格只填數字會自動加 $，留空顯示「價格請洽詢」。最多 20 項。</div>
+      <div id="feProducts"></div>
+      <button type="button" id="feAddProduct">＋ 新增商品</button>
     </div>
     <div class="pcard">
       <h3>聯絡資訊</h3>
@@ -1963,6 +1970,37 @@ function feDay(x={open:false}){
   const date = d.querySelector("input[type=date]"); date.value = x.date || ""; date.min = YXHours.twDate();
   const del = document.createElement("button"); del.type = "button"; del.textContent = "刪除"; del.onclick = ()=>d.remove(); d.append(del);
 }
+/* 卡片裡的圖片：預覽、上傳、移除 */
+function fePic(d, image){
+  const pic = url=>{
+    d.dataset.image = url || "";
+    const img = d.querySelector(".feimg img"); img.hidden = !url; if(url) img.src = url.startsWith("assets/") ? "/" + url : url;
+    d.querySelector("[data-noimg]").hidden = !url;
+    d.querySelector(".fepick span").textContent = url ? "更換圖片" : "＋ 上傳圖片";
+  };
+  pic(image);
+  d.querySelector("[data-noimg]").onclick = ()=>pic("");
+  d.querySelector("input[type=file]").onchange = async e=>{
+    const file = e.target.files[0]; e.target.value = ""; if(!file) return;
+    feBusy++; $("feSave").disabled = true; toast("圖片上傳中…");
+    try{ pic(await feUpload(file)); toast("圖片已上傳，記得按儲存"); }
+    catch(err){ toast("圖片上傳失敗：" + (err.message || "請換一張")); }
+    feBusy--; $("feSave").disabled = !feReady || feBusy > 0;
+  };
+}
+function feProduct(x={}){
+  const d = document.createElement("div"); d.className = "feitem";
+  d.dataset.id = x.id || Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+  d.innerHTML = `<div class="feimg"><img alt="" hidden><label class="fepick"><input type="file" accept="image/*" hidden><span>＋ 上傳圖片</span></label><button type="button" data-noimg hidden>移除圖片</button></div>
+    <label>商品名稱<input data-k="name" maxlength="30" required></label>
+    <label>價格<input data-k="price" maxlength="12" inputmode="numeric" placeholder="例如 250"></label>
+    <button type="button" data-del>刪除這項</button>`;
+  d.querySelectorAll("[data-k]").forEach(i=>i.value = x[i.dataset.k] || "");
+  d.querySelector("[data-del]").onclick = ()=>{ d.remove(); feProductCount(); };
+  fePic(d, x.image);
+  $("feProducts").append(d); feProductCount();
+}
+function feProductCount(){ $("feAddProduct").hidden = $("feProducts").children.length >= 20; }
 let feReady = false;
 function feItem(x={}){
   const d = document.createElement("div"); d.className = "feitem";
@@ -1981,21 +2019,7 @@ function feItem(x={}){
     d.querySelector(`[data-sec="${k}"]`).value = v.slice(17,19);
   }
   d.querySelector("[data-del]").onclick = ()=>{ d.remove(); feCount(); };
-  const pic = url=>{
-    d.dataset.image = url || "";
-    const img = d.querySelector(".feimg img"); img.hidden = !url; if(url) img.src = url;
-    d.querySelector("[data-noimg]").hidden = !url;
-    d.querySelector(".fepick span").textContent = url ? "更換圖片" : "＋ 上傳圖片";
-  };
-  pic(x.image);
-  d.querySelector("[data-noimg]").onclick = ()=>pic("");
-  d.querySelector("input[type=file]").onchange = async e=>{
-    const file = e.target.files[0]; e.target.value = ""; if(!file) return;
-    feBusy++; $("feSave").disabled = true; toast("圖片上傳中…");
-    try{ pic(await feUpload(file)); toast("圖片已上傳，記得按儲存"); }
-    catch(err){ toast("圖片上傳失敗：" + (err.message || "請換一張")); }
-    feBusy--; $("feSave").disabled = !feReady || feBusy > 0;
-  };
+  fePic(d, x.image);
   $("feNews").append(d); feCount();
 }
 let feBusy = 0;
@@ -2029,10 +2053,12 @@ async function loadFront(){
   });
   $("feSpecial").replaceChildren(); (v.special || []).filter(x=>x.date >= YXHours.twDate()).forEach(feDay);
   $("feNews").replaceChildren(); v.news.forEach(feItem); feCount();
+  $("feProducts").replaceChildren(); (v.products || PRODUCTS_DEFAULT).forEach(feProduct); feProductCount();
   feReady = true; $("feSave").disabled = false;
 }
 $("feAdd").onclick = ()=>feItem();
 $("feAddDay").onclick = ()=>feDay();
+$("feAddProduct").onclick = ()=>feProduct();
 $("feForm").addEventListener("submit", async e=>{
   e.preventDefault();
   if(!feReady || feBusy) return;
@@ -2055,9 +2081,10 @@ $("feForm").addEventListener("submit", async e=>{
   if([...week, ...special].some(x=>x.open && x.from >= x.to)) return toast("結束時間要晚於開始時間");
   if(new Set(special.map(x=>x.date)).size !== special.length) return toast("特定日期有重複");
   if(special.length > 40) return toast("特定日期最多 40 天");
+  const products = [...$("feProducts").children].map(d=>({id:d.dataset.id, image:d.dataset.image, ...Object.fromEntries([...d.querySelectorAll("[data-k]")].map(i=>[i.dataset.k, i.value.trim()]))}));
   $("feSave").disabled = true;
   const {error} = await sb.from("site_content").upsert({id:1, updated_at:new Date().toISOString(),
-    data:{news, phone:f.phone.value.trim(), address:f.address.value.trim(), week, special, hours:YXHours.weekText(week)}});
+    data:{news, products, phone:f.phone.value.trim(), address:f.address.value.trim(), week, special, hours:YXHours.weekText(week)}});
   $("feSave").disabled = false;
   toast(error ? "儲存失敗：" + error.message : "已儲存，官網重新整理就會更新");
 });
