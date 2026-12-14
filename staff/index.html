@@ -17,6 +17,8 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/assets/hours.js"></script>
 <script src="/assets/products.js"></script>
+<script src="/assets/news.js"></script>
+<script src="/assets/rich.js"></script>
 <style>
   :root{--bg:#f3f5fb;--card:#fff;--line:#e1e5f0;--ink:#1b2140;--sub:#6a7392;--pri:#2f4fd8;--pri-d:#2340b8;--navy:#1f2a5a;--danger:#c9302c;--head:#eef1fb;--shadow:0 1px 2px rgba(27,33,64,.06),0 8px 24px rgba(27,33,64,.06)}
   *{box-sizing:border-box}
@@ -599,6 +601,14 @@
   #frontPage .feat{display:flex;gap:8px}
   #frontPage .feat input:first-child{flex:1;min-width:0}
   #frontPage .feat input+input{width:72px;flex:none}
+  #frontPage .rich{margin-bottom:12px}
+  #frontPage .rbar{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+  #frontPage .rbar button,#frontPage .rbar select,#frontPage .rbar label{width:auto;min-width:40px;min-height:40px;margin:0;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:transparent;color:inherit;font-size:16px;display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer}
+  #frontPage .rbar input[type=color]{width:28px;height:28px;padding:0;border:0;background:none}
+  #frontPage .rbar .rimg{border:1px dashed var(--pri);color:var(--pri)}
+  #frontPage .redit{min-height:180px;max-height:60vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;color:#17181d;font-size:17px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}
+  #frontPage .redit img{max-width:100%;height:auto;display:block;margin:10px auto;border-radius:12px}
+  #frontPage .redit ul{padding-left:1.5em}
   #frontPage .feimg{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
   #frontPage .feimg img{width:100%;max-height:220px;object-fit:contain;border-radius:12px}
   #frontPage .fepick{margin:0;cursor:pointer;border:1px dashed var(--pri);color:var(--pri);border-radius:10px;padding:9px 16px}
@@ -2077,7 +2087,7 @@ function feItem(x={}){
   d.innerHTML = `<div class="feimg"><img alt="" hidden><label class="fepick"><input type="file" accept="image/*" hidden><span>＋ 上傳圖片</span></label><button type="button" data-noimg hidden>移除圖片</button></div>
     <label>標題<input data-k="title" maxlength="20" required></label>
     <label>副標題<input data-k="text" maxlength="30"></label>
-    <label>內頁內容<textarea data-k="detail" rows="5" maxlength="1500"></textarea></label>
+    <div class="rich"></div>
     <label>上架時間<span class="feat"><input type="datetime-local" data-at="from"><input type="number" data-sec="from" min="0" max="59" inputmode="numeric" placeholder="秒" aria-label="上架時間的秒"></span></label>
     <label>下架時間<span class="feat"><input type="datetime-local" data-at="until"><input type="number" data-sec="until" min="0" max="59" inputmode="numeric" placeholder="秒" aria-label="下架時間的秒"></span></label>
     <button type="button" data-del>刪除這則</button>`;
@@ -2089,10 +2099,67 @@ function feItem(x={}){
   }
   d.querySelector("[data-del]").onclick = ()=>{ d.remove(); feCount(); };
   fePic(d, x.image);
+  feRich(d.querySelector(".rich"), x);
   feFold(d, "title", "新消息", ()=>"");
   $("feNews").append(d); feCount();
 }
 let feBusy = 0;
+/* 內頁內容編輯器：字型、大小、顏色、粗斜體、對齊、插入多張圖片 */
+function feRich(box, x){
+  const btn = (cmd, label, name)=>`<button type="button" data-cmd="${cmd}" aria-label="${name}">${label}</button>`;
+  box.innerHTML = `<span>內頁內容</span>
+    <div class="rbar">
+      <select data-cmd="fontName" aria-label="字型"><option value="">字型</option>${RICH_FONTS.map(([n,v])=>`<option value="${v}">${n}</option>`).join("")}</select>
+      <select data-cmd="fontSize" aria-label="字體大小"><option value="">大小</option><option value="2">小</option><option value="3">標準</option><option value="4">中</option><option value="5">大</option><option value="6">特大</option></select>
+      <label class="rcolor">顏色<input type="color" data-cmd="foreColor" value="#d70f1c" aria-label="文字顏色"></label>
+      ${btn("bold","<b>B</b>","粗體")}${btn("italic","<i>I</i>","斜體")}${btn("underline","<u>U</u>","底線")}
+      ${btn("justifyLeft","靠左","靠左")}${btn("justifyCenter","置中","置中")}${btn("justifyRight","靠右","靠右")}
+      ${btn("insertUnorderedList","• 清單","項目清單")}${btn("removeFormat","清除格式","清除格式")}
+      <label class="rimg">＋ 插入圖片<input type="file" accept="image/*" multiple hidden></label>
+    </div>
+    <div class="redit" contenteditable="true" role="textbox" aria-multiline="true" aria-label="內頁內容"></div>`;
+  const ed = box.querySelector(".redit");
+  ed.innerHTML = richHtml(x);
+  /* 點工具列時游標會跑掉，先記住選取位置 */
+  let range = null;
+  const keep = ()=>{ const s = getSelection(); if(s.rangeCount && ed.contains(s.anchorNode)) range = s.getRangeAt(0).cloneRange(); };
+  ["keyup","mouseup","touchend","input","blur"].forEach(t=>ed.addEventListener(t, keep));
+  document.addEventListener("selectionchange", keep);
+  const restore = ()=>{
+    ed.focus({preventScroll:true});
+    const s = getSelection(); if(!range){ range = document.createRange(); range.selectNodeContents(ed); range.collapse(false); }
+    s.removeAllRanges(); s.addRange(range);
+  };
+  const run = (cmd, value)=>{ restore(); document.execCommand("styleWithCSS", false, false); document.execCommand(cmd, false, value); keep(); };
+  box.querySelectorAll("button[data-cmd]").forEach(b=>{
+    b.onmousedown = e=>e.preventDefault();
+    b.onclick = ()=>run(b.dataset.cmd);
+  });
+  box.querySelectorAll("select,input[type=color]").forEach(i=>i.onchange = ()=>{
+    if(i.value) run(i.dataset.cmd, i.value);
+    if(i.tagName === "SELECT") i.value = "";
+  });
+  box.querySelector("input[type=file]").onchange = async e=>{
+    const files = [...e.target.files]; e.target.value = ""; if(!files.length) return;
+    feBusy++; feLock(true);
+    try{
+      for(const [i,file] of files.entries()){
+        toast(`圖片上傳中…（${i+1}/${files.length}）`);
+        const url = await feUpload(file);
+        restore(); document.execCommand("insertHTML", false, `<img src="${url}" alt=""><br>`); keep();
+      }
+      toast("圖片已插入，記得按儲存");
+    }catch(err){ toast("圖片上傳失敗：" + (err.message || "請換一張")); }
+    feBusy--; feLock(!feReady || feBusy > 0);
+  };
+  /* 從 Word／網頁貼上時，清掉多餘的格式 */
+  ed.addEventListener("paste", e=>{
+    const html = e.clipboardData.getData("text/html"), text = e.clipboardData.getData("text/plain");
+    if(!html && !text) return;
+    e.preventDefault();
+    document.execCommand("insertHTML", false, html ? richClean(html) : richFromText(text));
+  });
+}
 /* 先在手機上縮到最長邊 1600px 再上傳 */
 async function feUpload(file){
   const src = URL.createObjectURL(file), img = new Image();
@@ -2143,6 +2210,12 @@ $("feForm").addEventListener("submit", async e=>{
   }
   const f = e.target.elements;
   const news = [...$("feNews").children].map(d=>({id:d.dataset.id, image:d.dataset.image, ...Object.fromEntries([...d.querySelectorAll("[data-k]")].map(i=>[i.dataset.k, i.value.trim()]))}));
+  [...$("feNews").children].forEach((d,i)=>{
+    const ed = d.querySelector(".redit");
+    news[i].html = richClean(ed.innerHTML);
+    news[i].detail = ed.innerText.trim().slice(0,1500);
+  });
+  if(news.some(n=>n.html.length > 12000)) return toast("內頁內容太長了，請刪減一些");
   const now = new Date(Date.now() + 8*3600000).toISOString().slice(0,19);   // 台灣現在時間
   [...$("feNews").children].forEach((d,i)=>{
     for(const k of ["from","until"]){
