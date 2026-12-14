@@ -154,7 +154,7 @@ footer .copy{display:block;margin-top:10px;font-size:13px;color:#8a8f9c}
 <script src="assets/map.js?v=2"></script>
 <script src="assets/news.js"></script>
 <script src="assets/cookie.js"></script>
-<script src="assets/products.js"></script>
+<script src="assets/products.js?v=2"></script>
 <script>
 const $=i=>document.getElementById(i);
 /* 電話、地圖用後台存的資料 */
@@ -181,7 +181,7 @@ function tires(d){
     if(url){const i=el("img","","tpic");i.src=url;i.alt=x.name;a.append(i)}
     body.append(el("h2",x.name));
     if(x.size) body.append(el("p",x.size));
-    body.append(el("p",priceText(x.price),"price"));
+    body.append(el("p",priceText(livePrice(x)),"price"));
     if(x.detail) body.append(el("p",x.detail,"note tdesc"));
     a.append(body); return a;
   }));

@@ -372,7 +372,7 @@ footer .copy{display:block;margin-top:10px;font-size:13px;color:#8a8f9c}
 <script src="assets/map.js?v=2"></script>
 <script src="assets/news.js"></script>
 <script src="assets/cookie.js"></script>
-<script src="assets/products.js"></script>
+<script src="assets/products.js?v=2"></script>
 <script>/* 從機油保養的推薦進來，返回鈕就回機油保養 */
 if(new URLSearchParams(location.search).get("from")==="oil")document.querySelectorAll("a.up").forEach(a=>{a.href="/oil";a.textContent="‹ 機油保養"})</script>
 <script>
@@ -421,8 +421,8 @@ function goods(d){
   if(!x) return;
   document.title=x.name+"｜永鑫車業"; $("fsName").textContent=x.name;
   const orig=productImage(x.image)||"icons/logo-wide.png?v=4"; $("img").src=document.documentElement.classList.contains("fs")?"assets/oil/rh550-hero-2.jpg":orig; $("img").alt=$("name").textContent=x.name;
-  $("price").textContent=priceText(x.price);
-  if(String(x.price||"").trim()){const w=document.createElement("small");w.textContent="（含工資）";$("price").append(w)}
+  $("price").textContent=priceText(livePrice(x));
+  if(String(livePrice(x)||"").trim()){const w=document.createElement("small");w.textContent="（含工資）";$("price").append(w)}
   /* 文案第一段當大標題，其餘是完整介紹 */
   const el=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;return e};
   const parts=productDetail(x).split(/\n\s*\n/).map(v=>v.trim()).filter(Boolean);
@@ -444,7 +444,7 @@ function goods(d){
     const li=document.createElement("li"), a=document.createElement("a"), img=new Image();
     a.href="/product?id="+encodeURIComponent(n.id||"p"+i);
     {const u=productImage(n.image)||"icons/logo-wide.png?v=4"; if(FS&&(/yebahva-gear/.test(u)||/YEBAHVA/i.test(n.name||"")))img.src="assets/oil/yebahva-gear-black.jpg"; else if(FS)knock(u).then(r=>img.src=r); else img.src=u} img.alt=""; img.loading="lazy";
-    a.append(img,el("b",n.name),el("span",priceText(n.price))); li.append(a); return li;
+    a.append(img,el("b",n.name),el("span",priceText(livePrice(n)))); li.append(a); return li;
   }));
 }
 /* 有上次的快取就先畫出來，讀到最新的再更新 */

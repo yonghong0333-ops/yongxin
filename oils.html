@@ -145,7 +145,7 @@ footer .copy{display:block;margin-top:10px;font-size:13px;color:#8a8f9c}
 <script src="assets/map.js?v=2"></script>
 <script src="assets/news.js"></script>
 <script src="assets/cookie.js"></script>
-<script src="assets/products.js"></script>
+<script src="assets/products.js?v=2"></script>
 <script>
 const $=i=>document.getElementById(i);
 /* 電話、地圖用後台存的資料 */
@@ -169,7 +169,7 @@ function goods(d){
     if(!x||!x.name) return "";
     const a=document.createElement("article"),img=new Image(),t=document.createElement("div"),h=document.createElement("h2"),p=document.createElement("p");
     img.src=productImage(x.image)||"icons/logo-wide.png?v=4"; img.alt=h.textContent=x.name; img.width=600; img.height=800;
-    p.textContent=priceText(x.price); t.append(h,p);
+    p.textContent=priceText(livePrice(x)); t.append(h,p);
     const go=document.createElement("a"); go.href="/product?id="+encodeURIComponent(x.id||"p"+i); go.setAttribute("aria-label","查看 "+x.name);
     a.style.setProperty("--i",Math.min(i,8)); a.append(img,t,go); return a;
   }));

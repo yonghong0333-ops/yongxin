@@ -16,7 +16,7 @@
 <link rel="manifest" href="/site.webmanifest">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/assets/hours.js"></script>
-<script src="/assets/products.js"></script>
+<script src="/assets/products.js?v=2"></script>
 <script src="/assets/news.js"></script>
 <script src="/assets/rich.js"></script>
 <style>
@@ -2085,21 +2085,35 @@ function fePic(d, image){
     feBusy--; feLock(!feReady || feBusy > 0);
   };
 }
+/* 指定日期起改價：新價格和日期要一起填 */
+const FE_PRICE2 = `<label>改價日期（這天起換成新價格，不改價就留空）<input type="date" data-k="from2"></label>
+    <label>新價格<input data-k="price2" maxlength="12" inputmode="numeric" placeholder="例如 280"></label>
+    <button type="button" data-noprice2>取消改價</button>`;
+function fePrice2(d, x){
+  const price = d.querySelector("[data-k=price]"), from = d.querySelector("[data-k=from2]"), next = d.querySelector("[data-k=price2]");
+  /* 日期已經到了：新價格直接變成目前價格 */
+  if(priceDue(x)){ price.value = x.price2; from.value = next.value = ""; }
+  const sync = ()=>{ from.required = !!next.value.trim(); next.required = !!from.value; };
+  from.oninput = from.onchange = next.oninput = sync; sync();
+  d.querySelector("[data-noprice2]").onclick = ()=>{ from.value = next.value = ""; sync(); from.dispatchEvent(new Event("input",{bubbles:true})); };
+}
 function feProduct(x={}){
   const d = document.createElement("details"); d.className = "feitem"; d.open = !x.id;
   d.dataset.id = x.id || Date.now().toString(36) + Math.random().toString(36).slice(2,6);
   d.innerHTML = `<div class="feimg"><img alt="" hidden><label class="fepick"><input type="file" accept="image/*" hidden><span>＋ 上傳圖片</span></label><button type="button" data-noimg hidden>移除圖片</button></div>
     <label>商品名稱<input data-k="name" maxlength="30" required></label>
     <label>價格<input data-k="price" maxlength="12" inputmode="numeric" placeholder="例如 250"></label>
+    ${FE_PRICE2}
     <label>介紹文案（第一段會變成大標題，段落之間空一行）<textarea data-k="detail" rows="7" maxlength="800"></textarea></label>
     <label>重點卡牌（一行一張，格式「大字：說明」）<textarea data-k="points" rows="5" maxlength="400"></textarea></label>
     <button type="button" data-del>刪除這項</button>`;
   d.querySelectorAll("[data-k]").forEach(i=>i.value = x[i.dataset.k] || "");
   d.querySelector("[data-k=detail]").value = productDetail(x);
   d.querySelector("[data-k=points]").value = productPoints(x);
+  fePrice2(d, x);
   d.querySelector("[data-del]").onclick = ()=>{ d.remove(); feProductCount(); };
   fePic(d, x.image);
-  feFold(d, "name", "新商品", v=>priceText(v("price")));
+  feFold(d, "name", "新商品", v=>priceText(v("price")) + (v("from2") ? `・${v("from2")} 起 ${priceText(v("price2"))}` : ""));
   $("feProducts").append(d); feProductCount();
 }
 function feProductCount(){ $("feAddProduct").hidden = $("feProducts").children.length >= 20; }
@@ -2110,12 +2124,14 @@ function feTire(x={}){
     <label>品牌／型號<input data-k="name" maxlength="30" required></label>
     <label>尺寸<input data-k="size" maxlength="20" placeholder="例如 100/90-10"></label>
     <label>價格<input data-k="price" maxlength="12" inputmode="numeric" placeholder="例如 900"></label>
+    ${FE_PRICE2}
     <label>說明<textarea data-k="detail" rows="4" maxlength="200"></textarea></label>
     <button type="button" data-del>刪除這項</button>`;
   d.querySelectorAll("[data-k]").forEach(i=>i.value = x[i.dataset.k] || "");
+  fePrice2(d, x);
   d.querySelector("[data-del]").onclick = ()=>{ d.remove(); feTireCount(); };
   fePic(d, x.image);
-  feFold(d, "name", "新輪胎", v=>[v("size"), priceText(v("price"))].filter(Boolean).join("・"));
+  feFold(d, "name", "新輪胎", v=>[v("size"), priceText(v("price")), v("from2") && `${v("from2")} 起 ${priceText(v("price2"))}`].filter(Boolean).join("・"));
   $("feTires").append(d); feTireCount();
 }
 function feTireCount(){ $("feAddTire").hidden = $("feTires").children.length >= 20; }

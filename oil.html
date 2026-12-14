@@ -196,7 +196,7 @@ footer .copy{display:block;margin-top:10px;font-size:13px;color:#8a8f9c}
 <script src="assets/map.js?v=2"></script>
 <script src="assets/news.js"></script>
 <script src="assets/cookie.js"></script>
-<script src="assets/products.js"></script>
+<script src="assets/products.js?v=2"></script>
 <script>
 const $=i=>document.getElementById(i);
 /* 電話、地圖用後台存的資料 */
@@ -240,11 +240,11 @@ function pickShow(){
     const flag=x.id==="rh550",card=make("div",flag?"rec flag":"rec"),row=make("div","row1"),info=make("div"),img=new Image();
     img.src=productImage(x.image)||"icons/logo-wide.png?v=4"; img.alt="";
     if(flag) info.append(make("span","tag","旗艦推薦"));
-    const cost=make("p","cost",priceText(x.price));
-    if(String(x.price||"").trim()) cost.append(make("small","","（含工資）"));
+    const cost=make("p","cost",priceText(livePrice(x)));
+    if(String(livePrice(x)||"").trim()) cost.append(make("small","","（含工資）"));
     info.append(make("h3","",x.name),cost); row.append(img,info);
     /* 旗艦款用展示圖（圖裡已寫品名和 $500）；後台改價後就回到一般卡片，避免圖上價格不對 */
-    if(flag&&String(x.price).trim()==="500"){
+    if(flag&&String(livePrice(x)).trim()==="500"){
       img.src="assets/oil/rh550-hero-2.jpg"; img.alt=x.name+" $500（含工資）"; img.width=1200; img.height=1602; img.className="poster"; row.replaceChildren(img);
     }
     const acts=make("div","acts"),go=make("a","","查看詳情"),nav=make("a","","導航到店");

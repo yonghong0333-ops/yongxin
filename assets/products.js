@@ -11,6 +11,9 @@ const PRODUCTS_DEFAULT=[
 const productImage=v=>typeof v==="string"&&!/["'<>\s]|\.\./.test(v)&&/^(assets\/oil\/|https:\/\/raw\.githubusercontent\.com\/yonghong0333-ops\/yongxin\/images\/|https:\/\/vuffwrcaanoiaymibofm\.supabase\.co\/storage\/v1\/object\/public\/site-images\/)/.test(v)?v:"";
 /* 只填數字就自動加上 $ */
 const priceText=v=>{const p=String(v||"").trim();return !p?"價格請洽詢":/^[\d,]+$/.test(p)?"$"+p:p};
+/* 有設定改價日期的話，台灣時間到了那天起改用新價格 */
+const priceDue=x=>!!(x.price2&&x.from2&&new Date(Date.now()+8*3600e3).toISOString().slice(0,10)>=x.from2);
+const livePrice=x=>priceDue(x)?x.price2:x.price;
 /* 舊資料沒有詳細內容欄位時，用內建的規格 */
 const productDetail=x=>x.detail!==undefined?x.detail:((PRODUCTS_DEFAULT.find(p=>p.id===x.id)||{}).detail||"");
 const productPoints=x=>x.points!==undefined?x.points:((PRODUCTS_DEFAULT.find(p=>p.id===x.id)||{}).points||"");
