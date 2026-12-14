@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
+<script>if(new URLSearchParams(location.search).get("id")==="rh550"){document.documentElement.classList.add("fs");var t=document.querySelector('meta[name=theme-color]');if(t)t.content="#000000"}</script>
 <title>商品｜永鑫車業</title>
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/tab-32.png?v=8">
 <link rel="icon" type="image/png" sizes="192x192" href="/icons/tab-192.png?v=8">
@@ -155,6 +156,74 @@ main.pd{max-width:none;padding:0;color:#1d1d1f}
 @media(prefers-reduced-motion:reduce){.pd .in{animation:none}}
 @keyframes rise{from{opacity:0;transform:translateY(46px) scale(.94)}}
 @media(prefers-reduced-motion:reduce){#img{animation:none}}
+
+/* ===== 旗艦深色版：只對 id=rh550 生效 ===== */
+.fsx,.fsbar{display:none}
+.fs{background:#000;color-scheme:dark}
+.fs body{background:#000;color:#f5f5f7}
+.fs .top{background:#000;box-shadow:0 3px 14px rgba(215,15,28,.35)}
+.fs #menu i{background:#fff}
+.fs #nav{background:#1c1c1e;color:#f5f5f7}
+.fs .view a:not(.pill),.fs .view button:not(.pill){border-bottom-color:#2c2c2e}
+.fs .pill.user{background:#1c1c1e}
+.fs main.pd{color:#f5f5f7;padding-bottom:76px}
+.fs .pd .hero{position:relative;overflow:hidden;background:#000;padding-bottom:64px}
+.fs .pd .hero::before{content:"";position:absolute;top:0;left:50%;width:min(88vw,520px);height:78%;transform:translateX(-50%);background:linear-gradient(rgba(255,255,255,.5),rgba(190,200,255,.16) 55%,transparent);clip-path:polygon(40% 0,60% 0,100% 100%,0 100%);filter:blur(14px);pointer-events:none}
+.fs .pd .hero>*{position:relative}
+.fs .pd .up{background:transparent;border-color:#f5f5f7;color:#f5f5f7}
+.fs .pd .eyebrow{color:#a1a1a6}
+.fs .pd h1{background:linear-gradient(100deg,#fff 35%,#ff4b57);-webkit-background-clip:text;background-clip:text;color:transparent}
+.fs .stage{position:relative;isolation:isolate;max-width:540px;margin:18px auto 0;background:radial-gradient(52% 50% at 50% 46%,#e7e9f6 0%,#4a4e68 52%,#000 100%)}
+.fs #img{margin:0 auto}
+.fs #price{color:#f5f5f7}
+.fs #price small{color:#a1a1a6}
+.fs #buy{box-shadow:0 0 0 1px rgba(255,255,255,.12),0 10px 40px rgba(215,15,28,.55)}
+.fs .fsx{display:block;text-align:center}
+.fs .pd .fsa{background:#000;padding:110px 22px 90px}
+.fsa .kicker{font-size:17px;font-weight:700;color:#ff4b57;letter-spacing:.08em}
+.fs .pd .fsa h2{font-size:clamp(44px,13vw,84px);line-height:1.15;margin-top:12px;background:linear-gradient(180deg,#fff,#8e8e93);-webkit-background-clip:text;background-clip:text;color:transparent}
+.fsa p{max-width:520px;margin:22px auto 0;font-size:21px;font-weight:700;color:#a1a1a6;line-height:1.6}
+.fs .pd .hl{background:#0b0b0f}
+.fs #points li{background:#1c1c1e}
+.fs #points b{background:linear-gradient(100deg,#fff,#ff4b57);-webkit-background-clip:text;background-clip:text;color:transparent}
+.fs #points span{color:#a1a1a6}
+.fs .pd .story{background:#000;padding-top:90px;padding-bottom:100px}
+.fs .story p{color:#6e6e73;font-size:clamp(26px,7vw,36px);line-height:1.5;margin-bottom:64px}
+.fs .story p:last-child{color:#f5f5f7;margin-bottom:0}
+.fs .pd .fsb{background:#0b0b0f;padding:90px 22px}
+.fsb .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:560px;margin:26px auto 0}
+.fsb .grid div{background:#1c1c1e;border-radius:26px;padding:28px 16px}
+.fsb .grid div:last-child{grid-column:1/-1}
+.fsb small{display:block;font-size:14px;font-weight:700;color:#a1a1a6}
+.fsb .grid b{display:block;margin-top:6px;font-size:clamp(24px,7vw,32px);line-height:1.25;font-weight:900;background:linear-gradient(100deg,#fff,#ff4b57);-webkit-background-clip:text;background-clip:text;color:transparent}
+.fs .pd .close{background:#000}
+.fs #spin{border-color:#2c2c2e;isolation:isolate;background:radial-gradient(52% 50% at 50% 46%,#e7e9f6 0%,#4a4e68 52%,#000 100%)}
+.fs #zoom{mix-blend-mode:multiply}
+.fs .hint{color:#6e6e73}
+.fs .pd .visc{background:#000;padding-top:110px;padding-bottom:110px}
+.fs .pd .fsc{background:#0b0b0f;padding:100px 22px}
+.fsc .card{background:#1c1c1e;border-radius:26px;padding:30px 24px;max-width:560px;margin:14px auto 0}
+.fsc .card b{display:block;font-size:34px;font-weight:900;color:#ff4b57}
+.fsc .card span{display:block;margin-top:6px;font-size:18px;font-weight:700;color:#a1a1a6}
+.fsc>p{max-width:560px;margin:26px auto 0;font-size:20px;font-weight:700;color:#f5f5f7}
+.fs .pd .fsd{background:#000;padding:110px 22px}
+.fsd b{display:block;font-size:clamp(68px,22vw,120px);line-height:1.1;font-weight:900;background:linear-gradient(180deg,#fff,#ff4b57);-webkit-background-clip:text;background-clip:text;color:transparent}
+.fsd span{display:block;max-width:440px;margin:8px auto 0;font-size:19px;font-weight:700;color:#a1a1a6;line-height:1.7}
+.fsd small{display:block;margin-top:30px;font-size:13px;color:#6e6e73}
+.fs .pd .why{background:#0b0b0f}
+.fs .why li{background:#1c1c1e}
+.fs .why b{color:#ff4b57}
+.fs .why span,.fs .steps span{color:#a1a1a6}
+.fs .pd .steps{background:#000}
+.fs .steps li{border-color:#2c2c2e}
+.fs .steps li::before{background:#f5f5f7;color:#000}
+.fs .pd .more{background:#0b0b0f}
+.fs #more li{background:#1c1c1e}
+.fs #more b{color:#f5f5f7}
+.fs .fsbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30;align-items:center;gap:12px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:rgba(20,20,22,.8);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:1px solid #2c2c2e;transform:translateY(110%);transition:transform .35s}
+.fs .fsbar.on{transform:none}
+.fsbar span{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fsbar a{flex:none;padding:10px 20px;border-radius:999px;background:var(--red);color:#fff;font-weight:700}
 </style>
 </head>
 <body>
@@ -184,15 +253,30 @@ main.pd{max-width:none;padding:0;color:#1d1d1f}
    <a class="up" href="/oils">‹ 油品</a>
    <p class="eyebrow" id="name"></p>
    <h1 id="head"></h1>
-   <img id="img" alt="">
+   <div class="stage"><img id="img" alt=""></div>
    <p id="price"></p>
     <a id="buy" data-map href="#" target="_blank" rel="noopener">帶我去店裡購買</a>
+  </section>
+  <section class="fsx fsa">
+   <p class="kicker">旗艦等級</p>
+   <h2>最高級的 5W50。</h2>
+   <p>PAO ＋ 酯類全合成，是店裡最高階的一支油。</p>
   </section>
   <section class="hl" id="hlBox">
    <h2>看這裡，畫重點。</h2>
    <ul id="points"></ul>
   </section>
   <section class="story" id="story"></section>
+  <section class="fsx fsb">
+   <h2>規格一覽。</h2>
+   <div class="grid">
+    <div><small>基礎油</small><b>PAO ＋ 酯類</b></div>
+    <div><small>種類</small><b>全合成</b></div>
+    <div><small>黏度</small><b>5W-50</b></div>
+    <div><small>規格</small><b>SN ／ JASO MA2</b></div>
+    <div><small>包裝</small><b>鐵罐</b></div>
+   </div>
+  </section>
   <section class="close">
    <h2>瓶身近看。</h2>
    <div id="spin" tabindex="0" role="slider" aria-label="左右轉動瓶身" aria-valuemin="-45" aria-valuemax="45" aria-valuenow="0"><img id="zoom" alt="" loading="lazy" draggable="false"></div>
@@ -203,6 +287,17 @@ main.pd{max-width:none;padding:0;color:#1d1d1f}
    <p><b id="vLow"></b><span>低溫流動性。W 代表冬季，數字越小，冷車時油越容易流動。</span></p>
    <p><b id="vHigh"></b><span>高溫黏度。數字越大，高溫時的油膜越厚。</span></p>
    <small>實際適用黏度請依原廠車主手冊，不確定可以到店詢問。</small>
+  </section>
+  <section class="fsx fsc">
+   <h2>兩種基礎油，一次到位。</h2>
+   <div class="card"><b>PAO</b><span>穩定耐熱。分子結構均一，高溫下不容易變質。</span></div>
+   <div class="card"><b>酯類 Ester</b><span>貼附金屬。極性分子容易附著在零件表面，冷車啟動也有保護。</span></div>
+   <p>搭配起來，寬廣的溫度範圍都顧得到。</p>
+  </section>
+  <section class="fsx fsd">
+   <b>MA2</b>
+   <span>JASO MA2 是機車濕式離合器專用的規格，離合器接合俐落，不容易打滑。</span>
+   <small>實際適用請依原廠車主手冊，不確定可以到店詢問。</small>
   </section>
   <section class="why">
    <h2>定期換油，差在哪？</h2>
@@ -227,6 +322,7 @@ main.pd{max-width:none;padding:0;color:#1d1d1f}
  </div>
  <div class="hero" id="none" hidden><h1>找不到這個商品</h1><a class="up" href="/oils">‹ 回油品</a></div>
 </main>
+ <div class="fsbar" id="fsbar"><span id="fsName"></span><a data-map href="#" target="_blank" rel="noopener">帶我去店裡購買</a></div>
 <script src="assets/map.js"></script>
 <script src="assets/news.js"></script>
 <script src="assets/products.js"></script>
@@ -252,7 +348,7 @@ function goods(d){
   const x=list.find((n,i)=>n&&n.name&&(n.id||"p"+i)===id);
   $("post").hidden=!x; $("none").hidden=!!x;
   if(!x) return;
-  document.title=x.name+"｜永鑫車業";
+  document.title=x.name+"｜永鑫車業"; $("fsName").textContent=x.name;
   $("img").src=productImage(x.image)||"icons/logo-wide.png?v=4"; $("img").alt=$("name").textContent=x.name;
   $("price").textContent=priceText(x.price);
   if(String(x.price||"").trim()){const w=document.createElement("small");w.textContent="（含工資）";$("price").append(w)}
@@ -308,6 +404,10 @@ if(cached) goods(cached);
 if("IntersectionObserver" in window){
   const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}}),{threshold:.08});
   document.querySelectorAll("#post>section:not(.hero)").forEach(e=>io.observe(e));
+}
+
+if(document.documentElement.classList.contains("fs")&&"IntersectionObserver" in window){
+  new IntersectionObserver(es=>$("fsbar").classList.toggle("on",!es[0].isIntersecting&&es[0].boundingClientRect.top<0)).observe($("buy"));
 }
 loadSite().then(d=>{if(d) links(d); goods(d||cached)});
 </script>
