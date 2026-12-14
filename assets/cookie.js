@@ -15,7 +15,7 @@ document.head.insertAdjacentHTML("beforeend",`<style>
 </style>`);
 const box=document.createElement("section");
 box.className="ck"; box.setAttribute("aria-label","Cookie 使用同意");
-box.innerHTML=`<b>🍪 允許使用 Cookie？</b><p>我們用 Cookie 與瀏覽器儲存功能來保持登入、讓網頁開得更快。</p><div><button type="button" data-v="need">僅必要</button><button type="button" data-v="all">允許</button></div>`;
+box.innerHTML=`<b>允許使用 Cookie？</b><p>我們用 Cookie 與瀏覽器儲存功能來保持登入、讓網頁開得更快。</p><div><button type="button" data-v="need">僅必要</button><button type="button" data-v="all">允許</button></div>`;
 box.addEventListener("click",e=>{
   const b=e.target.closest("button"); if(!b) return;
   try{localStorage.setItem("yx_cookie",b.dataset.v)}catch(e){}
