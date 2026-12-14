@@ -11,6 +11,8 @@ const PRODUCTS_DEFAULT=[
 const SPIN_FRAMES={
   "assets/oil/sym-m300.jpg":["assets/oil/sym-m300.jpg","assets/oil/sym-m300-side.jpg","assets/oil/sym-m300-back.jpg","assets/oil/sym-m300-grip.jpg"]
 };
+/* 有立體瓶身資料的商品：連續轉動不跳格；載入失敗就用上面的四張照片 */
+const SPIN_3D={"assets/oil/sym-m300.jpg":"assets/oil/sym-m300-3d.json"};
 /* 只接受內建照片與自己儲存區的圖片 */
 const productImage=v=>typeof v==="string"&&!/["'<>\s]|\.\./.test(v)&&/^(assets\/oil\/|https:\/\/raw\.githubusercontent\.com\/yonghong0333-ops\/yongxin\/images\/|https:\/\/vuffwrcaanoiaymibofm\.supabase\.co\/storage\/v1\/object\/public\/site-images\/)/.test(v)?v:"";
 /* 只填數字就自動加上 $ */
