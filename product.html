@@ -261,7 +261,7 @@ footer .copy{display:block;margin-top:10px;font-size:13px;color:#8a8f9c}
 .fs footer .addr{color:#f5f5f7}
 .fs footer nav a[data-tel]{background:#2c2c2e}
 /* ===== SYM 8200+ 金黑版：只對 id=sym8200 生效（html.gd），配色取自海報 ===== */
-.gd{--gold:#D4A94F;--gold-hi:#F0CF7A;--gold-lo:#8A6A24;--gtext:#EDEAE2;--muted:#9A9AA2;--bg0:#0A0A0B;--bg1:#141416;--card:#1C1C20;--gline:#2A2A30;--gold-grad:linear-gradient(135deg,#8A6A24,#D4A94F 45%,#F0CF7A 60%,#D4A94F);--gold-spot:radial-gradient(ellipse 66% 58% at 50% 46%,#f6e9c4 0%,#b58f3d 48%,#0A0A0B 100%);color-scheme:dark;background:#0A0A0B}
+.gd{--gold:#D4A94F;--gold-hi:#F0CF7A;--gold-lo:#8A6A24;--gtext:#EDEAE2;--muted:#9A9AA2;--bg0:#0A0A0B;--bg1:#141416;--card:#1C1C20;--gline:#2A2A30;--gold-grad:linear-gradient(135deg,#8A6A24,#D4A94F 45%,#F0CF7A 60%,#D4A94F);color-scheme:dark;background:#0A0A0B}
 .gd body,.gd .page{background:var(--bg0);color:var(--gtext)}
 .gd .top{background:var(--bg0);border-bottom-color:var(--gold);box-shadow:0 3px 18px rgba(212,169,79,.25)}
 .gd #menu i{background:var(--gtext)}
@@ -286,9 +286,8 @@ footer .copy{display:block;margin-top:10px;font-size:13px;color:#8a8f9c}
 .gd #points span,.gd .why span,.gd .steps span{color:var(--muted)}
 .gd .story p{color:#8a8a92}
 .gd .story p:last-child{color:var(--gtext)}
-.gd #spin{border-color:var(--gline);isolation:isolate;background:var(--gold-spot)}
-.gd #zoom{mix-blend-mode:multiply}
-.gd #spin::after{background:radial-gradient(closest-side,rgba(240,207,122,.25),transparent)}
+.gd #spin{border-color:var(--gline);background:var(--bg0)}
+.gd #spin::after{background:radial-gradient(closest-side,rgba(255,255,255,.16),transparent)}
 .gd .hint{color:#6e6e73}
 .gd .visc b{background:linear-gradient(180deg,#fff,#D4A94F);-webkit-background-clip:text;background-clip:text;color:transparent}
 .gd .visc span{color:#b8b8be}
@@ -296,9 +295,8 @@ footer .copy{display:block;margin-top:10px;font-size:13px;color:#8a8f9c}
 .gd .why b{color:var(--gold-hi)}
 .gd .steps li{border-color:var(--gline)}
 .gd .steps li::before{background:var(--gold-grad);color:var(--bg0)}
-.gd #more li{background:var(--card);border:1px solid var(--gline);position:relative;isolation:isolate;overflow:hidden}
-.gd #more li::before{content:"";position:absolute;left:0;right:0;top:0;height:240px;z-index:-1;background:radial-gradient(ellipse 62% 56% at 50% 46%,#f6e9c4 0,#b58f3d 50%,transparent 100%);pointer-events:none}
-.gd #more img{mix-blend-mode:multiply}
+.gd #more li{background:var(--bg0);border:1px solid var(--gline)}
+.gd #more img{mix-blend-mode:normal}
 .gd #more b{color:var(--gtext)}
 .gd #more span{color:var(--gold-hi)}
 .gd footer{background:var(--bg0);border-top-color:var(--gold);color:var(--muted)}
@@ -454,7 +452,7 @@ const openNav=o=>{n.classList.toggle("open",o);m.setAttribute("aria-expanded",o)
 m.onclick=e=>{e.stopPropagation();openNav(!n.classList.contains("open"))};
 document.addEventListener("click",e=>{if(!e.target.closest("#nav")||e.target.closest(".main>a:not(#acctBtn)"))openNav(false)});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")openNav(false)});
-const FS=document.documentElement.classList.contains("fs"), kc=new Map();
+const FS=document.documentElement.classList.contains("fs"), kc=new Map(), KN=FS||document.documentElement.classList.contains("gd");
 /* 把商品圖的白底去掉（只對 rh550 頁；失敗就用原圖） */
 const knock=src=>kc.get(src)||(kc.set(src,new Promise(res=>{
   const i=new Image(); i.crossOrigin="anonymous";
@@ -505,7 +503,7 @@ function goods(d){
     spinModel=true;
     mountSpin3D($("spin"),SPIN_3D[orig]).then(m=>{if(!m) return; spinModel=m; $("zoom").hidden=true; m.draw(spinAngle)}).catch(()=>{});
   }
-  if(FS)knock(orig).then(r=>$("zoom").src=r); else $("zoom").src=orig; $("zoom").alt=x.name+" 瓶身";
+  if(KN)knock(orig).then(r=>$("zoom").src=r); else $("zoom").src=orig; $("zoom").alt=x.name+" 瓶身";
   const v=(x.name+" "+productPoints(x)).match(/(\d+W)[-\/ ]?(\d{2,3})/i);
   $("visc").hidden=!v; if(v){$("vLow").textContent=v[1].toUpperCase(); $("vHigh").textContent=v[2]}
   const others=list.map((n,i)=>({n,i})).filter(o=>o.n&&o.n.name&&o.n!==x);
@@ -513,7 +511,7 @@ function goods(d){
   $("more").replaceChildren(...others.map(({n,i})=>{
     const li=document.createElement("li"), a=document.createElement("a"), img=new Image();
     a.href="/product?id="+encodeURIComponent(n.id||"p"+i);
-    {const u=productImage(n.image)||"icons/logo-wide.png?v=4"; if(FS&&(/yebahva-gear/.test(u)||/YEBAHVA/i.test(n.name||"")))img.src="assets/oil/yebahva-gear-black.jpg"; else if(FS)knock(u).then(r=>img.src=r); else img.src=u} img.alt=""; img.loading="lazy";
+    {const u=productImage(n.image)||"icons/logo-wide.png?v=4"; if(KN&&(/yebahva-gear/.test(u)||/YEBAHVA/i.test(n.name||"")))img.src="assets/oil/yebahva-gear-black.jpg"; else if(KN)knock(u).then(r=>img.src=r); else img.src=u} img.alt=""; img.loading="lazy";
     a.append(img,el("b",n.name),el("span",priceText(livePrice(n)))); li.append(a); return li;
   }));
 }
