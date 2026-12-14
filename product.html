@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
-<script>if(new URLSearchParams(location.search).get("id")==="rh550"){document.documentElement.classList.add("fs");var t=document.querySelector('meta[name=theme-color]');if(t)t.content="#000000"}</script>
+<script>(function(){var id=new URLSearchParams(location.search).get("id"),h=document.documentElement,t=document.querySelector('meta[name=theme-color]');if(id==="rh550"){h.classList.add("fs");if(t)t.content="#000000"}else if(id==="sym8200"){h.classList.add("gd");if(t)t.content="#0A0A0B"}})()</script>
 <title>商品｜永鑫車業</title>
 <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg?v=16">
 <link rel="shortcut icon" href="/favicon.ico?v=16">
@@ -260,6 +260,52 @@ footer .copy{display:block;margin-top:10px;font-size:13px;color:#8a8f9c}
 .fs footer{background:#000;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 .fs footer .addr{color:#f5f5f7}
 .fs footer nav a[data-tel]{background:#2c2c2e}
+/* ===== SYM 8200+ 金黑版：只對 id=sym8200 生效（html.gd），配色取自海報 ===== */
+.gd{--gold:#D4A94F;--gold-hi:#F0CF7A;--gold-lo:#8A6A24;--gtext:#EDEAE2;--muted:#9A9AA2;--bg0:#0A0A0B;--bg1:#141416;--card:#1C1C20;--gline:#2A2A30;--gold-grad:linear-gradient(135deg,#8A6A24,#D4A94F 45%,#F0CF7A 60%,#D4A94F);--gold-spot:radial-gradient(ellipse 66% 58% at 50% 46%,#f6e9c4 0%,#b58f3d 48%,#0A0A0B 100%);color-scheme:dark;background:#0A0A0B}
+.gd body,.gd .page{background:var(--bg0);color:var(--gtext)}
+.gd .top{background:var(--bg0);border-bottom-color:var(--gold);box-shadow:0 3px 18px rgba(212,169,79,.25)}
+.gd #menu i{background:var(--gtext)}
+.gd #nav{background:var(--bg1);color:var(--gtext);border-bottom:1px solid var(--gline)}
+.gd .view a:not(.pill),.gd .view button:not(.pill){border-bottom-color:var(--gline)}
+.gd .pill{background:var(--gold-grad);color:var(--bg0)}
+.gd .pill.user{background:var(--bg1);color:var(--gold-hi);border-color:var(--gold)}
+.gd main.pd{color:var(--gtext)}
+.gd .pd .hero{background:var(--bg0)}
+.gd .pd .up{background:transparent;border-color:var(--gold);color:var(--gold-hi)}
+.gd .pd .eyebrow{color:var(--muted)}
+.gd .pd h1{background:linear-gradient(100deg,#C9CCD2 20%,#F0CF7A 70%,#D4A94F);-webkit-background-clip:text;background-clip:text;color:transparent}
+.gd .stage{position:relative;isolation:isolate;max-width:540px;margin:18px auto 0;background:var(--gold-spot)}
+.gd #img{margin:0 auto;mix-blend-mode:multiply}
+.gd #price{color:var(--gtext)}
+.gd #price small{color:var(--muted)}
+.gd #buy{background:var(--gold-grad);color:var(--bg0);box-shadow:0 0 0 1px rgba(240,207,122,.5) inset,0 10px 36px rgba(212,169,79,.35)}
+.gd .pd .hl,.gd .pd .visc,.gd .pd .steps{background:var(--bg1)}
+.gd .pd .story,.gd .pd .close,.gd .pd .why,.gd .pd .more{background:var(--bg0)}
+.gd #points li,.gd .why li{background:var(--card);border:1px solid var(--gline)}
+.gd #points b{background:linear-gradient(100deg,#F0CF7A,#B58F3D);-webkit-background-clip:text;background-clip:text;color:transparent}
+.gd #points span,.gd .why span,.gd .steps span{color:var(--muted)}
+.gd .story p{color:#8a8a92}
+.gd .story p:last-child{color:var(--gtext)}
+.gd #spin{border-color:var(--gline);isolation:isolate;background:var(--gold-spot)}
+.gd #zoom{mix-blend-mode:multiply}
+.gd #spin::after{background:radial-gradient(closest-side,rgba(240,207,122,.25),transparent)}
+.gd .hint{color:#6e6e73}
+.gd .visc b{background:linear-gradient(180deg,#fff,#D4A94F);-webkit-background-clip:text;background-clip:text;color:transparent}
+.gd .visc span{color:#b8b8be}
+.gd .visc small{color:#6e6e73}
+.gd .why b{color:var(--gold-hi)}
+.gd .steps li{border-color:var(--gline)}
+.gd .steps li::before{background:var(--gold-grad);color:var(--bg0)}
+.gd #more li{background:var(--card);border:1px solid var(--gline);position:relative;isolation:isolate;overflow:hidden}
+.gd #more li::before{content:"";position:absolute;left:0;right:0;top:0;height:240px;z-index:-1;background:radial-gradient(ellipse 62% 56% at 50% 46%,#f6e9c4 0,#b58f3d 50%,transparent 100%);pointer-events:none}
+.gd #more img{mix-blend-mode:multiply}
+.gd #more b{color:var(--gtext)}
+.gd #more span{color:var(--gold-hi)}
+.gd footer{background:var(--bg0);border-top-color:var(--gold);color:var(--muted)}
+.gd footer .addr{color:var(--gtext)}
+.gd footer .copy{color:#6e6e73}
+.gd footer nav a{background:var(--card);color:var(--gold-hi)}
+.gd footer nav a[data-map]{background:var(--gold-grad);color:var(--bg0)}
 /* 頁面轉場：換頁時淡入＋輕微上滑，頂部列固定不動 */
 @view-transition{navigation:auto}
 .top{view-transition-name:site-top}
