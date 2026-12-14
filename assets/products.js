@@ -7,6 +7,10 @@ const PRODUCTS_DEFAULT=[
   {id:"m300",points:"SYM OIL：三陽品牌機油\n15W40：礦物機油，日常保養實在\n0.8L：小包裝，換油剛剛好\nJASO MA2：機車四行程機油規格，API SL",detail:"三陽車主的日常保養好夥伴。\n\nSYM OIL M300，15W40 黏度，API SL、JASO MA2 規格，0.8L 小包裝，速克達換油剛剛好。\n\n價格親民，定期保養沒負擔！",name:"三陽礦物機油 15W40",price:"",image:"assets/oil/sym-m300.jpg"},
   {id:"sym8200",points:"合成機油：SYM OIL 4F 8200+\n5W40：冷車啟動與高溫運轉兼顧\n1L：鐵罐包裝\nJASO MA2：機車四行程機油規格",detail:"升級合成機油，騎起來更有感。\n\nSYM OIL 4F 8200+，5W40 黏度、JASO MA2 規格，1L 鐵罐裝。冷車好啟動，高溫有保護。\n\n想給愛車好一點，就選它！",name:"SYM 4F 8200+ 5W-40",price:"",image:"assets/oil/sym-8200.jpg"}
 ];
+/* 有四面照片的商品可以整圈轉（順序：正面、刻度側、背面、握把側）；後台換掉主圖就不套用 */
+const SPIN_FRAMES={
+  "assets/oil/sym-m300.jpg":["assets/oil/sym-m300.jpg","assets/oil/sym-m300-side.jpg","assets/oil/sym-m300-back.jpg","assets/oil/sym-m300-grip.jpg"]
+};
 /* 只接受內建照片與自己儲存區的圖片 */
 const productImage=v=>typeof v==="string"&&!/["'<>\s]|\.\./.test(v)&&/^(assets\/oil\/|https:\/\/raw\.githubusercontent\.com\/yonghong0333-ops\/yongxin\/images\/|https:\/\/vuffwrcaanoiaymibofm\.supabase\.co\/storage\/v1\/object\/public\/site-images\/)/.test(v)?v:"";
 /* 只填數字就自動加上 $ */

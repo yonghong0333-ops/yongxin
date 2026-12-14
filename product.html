@@ -430,6 +430,7 @@ const knock=src=>kc.get(src)||(kc.set(src,new Promise(res=>{
   i.src=src;
 })),kc.get(src));
 const id=new URLSearchParams(location.search).get("id");
+let spinFrames=null;
 function goods(d){
   const list=d&&Array.isArray(d.products)?d.products:PRODUCTS_DEFAULT;
   const x=list.find((n,i)=>n&&n.name&&(n.id||"p"+i)===id);
@@ -451,6 +452,8 @@ function goods(d){
     const m=line.match(/^(.+?)[：:](.*)$/), li=document.createElement("li");
     li.append(el("b",m?m[1]:line),el("span",m?m[2]:"")); return li;
   }));
+  spinFrames=(!FS&&SPIN_FRAMES[orig])||null;
+  if(spinFrames) spinFrames.forEach(u=>{new Image().src=u});
   if(FS)knock(orig).then(r=>$("zoom").src=r); else $("zoom").src=orig; $("zoom").alt=x.name+" 瓶身";
   const v=(x.name+" "+productPoints(x)).match(/(\d+W)[-\/ ]?(\d{2,3})/i);
   $("visc").hidden=!v; if(v){$("vLow").textContent=v[1].toUpperCase(); $("vHigh").textContent=v[2]}
@@ -471,10 +474,20 @@ if(cached) goods(cached);
   const box=$("spin"), img=$("zoom"), MAX=45;
   const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
   let angle=0, from=null, idle=0, t=0, seen=false;
-  const draw=()=>{img.style.transform=`rotateY(${angle}deg)`;box.setAttribute("aria-valuenow",Math.round(angle))};
-  const clamp=v=>Math.max(-MAX,Math.min(MAX,v));
+  /* 有四面照片：每 90 度換一張，整圈轉；只有一張：左右擺動 */
+  const draw=()=>{
+    let turn=angle;
+    if(spinFrames){
+      const q=Math.round(angle/90), u=spinFrames[((q%4)+4)%4]; turn=(angle-q*90)*.7;
+      if(img.getAttribute("src")!==u) img.src=u;
+    }
+    img.style.transform=`rotateY(${turn}deg)`;
+    const now=spinFrames?Math.round(((angle%360)+360)%360):Math.round(angle);
+    box.setAttribute("aria-valuemin",spinFrames?0:-MAX); box.setAttribute("aria-valuemax",spinFrames?360:MAX); box.setAttribute("aria-valuenow",now);
+  };
+  const clamp=v=>spinFrames?v:Math.max(-MAX,Math.min(MAX,v));
   box.addEventListener("pointerdown",e=>{from={x:e.clientX,a:angle};box.setPointerCapture(e.pointerId)});
-  box.addEventListener("pointermove",e=>{if(from){angle=clamp(from.a+(e.clientX-from.x)*.45);draw()}});
+  box.addEventListener("pointermove",e=>{if(from){angle=clamp(from.a+(e.clientX-from.x)*(spinFrames?.9:.45));draw()}});
   const end=()=>{if(from){from=null;idle=Date.now()+2500}};
   box.addEventListener("pointerup",end); box.addEventListener("pointercancel",end);
   box.addEventListener("keydown",e=>{const k={ArrowLeft:-10,ArrowRight:10}[e.key];if(k){e.preventDefault();angle=clamp(angle+k);idle=Date.now()+2500;draw()}});
@@ -482,7 +495,7 @@ if(cached) goods(cached);
   let last=0;
   const tick=now=>{
     const dt=Math.min(.05,(now-last)/1000); last=now;
-    if(seen&&!from&&!still&&Date.now()>idle){t+=dt;angle+=(Math.sin(t*.9)*28-angle)*Math.min(1,dt*4);draw()}
+    if(seen&&!from&&!still&&Date.now()>idle){t+=dt;if(spinFrames)angle+=dt*40;else angle+=(Math.sin(t*.9)*28-angle)*Math.min(1,dt*4);draw()}
     requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
