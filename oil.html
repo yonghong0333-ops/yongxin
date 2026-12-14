@@ -262,7 +262,7 @@ function pickShow(){
     info.append(make("h3","",x.name),cost); row.append(img,info);
     /* 旗艦款用展示圖（已去掉圖上的價格） */
     if(flag){
-      img.src="assets/oil/rh550-hero-3.jpg"; img.alt=x.name; img.width=1200; img.height=1602; img.className="poster"; row.replaceChildren(img);
+      img.src="assets/oil/rh550-hero-4.jpg"; img.alt=x.name; img.width=1086; img.height=1448; img.className="poster"; row.replaceChildren(img);
     }
     const acts=make("div","acts"),go=make("a","","查看詳情"),nav=make("a","","導航到店");
     go.href="/product?from=oil&id="+encodeURIComponent(x.id);

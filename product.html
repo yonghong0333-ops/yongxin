@@ -261,6 +261,19 @@ footer .copy{display:block;margin-top:10px;font-size:13px;color:#8a8f9c}
 .fs footer .addr{color:#f5f5f7}
 .fs footer nav a[data-tel]{background:#2c2c2e}
 #price:empty,#more span:empty{display:none}
+/* rh550 首圖「解鎖」：一開始暗著，往下滑漸亮，閃暗一下後全亮 */
+.lock{display:none}
+.fs .pd .hero{overflow:visible}
+.fs .track .stage{position:sticky;top:calc(76px + env(safe-area-inset-top));max-width:min(560px,calc((100vh - 110px)*.75))}
+.fs .track::after{content:"";display:block;height:38vh}
+.fs #img{animation:none;filter:brightness(.07)}
+.fs #img.lit{animation:unlock .9s linear both}
+@keyframes unlock{0%{filter:brightness(.8)}18%,34%{filter:brightness(.05)}58%{filter:brightness(1.35)}100%{filter:brightness(1)}}
+.fs .lock{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#f5f5f7;font-size:15px;font-weight:700;letter-spacing:.12em;pointer-events:none;transition:opacity .2s}
+.lock svg{width:54px;height:54px}
+.lock span{animation:nudge 1.4s ease-in-out infinite}
+@keyframes nudge{50%{transform:translateY(6px)}}
+@media(prefers-reduced-motion:reduce){.fs #img,.fs #img.lit{animation:none;filter:none}.fs .lock,.fs .track::after{display:none}}
 /* 容量切換：同一支油有不同容量時，在首圖下方切換 */
 .sizes{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:18px}
 .sizes span{font-weight:700;color:#6e6e73;margin-right:4px}
@@ -364,7 +377,7 @@ footer .copy{display:block;margin-top:10px;font-size:13px;color:#8a8f9c}
    <a class="up" href="/oils">‹ 油品</a>
    <p class="eyebrow" id="name"></p>
    <h1 id="head"></h1>
-   <div class="stage"><img id="img" alt=""></div>
+   <div class="track"><div class="stage"><img id="img" alt=""><div class="lock" id="lock" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/></svg><span>往下滑解鎖</span></div></div></div>
    <nav class="sizes" id="sizes" aria-label="選擇容量" hidden></nav>
    <p id="price"></p>
     <a id="buy" data-map href="#" target="_blank" rel="noopener">帶我去店裡購買</a>
@@ -499,7 +512,7 @@ function goods(d){
   $("post").hidden=!x; $("none").hidden=!!x;
   if(!x) return;
   document.title=x.name+"｜永鑫車業"; $("fsName").textContent=x.name;
-  const orig=productImage(x.image)||"icons/logo-wide.png?v=4"; $("img").src=document.documentElement.classList.contains("fs")?"assets/oil/rh550-hero-3.jpg":document.documentElement.classList.contains("gd")?"assets/oil/"+id+"-hero.jpg":orig; $("img").alt=$("name").textContent=x.name;
+  const orig=productImage(x.image)||"icons/logo-wide.png?v=4"; $("img").src=document.documentElement.classList.contains("fs")?"assets/oil/rh550-hero-4.jpg":document.documentElement.classList.contains("gd")?"assets/oil/"+id+"-hero.jpg":orig; $("img").alt=$("name").textContent=x.name;
   $("price").textContent=priceText(livePrice(x));
   if(SHOW_PRICE&&String(livePrice(x)||"").trim()){const w=document.createElement("small");w.textContent="（含工資）";$("price").append(w)}
   /* 文案第一段當大標題，其餘是完整介紹 */
@@ -574,6 +587,17 @@ if(cached) goods(cached);
   };
   requestAnimationFrame(tick);
 })();
+/* rh550 首圖解鎖：亮度跟著捲動走，滑到七成時閃一下定格全亮；滑回頂端重新上鎖 */
+if(FS){
+  const img=$("img"), lock=$("lock");
+  const unlock=()=>{
+    const p=Math.max(0,scrollY)/(innerHeight*.5);
+    lock.style.opacity=Math.max(0,1-p*4);
+    if(img.classList.contains("lit")){ if(p>.3) return; img.classList.remove("lit"); }
+    if(p>=.7) img.classList.add("lit"); else img.style.filter=`brightness(${.07+p*1.05})`;
+  };
+  addEventListener("scroll",unlock,{passive:true}); unlock();
+}
 /* 捲到哪個段落，那段就浮上來 */
 if("IntersectionObserver" in window){
   const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}}),{threshold:.08});
