@@ -13,33 +13,92 @@
 :root{--red:#d70f1c;--dark:#17181d;--line:#d5d7de;color-scheme:light}
 *{box-sizing:border-box;margin:0;padding:0}
 html{background:#fff}
-body{background:#eef0f3;color:var(--dark);min-height:100vh;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;line-height:1.7}
+body{background:#eef0f3;color:var(--dark);min-height:100vh;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;line-height:1.8;display:flex;flex-direction:column}
 a{color:inherit;text-decoration:none}img{max-width:100%;display:block}[hidden]{display:none!important}
-button,select,input{font:inherit;color:inherit}
-:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
 .top{position:sticky;top:0;z-index:35;height:calc(64px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 12px 0;display:flex;justify-content:space-between;align-items:center;background:#fff;border-bottom:3px solid var(--red);box-shadow:0 3px 10px rgba(20,22,30,.12)}
 .top .logo img{height:54px;width:auto}
-.back{display:flex;align-items:center;gap:2px;min-height:46px;padding:0 10px;font-size:17px;font-weight:700;color:var(--red)}
-.back::before{content:"‹";font-size:28px;line-height:1;margin-top:-3px}
-main{width:min(560px,100%);margin:0 auto;padding:22px 16px calc(40px + env(safe-area-inset-bottom))}
-h1{font-size:26px;margin-bottom:16px}
+:root{--bg:#eef0f3;--text:#17181d;--dock:0px}
+#nav,dialog{line-height:1.6}
+:where(#nav,dialog) button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
+#menu{width:46px;height:46px;border:0;background:none;display:grid;place-content:center;gap:5px}
+#menu i{display:block;width:26px;height:3px;border-radius:2px;background:var(--dark);transition:transform .3s,opacity .2s}
+#menu[aria-expanded="true"] i:nth-child(1){transform:translateY(8px) rotate(45deg)}
+#menu[aria-expanded="true"] i:nth-child(2){opacity:0}
+#menu[aria-expanded="true"] i:nth-child(3){transform:translateY(-8px) rotate(-45deg)}
+#nav{position:absolute;left:0;right:0;top:100%;z-index:40;background:#fff;border-radius:0 0 22px 22px;box-shadow:0 18px 34px rgba(0,0,0,.25);max-height:calc(100dvh - 64px - env(safe-area-inset-top) - var(--dock));overflow:hidden auto;opacity:0;visibility:hidden;transform:translateY(-18px);transition:opacity .25s,transform .35s cubic-bezier(.2,.8,.2,1),visibility 0s .35s}
+#nav.open{opacity:1;visibility:visible;transform:none;transition-delay:0s}
+.views{display:grid;grid-template-columns:100%;overflow:hidden}
+.view{grid-area:1/1;align-self:start;padding:8px 20px 20px;transition:transform .35s cubic-bezier(.2,.8,.2,1),visibility 0s}
+.view a:not(.pill),.view button:not(.pill){display:block;width:100%;text-align:left;padding:17px 6px;font-size:18px;font-weight:700;background:none;border:0;border-bottom:1px solid var(--line)}
+#nav:has(#acctMenu:not([hidden])) .main{transform:translateX(-100%);visibility:hidden;transition:transform .35s cubic-bezier(.2,.8,.2,1),visibility 0s .35s}
+#acctMenu[hidden]{transform:translateX(100%);visibility:hidden;transition:transform .35s cubic-bezier(.2,.8,.2,1),visibility 0s .35s}
+#acctMenu[hidden]{display:flex!important}
+#acctMenu [hidden]{display:none}
+.pill{display:flex;justify-content:center;gap:8px;width:100%;margin-top:16px;padding:14px;border:0;border-radius:999px;background:var(--red);color:#fff;font-size:18px;font-weight:700}
+.pill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill.user{background:#fff;color:var(--red);border:2px solid var(--red)}
+.pill.user::after{content:"›"}
+#acctMenu{align-self:stretch;display:flex;flex-direction:column}
+.pill.back{margin-top:auto;flex:none}
+.pill.back::before{content:"‹"}
+.pill.back::after{content:none}
+.btn{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;border-radius:12px;border:2px solid var(--dark);background:#fff;font-weight:700}
+.btn.solid{background:var(--red);border-color:var(--red);color:#fff}
+.btn.line{background:#06c755;border-color:#06c755;color:#fff}
+dialog{margin:auto;width:min(340px,calc(100% - 40px));background:#fff;color:var(--text);border:0;border-radius:16px;padding:22px}
+dialog::backdrop{background:rgba(15,16,20,.6)}
+dialog h3{font-size:21px}
+dialog input{width:100%;margin:14px 0 6px;padding:12px;font-size:17px;border:1px solid #94a3b8;border-radius:10px}
+#nickMsg{color:var(--red);font-size:14px;min-height:1.7em}
+dialog .row{display:flex;gap:10px;margin-top:12px}
+.quick{display:none}
+.quick svg,.quick img,.quick .pin{width:30px;height:30px}
+.pin{display:block;background:currentColor;-webkit-mask:url(assets/icon-pin.png) center/contain no-repeat;mask:url(assets/icon-pin.png) center/contain no-repeat}
+@media(min-width:900px){
+ .top{padding-inline:max(24px,calc((100% - 1352px)/2));justify-content:flex-start;gap:12px}
+ .quick{display:flex;gap:8px;margin-left:auto}
+ .quick a{width:48px;height:48px;border-radius:50%;display:grid;place-items:center}
+ #nav{left:auto;right:max(24px,calc((100% - 1352px)/2));width:360px}
+}
+
+html{background:#fff}
+body{background:#eef0f3;color:var(--dark);min-height:100vh;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;line-height:1.8}
+main{width:100%;max-width:560px;margin:0 auto;padding:22px 16px calc(40px + env(safe-area-inset-bottom))}
+h1{font-size:26px;line-height:1.4;margin-bottom:16px}
 .card{background:#fff;border-radius:16px;padding:18px;margin-bottom:16px;box-shadow:0 2px 8px rgba(20,22,30,.06)}
-.card h2{font-size:18px}
-.card p.hint{font-size:14px;color:#64748b;margin:2px 0 8px}
+.card h2{font-size:18px;line-height:1.5}
+.card p.hint{font-size:14px;color:#64748b;margin:2px 0 8px;line-height:1.6}
 .opt{display:flex;align-items:center;gap:12px;padding:14px 4px;border-top:1px solid var(--line);font-size:17px;cursor:pointer}
 .opt:first-of-type{border-top:0}
-.opt input{width:22px;height:22px;accent-color:var(--red);flex:none}
-.card input[type=text]{width:100%;margin:10px 0 4px;padding:12px;font-size:17px;border:1px solid #94a3b8;border-radius:10px;background:#fff}
-.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin-top:10px;border-radius:12px;border:2px solid var(--dark);background:#fff;font-weight:700;cursor:pointer}
-.btn.solid{background:var(--red);border-color:var(--red);color:#fff}
-.msg{min-height:1.6em;margin-top:6px;font-size:14px;color:#15803d}
+.opt input{width:22px;height:22px;accent-color:var(--red);flex:none;margin:0}
+.card input[type=text]{width:100%;margin:10px 0 0;padding:12px;font-size:17px;border:1px solid #94a3b8;border-radius:10px;background:#fff}
+.card .btn{flex:none;width:100%;margin-top:10px}
+.msg{min-height:0;margin-top:6px;font-size:14px;line-height:1.5;color:#15803d}
+.msg:empty{display:none}
 .msg.err{color:var(--red)}
 </style>
 </head>
 <body>
 <header class="top">
-  <a class="logo" href="/" aria-label="回首頁"><img src="assets/logo.png" alt="永鑫車業" width="162" height="54"></a>
-  <a class="back" href="/">返回</a>
+  <a class="logo" href="/"><img src="assets/logo.png" alt="永鑫車業（回首頁）"></a>
+  <div class="quick"><a data-tel href="#" aria-label="電話" title="電話"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M6.600 10.800c1.400 2.800 3.800 5.100 6.600 6.600l2.200-2.200c.3-.3.7-.4 1-.2 1.100.4 2.300.6 3.600.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.600 21 3 13.400 3 4c0-.6.4-1 1-1h3.500c.6 0 1 .4 1 1 0 1.300.2 2.500.6 3.600.1.3 0 .7-.2 1l-2.300 2.200z"/></svg></a><a data-line href="#" target="_blank" rel="noopener" aria-label="LINE" title="LINE"><img src="assets/icon-line.png" alt="" width="30" height="30"></a><a data-map href="#" target="_blank" rel="noopener" aria-label="地圖" title="地圖"><i class="pin"></i></a></div>
+  <button id="menu" aria-label="開啟選單" aria-expanded="false"><i></i><i></i><i></i></button>
+ <nav id="nav" aria-label="主選單">
+  <div class="views">
+   <div class="view main">
+    <a href="/#services">車款介紹</a><a href="/products.html">商品</a><a href="/hours.html">營業時間</a><a href="/#contact">聯絡我們</a>
+    <a data-line href="#" target="_blank" rel="noopener">LINE 諮詢</a><a data-map href="#" target="_blank" rel="noopener">帶我到店裡</a>
+    <a class="pill" id="acctBtn" href="/login.html">登入</a>
+   </div>
+   <div class="view" id="acctMenu" hidden>
+    <a href="/staff/" id="mAdmin" hidden>後台管理</a>
+    <button type="button" id="mSet">設定</button>
+    <button type="button" id="mOut">登出</button>
+    <button type="button" class="pill user back" id="mBack" aria-label="返回主選單"><span id="acctName"></span></button>
+   </div>
+  </div>
+ </nav>
 </header>
 <main>
   <h1>設定</h1>
@@ -55,7 +114,7 @@ h1{font-size:26px;margin-bottom:16px}
     <h2 id="acctT">帳號</h2>
     <input type="text" id="nick" maxlength="12" placeholder="暱稱（最多 12 個字）" autocomplete="nickname" aria-label="暱稱">
     <button class="btn solid" id="nickSave" type="button">儲存暱稱</button>
-    <p class="msg" id="nickMsg" role="status"></p>
+    <p class="msg" id="nickMsg2" role="status"></p>
     <button class="btn" id="out" type="button">登出</button>
   </section>
 
@@ -66,6 +125,15 @@ h1{font-size:26px;margin-bottom:16px}
   </section>
 </main>
 
+<script src="assets/news.js"></script>
+<dialog id="nickDlg" aria-labelledby="nickTitle">
+ <form id="nickForm">
+  <h3 id="nickTitle"></h3>
+  <input id="nickInput" maxlength="12" required placeholder="最多 12 個字" autocomplete="nickname">
+  <p id="nickMsg" role="status"></p>
+  <div class="row"><button type="button" class="btn" id="nickCancel"></button><button class="btn solid">儲存</button></div>
+ </form>
+</dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const $=id=>document.getElementById(id);
@@ -74,31 +142,108 @@ const $=id=>document.getElementById(id);
 const isApple=/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 const getPref=()=>{try{return localStorage.getItem("yx_map")||"auto"}catch(e){return"auto"}};
 const setPref=v=>{try{localStorage.setItem("yx_map",v)}catch(e){}};
+const SHOP={phone:"07-3334511",line:"https://line.me/R/ti/p/@066knrow",address:"高雄市前鎮區景德路51號"};
+function mapHref(){
+  let p=getPref();
+  if(p==="apple"&&!isApple) p="auto";
+  if(p==="auto") p=isApple?"apple":"google";
+  const q=encodeURIComponent(SHOP.address);
+  return p==="apple"?"https://maps.apple.com/?daddr="+q+"&dirflg=d":"https://www.google.com/maps/dir/?api=1&destination="+q;
+}
+function applyShop(){
+  const set=(k,v)=>document.querySelectorAll("["+k+"]").forEach(a=>a.href=v);
+  set("data-tel","tel:"+SHOP.phone.replace(/[^0-9+]/g,""));
+  set("data-line",SHOP.line);
+  set("data-map",mapHref());
+}
+applyShop();
+try{const c=JSON.parse(localStorage.getItem("yx_site"));if(c){for(const k of["phone","address"])if(c[k])SHOP[k]=c[k];applyShop()}}catch(e){}
+if(typeof loadSite==="function") loadSite().then(d=>{if(d){for(const k of["phone","address"])if(d[k])SHOP[k]=d[k];applyShop()}}).catch(()=>{});
+
 (function(){
   let cur=getPref(); if(cur==="apple"&&!isApple) cur="auto";
   const opts=[["auto","自動（依裝置）"],["google","Google Maps"],...(isApple?[["apple","Apple Maps"]]:[])];
   $("mapOpts").innerHTML=opts.map(([v,t])=>`<label class="opt"><input type="radio" name="map" value="${v}"${v===cur?" checked":""}>${t}</label>`).join("");
-  $("mapOpts").onchange=e=>{setPref(e.target.value);$("mapMsg").textContent="已儲存"};
+  $("mapOpts").onchange=e=>{setPref(e.target.value);applyShop();$("mapMsg").textContent="已儲存"};
 })();
 
-/* 帳號 */
+/* 選單（與首頁相同） */
+const m=$("menu"),n=$("nav");
+const openNav=o=>{n.classList.toggle("open",o);m.setAttribute("aria-expanded",o);if(!o)$("acctMenu").hidden=true};
+m.onclick=e=>{e.stopPropagation();openNav(!n.classList.contains("open"))};
+document.addEventListener("click",e=>{if(!e.target.closest("#nav")||e.target.closest(".main>a:not(#acctBtn)"))openNav(false)});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")openNav(false)});
+
+/* 會員登入＋暱稱（與首頁相同，並接上本頁的帳號區） */
 (()=>{
-  if(!window.supabase){$("guest").hidden=false;return}
-  const sb=supabase.createClient("https://vuffwrcaanoiaymibofm.supabase.co","sb_publishable_sg_pMhNDAhnDM4VJYIsbDw_0dzF00e-");
-  sb.auth.getSession().then(({data})=>{
-    const u=data.session&&data.session.user;
-    $("acct").hidden=!u; $("guest").hidden=!!u;
-    if(u) $("nick").value=u.user_metadata.nickname||"";
-  });
-  $("nickSave").onclick=async()=>{
-    const v=$("nick").value.trim(), m=$("nickMsg");
-    m.className="msg";
-    if(!v){m.className="msg err";m.textContent="請輸入暱稱";return}
-    const {error}=await sb.auth.updateUser({data:{nickname:v}});
-    if(error){m.className="msg err";m.textContent="儲存失敗，請再試一次";return}
-    m.textContent="已儲存";
-  };
-  $("out").onclick=async()=>{await sb.auth.signOut();location.href="/"};
+if(!window.supabase){$("guest").hidden=false;$("mSet").onclick=()=>openNav(false);return}
+const sb=supabase.createClient("https://vuffwrcaanoiaymibofm.supabase.co","sb_publishable_sg_pMhNDAhnDM4VJYIsbDw_0dzF00e-");
+const el=$;
+const btn=el("acctBtn"),menu=el("acctMenu"),dlg=el("nickDlg"),input=el("nickInput");
+let user=null,first=false;
+const nick=()=>(user&&user.user_metadata.nickname)||"";
+const toggle=o=>{menu.hidden=!o;btn.setAttribute("aria-expanded",o)};
+
+function ask(isFirst){
+  first=isFirst; toggle(false);
+  el("nickTitle").textContent="歡迎！幫自己取個暱稱";
+  el("nickCancel").textContent="登出";
+  el("nickMsg").textContent=""; input.value=nick();
+  if(!dlg.open) dlg.showModal();
+}
+function render(){
+  btn.classList.toggle("user",!!user);
+  const s=document.createElement("span"); s.textContent=user?(nick()||"會員"):"登入";
+  btn.replaceChildren(s);
+  el("acctName").textContent=s.textContent;
+  el("acct").hidden=!user; el("guest").hidden=!!user;
+  if(user) el("nick").value=nick();
+  if(!user){ toggle(false); el("mAdmin").hidden=true; if(dlg.open) dlg.close(); }
+}
+async function load(session){
+  const u=session?session.user:null, changed=(u&&u.id)!==(user&&user.id);
+  user=u; render();
+  if(!u) return;
+  if(!nick()) ask(true);
+  if(changed){
+    const {data}=await sb.rpc("punch_me");
+    el("mAdmin").hidden=!(data&&(data.is_admin||data.name));
+  }
+}
+const logout=async()=>{await sb.auth.signOut();load(null)};
+
+btn.addEventListener("click",async e=>{
+  e.preventDefault();
+  if(user) return toggle(menu.hidden);
+  location.href="/login.html";
+});
+document.addEventListener("click",e=>{if(!e.target.closest("#nav"))toggle(false)});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")toggle(false)});
+el("menu").addEventListener("click",()=>toggle(false));
+el("mBack").onclick=()=>toggle(false);
+el("mSet").onclick=()=>openNav(false);   // 已在設定頁，只收起選單
+el("mOut").onclick=logout;
+el("out").onclick=async()=>{await logout();location.href="/"};
+el("nickCancel").onclick=()=>{dlg.close();if(first)logout()};
+dlg.addEventListener("cancel",e=>{if(first)e.preventDefault()});
+async function saveNick(v,msgEl){
+  const {data,error}=await sb.auth.updateUser({data:{nickname:v}});
+  if(error){msgEl.className="msg err";msgEl.textContent="儲存失敗，請再試一次";return false}
+  user=data.user; render(); return true;
+}
+el("nickForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const v=input.value.trim();
+  if(!v) return void(el("nickMsg").textContent="請輸入暱稱");
+  if(await saveNick(v,el("nickMsg"))) dlg.close();
+});
+el("nickSave").onclick=async()=>{
+  const v=el("nick").value.trim(), msg=el("nickMsg2");
+  msg.className="msg";
+  if(!v){msg.className="msg err";msg.textContent="請輸入暱稱";return}
+  if(await saveNick(v,msg)) msg.textContent="已儲存";
+};
+sb.auth.onAuthStateChange((_e,s)=>setTimeout(()=>load(s),0));
 })();
 </script>
 </body>
