@@ -107,9 +107,9 @@ ul.list span{color:#555a66;font-size:15px}
  <nav id="nav" aria-label="主選單">
   <div class="views">
    <div class="view main">
-    <a href="/#services">車款介紹</a><a href="/products.html">商品</a><a href="/hours.html">營業時間</a><a href="/#contact">聯絡我們</a>
+    <a href="/#services">車款介紹</a><a href="/products">商品</a><a href="/hours">營業時間</a><a href="/#contact">聯絡我們</a>
     <a data-line href="#" target="_blank" rel="noopener">LINE 諮詢</a><a data-map href="#" target="_blank" rel="noopener">帶我到店裡</a>
-    <a class="pill" id="acctBtn" href="/login.html">登入</a>
+    <a class="pill" id="acctBtn" href="/login">登入</a>
    </div>
    <div class="view" id="acctMenu" hidden>
     <a href="/staff/" id="mAdmin" hidden>後台管理</a>
@@ -121,7 +121,7 @@ ul.list span{color:#555a66;font-size:15px}
  </nav>
 </header>
 <main>
- <a class="up" href="/products.html">‹ 商品</a>
+ <a class="up" href="/products">‹ 商品</a>
  <h1>油品</h1>
  <div class="goods" id="goods"></div>
 </main>
@@ -152,7 +152,7 @@ function goods(d){
     const a=document.createElement("article"),img=new Image(),t=document.createElement("div"),h=document.createElement("h2"),p=document.createElement("p");
     img.src=productImage(x.image)||"icons/logo-wide.png?v=4"; img.alt=h.textContent=x.name; img.width=600; img.height=800;
     p.textContent=priceText(x.price); t.append(h,p);
-    const go=document.createElement("a"); go.href="product.html?id="+encodeURIComponent(x.id||"p"+i); go.setAttribute("aria-label","查看 "+x.name);
+    const go=document.createElement("a"); go.href="/product?id="+encodeURIComponent(x.id||"p"+i); go.setAttribute("aria-label","查看 "+x.name);
     a.style.setProperty("--i",Math.min(i,8)); a.append(img,t,go); return a;
   }));
 }
@@ -212,7 +212,7 @@ const logout=async()=>{await sb.auth.signOut();load(null)};
 btn.addEventListener("click",async e=>{
   e.preventDefault();
   if(user) return toggle(menu.hidden);
-  location.href="/login.html";
+  location.href="/login";
 });
 document.addEventListener("click",e=>{if(!e.target.closest("#nav"))toggle(false)});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")toggle(false)});
