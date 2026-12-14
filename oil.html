@@ -114,6 +114,7 @@ ul.list span{color:#555a66;font-size:15px}
 .rec.flag{background:linear-gradient(150deg,#23242c,#0b0b0f);color:#fff}
 .rec.flag .tag{display:inline-block;padding:1px 10px;border-radius:999px;background:var(--red);font-size:13px;font-weight:700;margin-bottom:4px}
 .rec.flag .cost{color:#ff5a64}
+.rec.flag .row1 img.poster{width:100%;height:auto;background:none;border-radius:8px}
 .rec.flag .acts a:not([data-map]){background:transparent;border-color:#f5f5f7;color:#fff}
 .up5{font-size:15px;margin-bottom:10px}
 .up5 button{border:0;background:none;padding:8px 0;font:inherit;font-weight:700;color:var(--red);text-decoration:underline;cursor:pointer}
@@ -241,6 +242,10 @@ function pickShow(){
     const cost=make("p","cost",priceText(x.price));
     if(String(x.price||"").trim()) cost.append(make("small","","（含工資）"));
     info.append(make("h3","",x.name),cost); row.append(img,info);
+    /* 旗艦款用展示圖（圖裡已寫品名和 $500）；後台改價後就回到一般卡片，避免圖上價格不對 */
+    if(flag&&String(x.price).trim()==="500"){
+      img.src="assets/oil/rh550-hero-2.jpg"; img.alt=x.name+" $500（含工資）"; img.width=1200; img.height=1602; img.className="poster"; row.replaceChildren(img);
+    }
     const acts=make("div","acts"),go=make("a","","查看詳情"),nav=make("a","","導航到店");
     go.href="/product?from=oil&id="+encodeURIComponent(x.id);
     nav.href=document.querySelector("footer [data-map]").href; nav.target="_blank"; nav.rel="noopener"; nav.setAttribute("data-map","");
