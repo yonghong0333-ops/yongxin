@@ -804,7 +804,7 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape")t(false)});}
     </button>
     <button type="button" class="pcard lvcard" data-fe="feSecProducts">
       <span class="lvico" style="background:#e8eefc;color:#2340b8"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h6v3h2l3 3v11a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z"/><path d="M12 11s-2.5 2.8-2.5 4.5a2.5 2.5 0 0 0 5 0C14.5 13.8 12 11 12 11z"/></svg></span>
-      <span class="lvtxt"><b>商品（油品）</b><small>圖片、價格、介紹文案</small></span>
+      <span class="lvtxt"><b>商品</b><small>油品、輪胎</small></span>
       <span class="lvarr">›</span>
     </button>
     <button type="button" class="pcard lvcard" data-fe="feSecContact">
@@ -829,14 +829,41 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape")t(false)});}
     <button class="pri fesave">儲存並更新官網</button>
       </div>
     </div>
-    <div class="salmodal apage" id="feSecProducts" role="dialog" aria-modal="true" aria-label="商品（油品）">
-      <div class="saltop"><button type="button" data-feback>← 返回</button><b>商品（油品）</b></div>
+    <div class="salmodal apage" id="feSecProducts" role="dialog" aria-modal="true" aria-label="商品">
+      <div class="saltop"><button type="button" data-feback>← 返回</button><b>商品</b></div>
+      <div class="salbox" style="padding-bottom:40px">
+    <button type="button" class="pcard lvcard" data-fe="feSecOils">
+      <span class="lvico" style="background:#e8eefc;color:#2340b8"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h6v3h2l3 3v11a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z"/><path d="M12 11s-2.5 2.8-2.5 4.5a2.5 2.5 0 0 0 5 0C14.5 13.8 12 11 12 11z"/></svg></span>
+      <span class="lvtxt"><b>油品</b><small>圖片、價格、介紹文案</small></span>
+      <span class="lvarr">›</span>
+    </button>
+    <button type="button" class="pcard lvcard" data-fe="feSecTires">
+      <span class="lvico" style="background:#e8eefc;color:#2340b8"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v5M12 16v5M3 12h5M16 12h5"/></svg></span>
+      <span class="lvtxt"><b>輪胎</b><small>圖片、尺寸、價格</small></span>
+      <span class="lvarr">›</span>
+    </button>
+      </div>
+    </div>
+    <div class="salmodal apage" id="feSecOils" role="dialog" aria-modal="true" aria-label="油品">
+      <div class="saltop"><button type="button" data-feback>← 返回</button><b>油品</b></div>
       <div class="salbox" style="padding-bottom:40px">
     <div class="pcard">
-      <h3>商品（油品）</h3>
+      <h3>油品</h3>
       <div class="fedesc">官網「商品 → 油品」的卡牌。價格只填數字會自動加 $，留空顯示「價格請洽詢」。最多 20 項。</div>
       <div id="feProducts"></div>
       <button type="button" id="feAddProduct">＋ 新增商品</button>
+    </div>
+    <button class="pri fesave">儲存並更新官網</button>
+      </div>
+    </div>
+    <div class="salmodal apage" id="feSecTires" role="dialog" aria-modal="true" aria-label="輪胎">
+      <div class="saltop"><button type="button" data-feback>← 返回</button><b>輪胎</b></div>
+      <div class="salbox" style="padding-bottom:40px">
+    <div class="pcard">
+      <h3>輪胎</h3>
+      <div class="fedesc">官網「商品 → 輪胎」的卡牌。價格只填數字會自動加 $，留空顯示「價格請洽詢」。最多 20 項。</div>
+      <div id="feTires"></div>
+      <button type="button" id="feAddTire">＋ 新增輪胎</button>
     </div>
     <button class="pri fesave">儲存並更新官網</button>
       </div>
@@ -2068,6 +2095,22 @@ function feProduct(x={}){
   $("feProducts").append(d); feProductCount();
 }
 function feProductCount(){ $("feAddProduct").hidden = $("feProducts").children.length >= 20; }
+function feTire(x={}){
+  const d = document.createElement("details"); d.className = "feitem"; d.open = !x.id;
+  d.dataset.id = x.id || Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+  d.innerHTML = `<div class="feimg"><img alt="" hidden><label class="fepick"><input type="file" accept="image/*" hidden><span>＋ 上傳圖片</span></label><button type="button" data-noimg hidden>移除圖片</button></div>
+    <label>品牌／型號<input data-k="name" maxlength="30" required></label>
+    <label>尺寸<input data-k="size" maxlength="20" placeholder="例如 100/90-10"></label>
+    <label>價格<input data-k="price" maxlength="12" inputmode="numeric" placeholder="例如 900"></label>
+    <label>說明<textarea data-k="detail" rows="4" maxlength="200"></textarea></label>
+    <button type="button" data-del>刪除這項</button>`;
+  d.querySelectorAll("[data-k]").forEach(i=>i.value = x[i.dataset.k] || "");
+  d.querySelector("[data-del]").onclick = ()=>{ d.remove(); feTireCount(); };
+  fePic(d, x.image);
+  feFold(d, "name", "新輪胎", v=>[v("size"), priceText(v("price"))].filter(Boolean).join("・"));
+  $("feTires").append(d); feTireCount();
+}
+function feTireCount(){ $("feAddTire").hidden = $("feTires").children.length >= 20; }
 let feReady = false;
 /* 收合時只顯示名稱（和價格），點一下才展開欄位 */
 function feFold(d, key, blank, extra){
@@ -2191,11 +2234,13 @@ async function loadFront(){
   $("feSpecial").replaceChildren(); (v.special || []).filter(x=>x.date >= YXHours.twDate()).forEach(feDay);
   $("feNews").replaceChildren(); v.news.forEach(feItem); feCount();
   $("feProducts").replaceChildren(); (v.products || PRODUCTS_DEFAULT).forEach(feProduct); feProductCount();
+  $("feTires").replaceChildren(); (v.tires || []).forEach(feTire); feTireCount();
   feReady = true; feLock(false);
 }
 $("feAdd").onclick = ()=>feItem();
 $("feAddDay").onclick = ()=>feDay();
 $("feAddProduct").onclick = ()=>feProduct();
+$("feAddTire").onclick = ()=>feTire();
 $("feForm").addEventListener("submit", async e=>{
   e.preventDefault();
   if(!feReady || feBusy) return;
@@ -2234,9 +2279,10 @@ $("feForm").addEventListener("submit", async e=>{
   if(new Set(special.map(x=>x.date)).size !== special.length) return toast("特定日期有重複");
   if(special.length > 40) return toast("特定日期最多 40 天");
   const products = [...$("feProducts").children].map(d=>({id:d.dataset.id, image:d.dataset.image, ...Object.fromEntries([...d.querySelectorAll("[data-k]")].map(i=>[i.dataset.k, i.value.trim()]))}));
+  const tires = [...$("feTires").children].map(d=>({id:d.dataset.id, image:d.dataset.image, ...Object.fromEntries([...d.querySelectorAll("[data-k]")].map(i=>[i.dataset.k, i.value.trim()]))}));
   feLock(true);
   const {error} = await sb.from("site_content").upsert({id:1, updated_at:new Date().toISOString(),
-    data:{news, products, phone:f.phone.value.trim(), address:f.address.value.trim(), week, special, hours:YXHours.weekText(week)}});
+    data:{news, products, tires, phone:f.phone.value.trim(), address:f.address.value.trim(), week, special, hours:YXHours.weekText(week)}});
   feLock(false);
   toast(error ? "儲存失敗：" + error.message : "已儲存，官網重新整理就會更新");
 });

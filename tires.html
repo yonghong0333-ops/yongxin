@@ -100,6 +100,10 @@ ul.list span{color:#555a66;font-size:15px}
 body{background:#fff}
 .page{flex:1;display:flex;flex-direction:column;background:#eef0f3}
 footer .copy{display:block;margin-top:10px;font-size:13px;color:#8a8f9c}
+#goods article{margin-bottom:14px}
+.tpic{width:100%;max-height:320px;object-fit:contain}
+.price{color:var(--red);font-size:22px;font-weight:900}
+.tdesc{white-space:pre-wrap}
 </style>
 <link rel="stylesheet" href="assets/motion.css">
 </head>
@@ -128,10 +132,11 @@ footer .copy{display:block;margin-top:10px;font-size:13px;color:#8a8f9c}
 <main>
  <a class="up" href="/products">‹ 商品</a>
  <h1>輪胎</h1>
+ <div id="goods"></div>
  <article><div class="body">
   <h2>輪胎更換・補胎</h2>
   <p>胎紋磨損、漏氣、補胎換胎，都可以先來檢查。</p>
-  <p class="note">輪胎款式與價格整理中，歡迎來電或 LINE 詢問。</p>
+  <p class="note" id="soon">輪胎款式與價格整理中，歡迎來電或 LINE 詢問。</p>
   <div class="acts"><a class="btn solid" data-tel href="tel:073334511">打電話</a><a class="btn line" data-line href="https://line.me/R/ti/p/@066knrow" target="_blank" rel="noopener">LINE</a></div>
  </div></article>
 </main>
@@ -148,6 +153,7 @@ footer .copy{display:block;margin-top:10px;font-size:13px;color:#8a8f9c}
 </div>
 <script src="assets/map.js?v=2"></script>
 <script src="assets/news.js"></script>
+<script src="assets/products.js"></script>
 <script>
 const $=i=>document.getElementById(i);
 /* 電話、地圖用後台存的資料 */
@@ -165,7 +171,22 @@ m.onclick=e=>{e.stopPropagation();openNav(!n.classList.contains("open"))};
 document.addEventListener("click",e=>{if(!e.target.closest("#nav")||e.target.closest(".main>a:not(#acctBtn)"))openNav(false)});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")openNav(false)});
 /* 有後台存的電話、地址就套上 */
-loadSite().then(d=>{if(d) links(d)});
+/* 後台「商品 → 輪胎」的卡牌 */
+function tires(d){
+  const list=(Array.isArray(d.tires)?d.tires:[]).filter(x=>x&&x.name);
+  const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
+  $("goods").replaceChildren(...list.map(x=>{
+    const a=el("article",""), body=el("div","","body"), url=productImage(x.image);
+    if(url){const i=el("img","","tpic");i.src=url;i.alt=x.name;a.append(i)}
+    body.append(el("h2",x.name));
+    if(x.size) body.append(el("p",x.size));
+    body.append(el("p",priceText(x.price),"price"));
+    if(x.detail) body.append(el("p",x.detail,"note tdesc"));
+    a.append(body); return a;
+  }));
+  if(list.length) $("soon").hidden=true;
+}
+loadSite().then(d=>{if(d){links(d);tires(d)}});
 </script>
 
 <dialog id="nickDlg" aria-labelledby="nickTitle">
