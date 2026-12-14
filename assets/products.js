@@ -8,6 +8,9 @@ const PRODUCTS_DEFAULT=[
   {id:"sym8200",points:"合成機油：SYM OIL 4F 8200+\n5W40：冷車啟動與高溫運轉兼顧\n1L：鐵罐包裝\nJASO MA2：機車四行程機油規格",detail:"升級合成機油，騎起來更有感。\n\nSYM OIL 4F 8200+，5W40 黏度、JASO MA2 規格，1L 鐵罐裝。冷車好啟動，高溫有保護。\n\n想給愛車好一點，就選它！",name:"SYM 4F 8200+ 5W-40",price:"",image:"assets/oil/sym-8200.jpg"},
   {id:"sym8200-08",points:"全合成：SYM OIL 4F 8200+\n5W40：冷車啟動與高溫運轉兼顧\n0.8L：鐵罐包裝\nJASO MA2：機車四行程機油規格",detail:"全新上架，全合成機油騎起來更有感。\n\nSYM OIL 4F 8200+，5W40 黏度、JASO MA2 規格，0.8L 鐵罐裝，全合成配方。冷車好啟動，高溫有保護。\n\n想給愛車好一點，就選它！",name:"SYM 4F 8200+ 5W-40 0.8L",price:"",image:"assets/oil/sym-8200-08.jpg"}
 ];
+/* 新上架的內建商品：後台已存過清單、清單裡還沒有它時，自動補在最後（後台按儲存後就變成正式資料，之後可在後台改價格、刪除） */
+const NEW_IDS=["sym8200-08"];
+const withNew=l=>Array.isArray(l)?l.concat(PRODUCTS_DEFAULT.filter(p=>NEW_IDS.includes(p.id)&&!l.some(x=>x&&x.id===p.id))):l;
 /* 有四面照片的商品可以整圈轉（順序：正面、刻度側、背面、握把側）；後台換掉主圖就不套用 */
 const SPIN_FRAMES={
   "assets/oil/sym-m300.jpg":["assets/oil/sym-m300.jpg","assets/oil/sym-m300-side.jpg","assets/oil/sym-m300-back.jpg","assets/oil/sym-m300-grip.jpg"]

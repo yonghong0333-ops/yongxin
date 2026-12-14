@@ -433,7 +433,7 @@ footer .copy{display:block;margin-top:10px;font-size:13px;color:#8a8f9c}
 <script src="assets/news.js"></script>
 <script src="assets/cookie.js"></script>
 <script src="assets/spin3d.js"></script>
-<script src="assets/products.js?v=3"></script>
+<script src="assets/products.js?v=4"></script>
 <script>/* 從機油保養的推薦進來，返回鈕就回機油保養 */
 if(new URLSearchParams(location.search).get("from")==="oil")document.querySelectorAll("a.up").forEach(a=>{a.href="/oil";a.textContent="‹ 機油保養"})</script>
 <script>
@@ -477,7 +477,7 @@ const knock=src=>kc.get(src)||(kc.set(src,new Promise(res=>{
 const id=new URLSearchParams(location.search).get("id");
 let spinFrames=null, spinModel=null, spinAngle=0;
 function goods(d){
-  const list=d&&Array.isArray(d.products)?d.products:PRODUCTS_DEFAULT;
+  const list=withNew(d&&Array.isArray(d.products)?d.products:PRODUCTS_DEFAULT);
   const x=list.find((n,i)=>n&&n.name&&(n.id||"p"+i)===id);
   $("post").hidden=!x; $("none").hidden=!!x;
   if(!x) return;

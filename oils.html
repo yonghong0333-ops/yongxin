@@ -161,7 +161,7 @@ footer .copy{display:block;margin-top:10px;font-size:13px;color:#8a8f9c}
 <script src="assets/map.js?v=2"></script>
 <script src="assets/news.js"></script>
 <script src="assets/cookie.js"></script>
-<script src="assets/products.js?v=3"></script>
+<script src="assets/products.js?v=4"></script>
 <script>
 const $=i=>document.getElementById(i);
 /* 電話、地圖用後台存的資料 */
@@ -179,7 +179,7 @@ m.onclick=e=>{e.stopPropagation();openNav(!n.classList.contains("open"))};
 document.addEventListener("click",e=>{if(!e.target.closest("#nav")||e.target.closest(".main>a:not(#acctBtn)"))openNav(false)});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")openNav(false)});
 function goods(d){
-  const list=d&&Array.isArray(d.products)?d.products:PRODUCTS_DEFAULT;
+  const list=withNew(d&&Array.isArray(d.products)?d.products:PRODUCTS_DEFAULT);
   const key=JSON.stringify(list); if(key===goods.key) return; goods.key=key;
   document.getElementById("goods").replaceChildren(...list.map((x,i)=>{
     if(!x||!x.name) return "";

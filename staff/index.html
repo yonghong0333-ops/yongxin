@@ -18,7 +18,7 @@
 <link rel="manifest" href="/site.webmanifest">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/assets/hours.js"></script>
-<script src="/assets/products.js?v=3"></script>
+<script src="/assets/products.js?v=4"></script>
 <script src="/assets/news.js"></script>
 <script src="/assets/rich.js"></script>
 <style>
@@ -2287,7 +2287,7 @@ async function loadFront(){
   });
   $("feSpecial").replaceChildren(); (v.special || []).filter(x=>x.date >= YXHours.twDate()).forEach(feDay);
   $("feNews").replaceChildren(); v.news.forEach(feItem); feCount();
-  $("feProducts").replaceChildren(); (v.products || PRODUCTS_DEFAULT).forEach(feProduct); feProductCount();
+  $("feProducts").replaceChildren(); withNew(v.products || PRODUCTS_DEFAULT).forEach(feProduct); feProductCount();
   $("feTires").replaceChildren(); (v.tires || []).forEach(feTire); feTireCount();
   feReady = true; feLock(false);
 }
