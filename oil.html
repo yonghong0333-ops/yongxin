@@ -261,8 +261,10 @@ function pickShow(){
   out.replaceChildren(make("p","why",cards.length?why:"這個組合的油品目前沒有上架，歡迎到店詢問。"),...cards,...extra);
 }
 /* 看完詳情再回來，保留剛剛的選擇 */
-const pickSave=()=>{try{sessionStorage.setItem("yx_pick",JSON.stringify([pf.elements.ride.value,pf.elements.budget.value]))}catch(e){}};
-try{const [r,b]=JSON.parse(sessionStorage.getItem("yx_pick"));pf.elements.ride.value=r;pf.elements.budget.value=b}catch(e){}
+const pickSave=()=>{if(!window.yxConsent?.all()) return;try{localStorage.setItem("yx_pick",JSON.stringify([pf.elements.ride.value,pf.elements.budget.value]))}catch(e){}};
+/* 按「允許」才記住選油器選項 */
+document.addEventListener("yx:consent",pickSave);
+try{if(!window.yxConsent?.all()) throw 0;const [r,b]=JSON.parse(localStorage.getItem("yx_pick"));pf.elements.ride.value=r;pf.elements.budget.value=b}catch(e){}
 pf.onchange=()=>{pickSave();pickShow()};
 function pickData(d){
   if(d&&Array.isArray(d.products)) pickList=d.products;
