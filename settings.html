@@ -147,6 +147,7 @@ function mapHref(){
   if(p==="apple"&&!isApple) p="auto";
   if(p==="auto") p=isApple?"apple":"google";
   const q=encodeURIComponent(SHOP.address);
+  if(p==="waze") return "https://waze.com/ul?q="+q+"&navigate=yes";
   return p==="apple"?"https://maps.apple.com/?daddr="+q+"&dirflg=d":"https://www.google.com/maps/dir/?api=1&destination="+q;
 }
 function applyShop(){
@@ -161,7 +162,7 @@ if(typeof loadSite==="function") loadSite().then(d=>{if(d){for(const k of["phone
 
 (function(){
   let cur=getPref(); if(cur==="apple"&&!isApple) cur="auto";
-  const opts=[["auto","自動（依裝置）"],["google","Google Maps"],...(isApple?[["apple","Apple Maps"]]:[])];
+  const opts=[["auto","自動（依裝置）"],["google","Google Maps"],["waze","Waze"],...(isApple?[["apple","Apple Maps"]]:[])];
   $("mapOpts").innerHTML=opts.map(([v,t])=>`<label class="opt"><input type="radio" name="map" value="${v}"${v===cur?" checked":""}>${t}</label>`).join("");
   $("mapOpts").onchange=e=>{setPref(e.target.value);applyShop();$("mapMsg").textContent="已儲存"};
 })();
