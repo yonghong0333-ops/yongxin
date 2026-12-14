@@ -98,6 +98,8 @@ dialog{margin:auto;width:min(340px,calc(100% - 40px));background:#fff;color:var(
 dialog::backdrop{background:rgba(15,16,20,.6)}
 dialog h3{font-size:21px}
 dialog input{width:100%;margin:14px 0 6px;padding:12px;font-size:17px;border:1px solid #94a3b8;border-radius:10px}
+.mapRow{display:block;margin-top:10px;font-size:15px;color:#475569}
+.mapRow select{display:block;width:100%;margin-top:6px;padding:12px;font-size:17px;border:1px solid #94a3b8;border-radius:10px;background:#fff;color:var(--text)}
 #nickMsg{color:var(--red);font-size:14px;min-height:1.7em}
 dialog .row{display:flex;gap:10px;margin-top:12px}
 .quick{display:none}
@@ -203,15 +205,26 @@ const SHOP={
  hours:"週一至週五 09:00–20:00<br>週六 09:00–18:00<br>週日 公休"
 };
 const $=s=>document.querySelectorAll(s);
+/* 導航地圖：auto＝蘋果裝置用 Apple Maps、其他用 Google Maps；非蘋果裝置沒有 Apple Maps 選項 */
+const isApple=/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const getMapPref=()=>{try{return localStorage.getItem("yx_map")||"auto"}catch(e){return"auto"}};
+const setMapPref=v=>{try{localStorage.setItem("yx_map",v)}catch(e){}};
+function mapHref(){
+  let p=getMapPref();
+  if(p==="apple"&&!isApple) p="auto";
+  if(p==="auto") p=isApple?"apple":"google";
+  const q=encodeURIComponent(SHOP.address);
+  return p==="apple"?"https://maps.apple.com/?daddr="+q+"&dirflg=d":"https://www.google.com/maps/dir/?api=1&destination="+q;
+}
 const h2t=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function applyShop(){
   const tel="tel:"+SHOP.phone.replace(/[^0-9+]/g,"");
   $("[data-tel]").forEach(a=>a.href=tel);
   $("[data-line]").forEach(a=>a.href=SHOP.line);
-  $("[data-map]").forEach(a=>a.href=SHOP.mapUrl);
+  $("[data-map]").forEach(a=>a.href=mapHref());
   $("[data-addr]").forEach(e=>e.textContent=SHOP.address);
   document.getElementById("info").innerHTML=
-   `<li><span>電話</span><a href="${tel}">${h2t(SHOP.phone)}</a></li><li><span>地址</span><a href="${h2t(SHOP.mapUrl)}" target="_blank" rel="noopener">${h2t(SHOP.address)}</a></li><li><span>營業</span><div>${h2t(SHOP.hours).replace(/\n|&lt;br&gt;/g,"<br>")}</div></li>`;
+   `<li><span>電話</span><a href="${tel}">${h2t(SHOP.phone)}</a></li><li><span>地址</span><a href="${h2t(mapHref())}" target="_blank" rel="noopener">${h2t(SHOP.address)}</a></li><li><span>營業</span><div>${h2t(SHOP.hours).replace(/\n|&lt;br&gt;/g,"<br>")}</div></li>`;
 }
 applyShop();
 document.getElementById("yr").textContent=new Date().getFullYear();
@@ -275,7 +288,6 @@ function applySite(d){
     buildNews();
   }
   for(const k of ["phone","address","hours"]) if(d[k]) SHOP[k]=d[k];
-  if(d.address) SHOP.mapUrl="https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(d.address);
   applyShop();
 }
 /* 整張卡片都可以點進內頁 */
@@ -289,6 +301,7 @@ loadSite().then(d=>{if(d&&JSON.stringify(d)!==shown) applySite(d)});
  <form id="nickForm">
   <h3 id="nickTitle"></h3>
   <input id="nickInput" maxlength="12" required placeholder="最多 12 個字" autocomplete="nickname">
+  <label id="mapRow" class="mapRow">導航地圖<select id="mapSel"></select></label>
   <p id="nickMsg" role="status"></p>
   <div class="row"><button type="button" class="btn" id="nickCancel"></button><button class="btn solid">儲存</button></div>
  </form>
@@ -307,9 +320,12 @@ const toggle=o=>{menu.hidden=!o;btn.setAttribute("aria-expanded",o)};
 
 function ask(isFirst){
   first=isFirst; toggle(false);
-  el("nickTitle").textContent=isFirst?"歡迎！幫自己取個暱稱":"設定暱稱";
   el("nickCancel").textContent=isFirst?"登出":"取消";
   el("nickMsg").textContent=""; input.value=nick();
+  el("nickTitle").textContent=isFirst?"歡迎！幫自己取個暱稱":"設定";
+  el("mapRow").hidden=isFirst;
+  const sel=el("mapSel"); let cur=getMapPref(); if(cur==="apple"&&!isApple) cur="auto";
+  sel.innerHTML=[["auto","自動（依裝置）"],["google","Google Maps"],...(isApple?[["apple","Apple Maps"]]:[])].map(([v,t])=>`<option value="${v}"${v===cur?" selected":""}>${t}</option>`).join("");
   if(!dlg.open) dlg.showModal();
 }
 function render(){
@@ -343,6 +359,7 @@ el("menu").addEventListener("click",()=>toggle(false));
 el("mBack").onclick=()=>toggle(false);
 el("mSet").onclick=()=>ask(false);
 el("mOut").onclick=logout;
+el("mapSel").onchange=e=>{setMapPref(e.target.value);applyShop()};
 el("nickCancel").onclick=()=>{dlg.close();if(first)logout()};
 dlg.addEventListener("cancel",e=>{if(first)e.preventDefault()});
 el("nickForm").addEventListener("submit",async e=>{
