@@ -309,6 +309,12 @@ footer .copy{display:block;margin-top:10px;font-size:13px;color:#8a8f9c}
 .gd .sizes a{border-color:var(--gline);color:var(--gtext)}
 .gd .sizes a:not([aria-current]):hover{border-color:var(--gold)}
 .gd .sizes a[aria-current]{background:var(--gold-grad);color:var(--bg0);border-color:var(--gold-hi)}
+.gd main.pd{padding-bottom:76px}
+.gd .fsbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30;align-items:center;gap:12px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:rgba(10,10,11,.85);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:1px solid var(--gline);transform:translateY(110%);transition:transform .35s}
+.gd .fsbar.on{transform:none}
+.gd .fsbar span{color:var(--gtext)}
+.gd .fsbar a{background:var(--gold-grad);color:var(--bg0)}
+.gd footer{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 .gd footer{background:var(--bg0);border-top-color:var(--gold);color:var(--muted)}
 .gd footer .addr{color:var(--gtext)}
 .gd footer .copy{color:#6e6e73}
@@ -574,7 +580,7 @@ if("IntersectionObserver" in window){
   document.querySelectorAll("#post>section:not(.hero)").forEach(e=>io.observe(e));
 }
 
-if(document.documentElement.classList.contains("fs")&&"IntersectionObserver" in window){
+if((document.documentElement.classList.contains("fs")||document.documentElement.classList.contains("gd"))&&"IntersectionObserver" in window){
   new IntersectionObserver(es=>$("fsbar").classList.toggle("on",!es[0].isIntersecting&&es[0].boundingClientRect.top<0)).observe($("buy"));
 }
 loadSite().then(d=>{if(d) links(d); goods(d||cached)});
