@@ -9,7 +9,9 @@ if(value!=="all"&&value!=="essential") value=null;
 let statsLoaded=false;
 function loadStats(){
   if(statsLoaded) return; statsLoaded=true;
-  /* 例如：const s=document.createElement("script"); s.src="..."; document.head.append(s); */
+  /* Vercel Web Analytics（要在 Vercel 專案的 Analytics 頁按 Enable 才會有資料） */
+  window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};
+  const s=document.createElement("script"); s.defer=true; s.src="/_vercel/insights/script.js"; document.head.append(s);
 }
 function apply(){
   if(value==="all") loadStats();
