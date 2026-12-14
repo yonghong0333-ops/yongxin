@@ -260,6 +260,11 @@ footer .copy{display:block;margin-top:10px;font-size:13px;color:#8a8f9c}
 .fs footer{background:#000;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 .fs footer .addr{color:#f5f5f7}
 .fs footer nav a[data-tel]{background:#2c2c2e}
+/* 容量切換：同一支油有不同容量時，在首圖下方切換 */
+.sizes{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:18px}
+.sizes span{font-weight:700;color:#6e6e73;margin-right:4px}
+.sizes a{display:grid;place-items:center;min-width:76px;min-height:44px;padding:0 20px;border-radius:999px;border:2px solid var(--dark);font-size:17px;font-weight:900;line-height:1}
+.sizes a[aria-current]{background:var(--dark);color:#fff}
 /* ===== SYM 8200+ 金黑版：只對 id=sym8200 生效（html.gd），配色取自海報 ===== */
 .gd{--gold:#D4A94F;--gold-hi:#F0CF7A;--gold-lo:#8A6A24;--gtext:#EDEAE2;--muted:#9A9AA2;--bg0:#0A0A0B;--bg1:#141416;--card:#1C1C20;--gline:#2A2A30;--gold-grad:linear-gradient(135deg,#8A6A24,#D4A94F 45%,#F0CF7A 60%,#D4A94F);color-scheme:dark;background:#0A0A0B}
 .gd body,.gd .page{background:var(--bg0);color:var(--gtext)}
@@ -299,6 +304,10 @@ footer .copy{display:block;margin-top:10px;font-size:13px;color:#8a8f9c}
 .gd #more img{mix-blend-mode:normal}
 .gd #more b{color:var(--gtext)}
 .gd #more span{color:var(--gold-hi)}
+.gd .sizes span{color:var(--muted)}
+.gd .sizes a{border-color:var(--gline);color:var(--gtext)}
+.gd .sizes a:not([aria-current]):hover{border-color:var(--gold)}
+.gd .sizes a[aria-current]{background:var(--gold-grad);color:var(--bg0);border-color:var(--gold-hi)}
 .gd footer{background:var(--bg0);border-top-color:var(--gold);color:var(--muted)}
 .gd footer .addr{color:var(--gtext)}
 .gd footer .copy{color:#6e6e73}
@@ -349,6 +358,7 @@ footer .copy{display:block;margin-top:10px;font-size:13px;color:#8a8f9c}
    <p class="eyebrow" id="name"></p>
    <h1 id="head"></h1>
    <div class="stage"><img id="img" alt=""></div>
+   <nav class="sizes" id="sizes" aria-label="選擇容量" hidden></nav>
    <p id="price"></p>
     <a id="buy" data-map href="#" target="_blank" rel="noopener">帶我去店裡購買</a>
   </section>
@@ -496,6 +506,12 @@ function goods(d){
   $("points").replaceChildren(...pts.map(line=>{
     const m=line.match(/^(.+?)[：:](.*)$/), li=document.createElement("li");
     li.append(el("b",m?m[1]:line),el("span",m?m[2]:"")); return li;
+  }));
+  /* 容量切換：同一支油的不同容量，互相連結；清單裡只剩一款時不顯示 */
+  const SIZES=[["sym8200-08","0.8L"],["sym8200","1L"]], sizeOpts=SIZES.filter(([k])=>list.some(n=>n&&n.id===k));
+  $("sizes").hidden=!(sizeOpts.length>1&&sizeOpts.some(([k])=>k===x.id));
+  if(!$("sizes").hidden) $("sizes").replaceChildren(el("span","容量"),...sizeOpts.map(([k,t])=>{
+    const a=el("a",t); a.href="/product?id="+encodeURIComponent(k); if(k===x.id) a.setAttribute("aria-current","page"); return a;
   }));
   spinFrames=(!FS&&SPIN_FRAMES[orig])||null;
   if(spinFrames) spinFrames.forEach(u=>{new Image().src=u});
