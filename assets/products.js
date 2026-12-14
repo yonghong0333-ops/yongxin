@@ -19,8 +19,10 @@ const SPIN_FRAMES={
 const SPIN_3D={"assets/oil/sym-m300.jpg":"assets/oil/sym-m300-3d.json"};
 /* 只接受內建照片與自己儲存區的圖片 */
 const productImage=v=>typeof v==="string"&&!/["'<>\s]|\.\./.test(v)&&/^(assets\/oil\/|https:\/\/raw\.githubusercontent\.com\/yonghong0333-ops\/yongxin\/images\/|https:\/\/vuffwrcaanoiaymibofm\.supabase\.co\/storage\/v1\/object\/public\/site-images\/)/.test(v)?v:"";
+/* 價格一律不顯示（含工資字樣一起隱藏）；要恢復顯示，把下面改成 true */
+const SHOW_PRICE=false;
 /* 只填數字就自動加上 $ */
-const priceText=v=>{const p=String(v||"").trim();return !p?"價格請洽詢":/^[\d,]+$/.test(p)?"$"+p:p};
+const priceText=v=>{if(!SHOW_PRICE) return "";const p=String(v||"").trim();return !p?"價格請洽詢":/^[\d,]+$/.test(p)?"$"+p:p};
 /* 有設定改價日期的話，台灣時間到了那天起改用新價格 */
 const priceDue=x=>!!(x.price2&&x.from2&&new Date(Date.now()+8*3600e3).toISOString().slice(0,10)>=x.from2);
 const livePrice=x=>priceDue(x)?x.price2:x.price;

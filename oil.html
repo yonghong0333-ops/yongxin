@@ -109,6 +109,7 @@ ul.list span{color:#555a66;font-size:15px}
 .rec img{width:72px;height:96px;object-fit:contain;background:#fff;border-radius:8px;flex:none}
 .rec h3{font-size:17px;line-height:1.4}
 .rec .cost{color:var(--red);font-size:22px;font-weight:900}
+.cost:empty{display:none}
 .rec .cost small{font-size:13px;margin-left:4px}
 .rec .acts{gap:8px;margin-top:10px}
 .rec .acts a{flex:1;display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;border:2px solid var(--dark);background:#fff;color:var(--dark);font-size:16px;font-weight:700}
@@ -174,7 +175,7 @@ footer .copy{display:block;margin-top:10px;font-size:13px;color:#8a8f9c}
   <summary>3 秒幫你挑機油</summary>
   <form class="in" id="pickForm">
    <fieldset><legend>① 平常怎麼騎？</legend><div class="chips"><label><input type="radio" name="ride" value="city"><span>市區<br>短程代步</span></label><label><input type="radio" name="ride" value="commute"><span>每天通勤<br>20km 以上</span></label><label><input type="radio" name="ride" value="hill"><span>雙載爬坡<br>或跑山</span></label></div></fieldset>
-   <fieldset><legend>② 期望預算？</legend><div class="chips"><label><input type="radio" name="budget" value="eco"><span>經濟實惠<small>$250 以下</small></span></label><label><input type="radio" name="budget" value="pro"><span>進階保護<small>$350 以上</small></span></label><label><input type="radio" name="budget" value="any"><span>不限預算</span></label></div></fieldset>
+   <fieldset><legend>② 期望預算？</legend><div class="chips"><label><input type="radio" name="budget" value="eco"><span>經濟實惠</span></label><label><input type="radio" name="budget" value="pro"><span>進階保護</span></label><label><input type="radio" name="budget" value="any"><span>不限預算</span></label></div></fieldset>
    <div id="pickOut" aria-live="polite"></div>
    <p class="fine">實際適用黏度請依原廠車主手冊為準，歡迎到店由師傅現場評估</p>
   </form>
@@ -212,7 +213,7 @@ footer .copy{display:block;margin-top:10px;font-size:13px;color:#8a8f9c}
 <script src="assets/map.js?v=2"></script>
 <script src="assets/news.js"></script>
 <script src="assets/cookie.js"></script>
-<script src="assets/products.js?v=4"></script>
+<script src="assets/products.js?v=5"></script>
 <script>
 const $=i=>document.getElementById(i);
 /* 電話、地圖用後台存的資料 */
@@ -239,7 +240,7 @@ const PICKS={
   commute:{eco:[["rh1040","m300"],"每天通勤里程累積快，選實惠款、按時勤換最划算。"],
         pro:[["rh1040e"],"每天騎得遠，全合成 10W40 保護更到位，通勤很合適。"],
         any:[["rh550"],TOP]},
-  hill:{eco:[["rh1040"],"$250 以內可以先用這支 10W40；常雙載、爬坡的話，換油週期建議抓短一點。"],
+  hill:{eco:[["rh1040"],"預算有限的話，可以先用這支 10W40；常雙載、爬坡的話，換油週期建議抓短一點。"],
         pro:[["rh550"],HOT],
         any:[["rh550"],HOT]}
 };
@@ -257,11 +258,11 @@ function pickShow(){
     img.src=productImage(x.image)||"icons/logo-wide.png?v=4"; img.alt="";
     if(flag) info.append(make("span","tag","旗艦推薦"));
     const cost=make("p","cost",priceText(livePrice(x)));
-    if(String(livePrice(x)||"").trim()) cost.append(make("small","","（含工資）"));
+    if(SHOW_PRICE&&String(livePrice(x)||"").trim()) cost.append(make("small","","（含工資）"));
     info.append(make("h3","",x.name),cost); row.append(img,info);
-    /* 旗艦款用展示圖（圖裡已寫品名和 $500）；後台改價後就回到一般卡片，避免圖上價格不對 */
-    if(flag&&String(livePrice(x)).trim()==="500"){
-      img.src="assets/oil/rh550-hero-2.jpg"; img.alt=x.name+" $500（含工資）"; img.width=1200; img.height=1602; img.className="poster"; row.replaceChildren(img);
+    /* 旗艦款用展示圖（已去掉圖上的價格） */
+    if(flag){
+      img.src="assets/oil/rh550-hero-3.jpg"; img.alt=x.name; img.width=1200; img.height=1602; img.className="poster"; row.replaceChildren(img);
     }
     const acts=make("div","acts"),go=make("a","","查看詳情"),nav=make("a","","導航到店");
     go.href="/product?from=oil&id="+encodeURIComponent(x.id);

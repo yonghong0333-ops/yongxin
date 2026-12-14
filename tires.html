@@ -97,6 +97,7 @@ ul.list span{color:#555a66;font-size:15px}
 .goods div{padding:10px 12px 14px;border-top:1px solid var(--line);line-height:1.5}
 .goods h2{font-size:16px;margin:0}
 .goods p{color:var(--red);font-size:17px;font-weight:900;margin-top:4px}
+.goods p:empty{display:none}
 @media(min-width:700px){.goods{grid-template-columns:repeat(3,minmax(0,1fr))}}
 /* 頁尾（與首頁相同）；body 用白色，瀏覽器底部列後面才不會露出灰色 */
 body{background:#fff}
@@ -105,6 +106,7 @@ footer .copy{display:block;margin-top:10px;font-size:13px;color:#8a8f9c}
 #goods article{margin-bottom:14px}
 .tpic{width:100%;max-height:320px;object-fit:contain}
 .price{color:var(--red);font-size:22px;font-weight:900}
+.price:empty{display:none}
 .tdesc{white-space:pre-wrap}
 /* 頁面轉場：換頁時淡入＋輕微上滑，頂部列固定不動 */
 @view-transition{navigation:auto}
@@ -170,7 +172,7 @@ footer .copy{display:block;margin-top:10px;font-size:13px;color:#8a8f9c}
 <script src="assets/map.js?v=2"></script>
 <script src="assets/news.js"></script>
 <script src="assets/cookie.js"></script>
-<script src="assets/products.js?v=4"></script>
+<script src="assets/products.js?v=5"></script>
 <script>
 const $=i=>document.getElementById(i);
 /* 電話、地圖用後台存的資料 */

@@ -260,6 +260,7 @@ footer .copy{display:block;margin-top:10px;font-size:13px;color:#8a8f9c}
 .fs footer{background:#000;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 .fs footer .addr{color:#f5f5f7}
 .fs footer nav a[data-tel]{background:#2c2c2e}
+#price:empty,#more span:empty{display:none}
 /* 容量切換：同一支油有不同容量時，在首圖下方切換 */
 .sizes{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:18px}
 .sizes span{font-weight:700;color:#6e6e73;margin-right:4px}
@@ -443,7 +444,7 @@ footer .copy{display:block;margin-top:10px;font-size:13px;color:#8a8f9c}
 <script src="assets/news.js"></script>
 <script src="assets/cookie.js"></script>
 <script src="assets/spin3d.js"></script>
-<script src="assets/products.js?v=4"></script>
+<script src="assets/products.js?v=5"></script>
 <script>/* 從機油保養的推薦進來，返回鈕就回機油保養 */
 if(new URLSearchParams(location.search).get("from")==="oil")document.querySelectorAll("a.up").forEach(a=>{a.href="/oil";a.textContent="‹ 機油保養"})</script>
 <script>
@@ -492,9 +493,9 @@ function goods(d){
   $("post").hidden=!x; $("none").hidden=!!x;
   if(!x) return;
   document.title=x.name+"｜永鑫車業"; $("fsName").textContent=x.name;
-  const orig=productImage(x.image)||"icons/logo-wide.png?v=4"; $("img").src=document.documentElement.classList.contains("fs")?"assets/oil/rh550-hero-2.jpg":document.documentElement.classList.contains("gd")?"assets/oil/"+id+"-hero.jpg":orig; $("img").alt=$("name").textContent=x.name;
+  const orig=productImage(x.image)||"icons/logo-wide.png?v=4"; $("img").src=document.documentElement.classList.contains("fs")?"assets/oil/rh550-hero-3.jpg":document.documentElement.classList.contains("gd")?"assets/oil/"+id+"-hero.jpg":orig; $("img").alt=$("name").textContent=x.name;
   $("price").textContent=priceText(livePrice(x));
-  if(String(livePrice(x)||"").trim()){const w=document.createElement("small");w.textContent="（含工資）";$("price").append(w)}
+  if(SHOW_PRICE&&String(livePrice(x)||"").trim()){const w=document.createElement("small");w.textContent="（含工資）";$("price").append(w)}
   /* 文案第一段當大標題，其餘是完整介紹 */
   const el=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;return e};
   const parts=productDetail(x).split(/\n\s*\n/).map(v=>v.trim()).filter(Boolean);
