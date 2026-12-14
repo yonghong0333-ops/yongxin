@@ -576,7 +576,17 @@
   #frontPage .fedesc{color:var(--sub);font-size:13.5px;line-height:1.75;margin-bottom:12px}
   #frontPage label{display:block;margin-bottom:10px;font-size:14px;color:var(--sub)}
   #frontPage .feitem{border:1px solid var(--line);border-radius:14px;padding:14px 14px 10px;margin-bottom:12px}
-  #feSave{width:100%;padding:13px}
+  .fesave{width:100%;padding:13px}
+  /* 進場動畫結束後不能留 transform，分類頁（position:fixed）才會蓋滿整個畫面 */
+  #frontPage.show{animation-fill-mode:backwards;will-change:auto;backface-visibility:visible}
+  #frontPage details.feitem{padding:0 14px}
+  #frontPage .feitem summary{display:flex;align-items:center;gap:10px;min-height:56px;cursor:pointer;list-style:none;font-weight:700}
+  #frontPage .feitem summary::-webkit-details-marker{display:none}
+  #frontPage .feitem summary::after{content:"›";flex:none;font-size:24px;color:var(--sub);transition:transform .2s}
+  #frontPage .feitem[open] summary::after{transform:rotate(90deg)}
+  #frontPage .feitem summary span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #frontPage .feitem summary small{color:var(--sub);font-weight:400}
+  #frontPage .febody{padding-bottom:12px}
   #frontPage .hrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}
   #frontPage .hrow:last-child{border:0}
   #frontPage .hrow label{display:flex;align-items:center;gap:6px;margin:0;min-width:78px;color:var(--ink)}
@@ -776,24 +786,65 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape")t(false)});}
 
 <div class="overlay" id="frontPage">
   <div class="backbar"><button type="button" id="feBack">← 返回首頁</button></div>
-  <form id="feForm">
+  <form id="feForm" novalidate>
+    <button type="button" class="pcard lvcard" data-fe="feSecNews">
+      <span class="lvico" style="background:#fdeeee;color:#c9302c"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10v4h3l9 5V5L6 10zM19 9.5a3.5 3.5 0 0 1 0 5M7 14l1.5 6h2.5l-1-5"/></svg></span>
+      <span class="lvtxt"><b>最新消息</b><small>首頁輪播、上下架時間</small></span>
+      <span class="lvarr">›</span>
+    </button>
+    <button type="button" class="pcard lvcard" data-fe="feSecProducts">
+      <span class="lvico" style="background:#e8eefc;color:#2340b8"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h6v3h2l3 3v11a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z"/><path d="M12 11s-2.5 2.8-2.5 4.5a2.5 2.5 0 0 0 5 0C14.5 13.8 12 11 12 11z"/></svg></span>
+      <span class="lvtxt"><b>商品（油品）</b><small>圖片、價格、介紹文案</small></span>
+      <span class="lvarr">›</span>
+    </button>
+    <button type="button" class="pcard lvcard" data-fe="feSecContact">
+      <span class="lvico" style="background:#f3eafa;color:#7d3f96"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg></span>
+      <span class="lvtxt"><b>聯絡資訊</b><small>電話、地址</small></span>
+      <span class="lvarr">›</span>
+    </button>
+    <button type="button" class="pcard lvcard" data-fe="feSecHours">
+      <span class="lvico" style="background:#e6f5ec;color:#1d7a46"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+      <span class="lvtxt"><b>營業時間</b><small>每週固定時間、特定日期公休</small></span>
+      <span class="lvarr">›</span>
+    </button>
+    <div class="salmodal apage" id="feSecNews" role="dialog" aria-modal="true" aria-label="最新消息">
+      <div class="saltop"><button type="button" data-feback>← 返回</button><b>最新消息</b></div>
+      <div class="salbox" style="padding-bottom:40px">
     <div class="pcard">
       <h3>最新消息</h3>
       <div class="fedesc">官網首頁輪播，最多 5 則。到上架時間才顯示，過了下架時間自動隱藏（台灣時間，可設到秒）。上架留空＝儲存當下立刻上架，下架留空＝一直顯示。</div>
       <div id="feNews"></div>
       <button type="button" id="feAdd">＋ 新增一則</button>
     </div>
+    <button class="pri fesave">儲存並更新官網</button>
+      </div>
+    </div>
+    <div class="salmodal apage" id="feSecProducts" role="dialog" aria-modal="true" aria-label="商品（油品）">
+      <div class="saltop"><button type="button" data-feback>← 返回</button><b>商品（油品）</b></div>
+      <div class="salbox" style="padding-bottom:40px">
     <div class="pcard">
       <h3>商品（油品）</h3>
       <div class="fedesc">官網「商品 → 油品」的卡牌。價格只填數字會自動加 $，留空顯示「價格請洽詢」。最多 20 項。</div>
       <div id="feProducts"></div>
       <button type="button" id="feAddProduct">＋ 新增商品</button>
     </div>
+    <button class="pri fesave">儲存並更新官網</button>
+      </div>
+    </div>
+    <div class="salmodal apage" id="feSecContact" role="dialog" aria-modal="true" aria-label="聯絡資訊">
+      <div class="saltop"><button type="button" data-feback>← 返回</button><b>聯絡資訊</b></div>
+      <div class="salbox" style="padding-bottom:40px">
     <div class="pcard">
       <h3>聯絡資訊</h3>
       <label>電話<input name="phone" required maxlength="30"></label>
       <label>地址<input name="address" required maxlength="100"></label>
     </div>
+    <button class="pri fesave">儲存並更新官網</button>
+      </div>
+    </div>
+    <div class="salmodal apage" id="feSecHours" role="dialog" aria-modal="true" aria-label="營業時間">
+      <div class="saltop"><button type="button" data-feback>← 返回</button><b>營業時間</b></div>
+      <div class="salbox" style="padding-bottom:40px">
     <div class="pcard">
       <h3>每週固定營業時間</h3>
       <div class="fedesc">打勾＝營業，沒打勾＝公休。</div>
@@ -805,7 +856,9 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape")t(false)});}
       <div id="feSpecial"></div>
       <button type="button" id="feAddDay">＋ 新增日期</button>
     </div>
-    <button class="pri" id="feSave">儲存並更新官網</button>
+    <button class="pri fesave">儲存並更新官網</button>
+      </div>
+    </div>
   </form>
 </div>
 
@@ -1981,14 +2034,14 @@ function fePic(d, image){
   d.querySelector("[data-noimg]").onclick = ()=>pic("");
   d.querySelector("input[type=file]").onchange = async e=>{
     const file = e.target.files[0]; e.target.value = ""; if(!file) return;
-    feBusy++; $("feSave").disabled = true; toast("圖片上傳中…");
+    feBusy++; feLock(true); toast("圖片上傳中…");
     try{ pic(await feUpload(file)); toast("圖片已上傳，記得按儲存"); }
     catch(err){ toast("圖片上傳失敗：" + (err.message || "請換一張")); }
-    feBusy--; $("feSave").disabled = !feReady || feBusy > 0;
+    feBusy--; feLock(!feReady || feBusy > 0);
   };
 }
 function feProduct(x={}){
-  const d = document.createElement("div"); d.className = "feitem";
+  const d = document.createElement("details"); d.className = "feitem"; d.open = !x.id;
   d.dataset.id = x.id || Date.now().toString(36) + Math.random().toString(36).slice(2,6);
   d.innerHTML = `<div class="feimg"><img alt="" hidden><label class="fepick"><input type="file" accept="image/*" hidden><span>＋ 上傳圖片</span></label><button type="button" data-noimg hidden>移除圖片</button></div>
     <label>商品名稱<input data-k="name" maxlength="30" required></label>
@@ -2001,12 +2054,25 @@ function feProduct(x={}){
   d.querySelector("[data-k=points]").value = productPoints(x);
   d.querySelector("[data-del]").onclick = ()=>{ d.remove(); feProductCount(); };
   fePic(d, x.image);
+  feFold(d, "name", "新商品", v=>priceText(v("price")));
   $("feProducts").append(d); feProductCount();
 }
 function feProductCount(){ $("feAddProduct").hidden = $("feProducts").children.length >= 20; }
 let feReady = false;
+/* 收合時只顯示名稱（和價格），點一下才展開欄位 */
+function feFold(d, key, blank, extra){
+  const body = document.createElement("div"), head = document.createElement("summary"), name = document.createElement("span"), side = document.createElement("small");
+  body.className = "febody"; body.append(...d.childNodes); head.append(name, side); d.append(head, body);
+  const v = k=>d.querySelector(`[data-k="${k}"]`).value.trim();
+  const sync = ()=>{ name.textContent = v(key) || blank; side.textContent = extra(v); };
+  d.addEventListener("input", sync); sync();
+}
+/* 儲存鈕（每個分類頁各一顆，按哪一顆都是整份儲存） */
+const feLock = off=>document.querySelectorAll(".fesave").forEach(b=>b.disabled = off);
+document.querySelectorAll("[data-fe]").forEach(b=>b.onclick = ()=>openPage($(b.dataset.fe)));
+document.querySelectorAll("[data-feback]").forEach(b=>b.onclick = ()=>closePage(b.closest(".salmodal")));
 function feItem(x={}){
-  const d = document.createElement("div"); d.className = "feitem";
+  const d = document.createElement("details"); d.className = "feitem"; d.open = !x.id;
   d.dataset.id = x.id || Date.now().toString(36) + Math.random().toString(36).slice(2,6);
   d.innerHTML = `<div class="feimg"><img alt="" hidden><label class="fepick"><input type="file" accept="image/*" hidden><span>＋ 上傳圖片</span></label><button type="button" data-noimg hidden>移除圖片</button></div>
     <label>標題<input data-k="title" maxlength="20" required></label>
@@ -2023,6 +2089,7 @@ function feItem(x={}){
   }
   d.querySelector("[data-del]").onclick = ()=>{ d.remove(); feCount(); };
   fePic(d, x.image);
+  feFold(d, "title", "新消息", ()=>"");
   $("feNews").append(d); feCount();
 }
 let feBusy = 0;
@@ -2045,7 +2112,7 @@ async function feUpload(file){
 }
 function feCount(){ $("feAdd").hidden = $("feNews").children.length >= 5; }
 async function loadFront(){
-  feReady = false; $("feSave").disabled = true;
+  feReady = false; feLock(true);
   const {data,error} = await sb.from("site_content").select("data").eq("id",1).maybeSingle();
   if(error) return toast("讀取失敗，請返回再試一次");   // 讀不到就不給存，避免用預設值蓋掉
   const v = {...FE_DEFAULT, ...(data ? data.data : {})}, f = $("feForm").elements;
@@ -2057,7 +2124,7 @@ async function loadFront(){
   $("feSpecial").replaceChildren(); (v.special || []).filter(x=>x.date >= YXHours.twDate()).forEach(feDay);
   $("feNews").replaceChildren(); v.news.forEach(feItem); feCount();
   $("feProducts").replaceChildren(); (v.products || PRODUCTS_DEFAULT).forEach(feProduct); feProductCount();
-  feReady = true; $("feSave").disabled = false;
+  feReady = true; feLock(false);
 }
 $("feAdd").onclick = ()=>feItem();
 $("feAddDay").onclick = ()=>feDay();
@@ -2065,6 +2132,15 @@ $("feAddProduct").onclick = ()=>feProduct();
 $("feForm").addEventListener("submit", async e=>{
   e.preventDefault();
   if(!feReady || feBusy) return;
+  /* 有欄位沒填好：跳到那個分類、展開那一項再提示 */
+  const bad = e.target.querySelector(":invalid");
+  if(bad){
+    const box = bad.closest("details"); if(box) box.open = true;
+    const page = bad.closest(".salmodal");
+    document.querySelectorAll(".salmodal.show").forEach(el=>{ if(el !== page) el.classList.remove("show"); });
+    openPage(page);
+    return void setTimeout(()=>{ bad.scrollIntoView({block:"center"}); bad.reportValidity(); }, 380);
+  }
   const f = e.target.elements;
   const news = [...$("feNews").children].map(d=>({id:d.dataset.id, image:d.dataset.image, ...Object.fromEntries([...d.querySelectorAll("[data-k]")].map(i=>[i.dataset.k, i.value.trim()]))}));
   const now = new Date(Date.now() + 8*3600000).toISOString().slice(0,19);   // 台灣現在時間
@@ -2085,10 +2161,10 @@ $("feForm").addEventListener("submit", async e=>{
   if(new Set(special.map(x=>x.date)).size !== special.length) return toast("特定日期有重複");
   if(special.length > 40) return toast("特定日期最多 40 天");
   const products = [...$("feProducts").children].map(d=>({id:d.dataset.id, image:d.dataset.image, ...Object.fromEntries([...d.querySelectorAll("[data-k]")].map(i=>[i.dataset.k, i.value.trim()]))}));
-  $("feSave").disabled = true;
+  feLock(true);
   const {error} = await sb.from("site_content").upsert({id:1, updated_at:new Date().toISOString(),
     data:{news, products, phone:f.phone.value.trim(), address:f.address.value.trim(), week, special, hours:YXHours.weekText(week)}});
-  $("feSave").disabled = false;
+  feLock(false);
   toast(error ? "儲存失敗：" + error.message : "已儲存，官網重新整理就會更新");
 });
 
