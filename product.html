@@ -226,6 +226,12 @@ main.pd{max-width:none;padding:0;color:#1d1d1f}
 .fs .fsbar.on{transform:none}
 .fsbar span{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fsbar a{flex:none;padding:10px 20px;border-radius:999px;background:var(--red);color:#fff;font-weight:700}
+
+/* rh550 首圖改用現成的展示圖（圖裡已有聚光燈、品名和價格） */
+.fs .pd .hero::before,.fs .pd .hero::after,.fs .stage::after{display:none}
+.fs .stage{background:none;max-width:560px;margin:14px auto 0}
+.fs #img{mix-blend-mode:normal;height:auto;max-width:560px;aspect-ratio:3/4;object-fit:cover;-webkit-mask-image:linear-gradient(to bottom,transparent,#000 7%,#000 93%,transparent),linear-gradient(to right,transparent,#000 6%,#000 94%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(to bottom,transparent,#000 7%,#000 93%,transparent),linear-gradient(to right,transparent,#000 6%,#000 94%,transparent);mask-composite:intersect}
+.fs #price{display:none}
 </style>
 </head>
 <body>
@@ -351,7 +357,7 @@ function goods(d){
   $("post").hidden=!x; $("none").hidden=!!x;
   if(!x) return;
   document.title=x.name+"｜永鑫車業"; $("fsName").textContent=x.name;
-  $("img").src=productImage(x.image)||"icons/logo-wide.png?v=4"; $("img").alt=$("name").textContent=x.name;
+  const orig=productImage(x.image)||"icons/logo-wide.png?v=4"; $("img").src=document.documentElement.classList.contains("fs")?"assets/oil/rh550-hero.jpg":orig; $("img").alt=$("name").textContent=x.name;
   $("price").textContent=priceText(x.price);
   if(String(x.price||"").trim()){const w=document.createElement("small");w.textContent="（含工資）";$("price").append(w)}
   /* 文案第一段當大標題，其餘是完整介紹 */
@@ -366,7 +372,7 @@ function goods(d){
     const m=line.match(/^(.+?)[：:](.*)$/), li=document.createElement("li");
     li.append(el("b",m?m[1]:line),el("span",m?m[2]:"")); return li;
   }));
-  $("zoom").src=$("img").src; $("zoom").alt=x.name+" 瓶身";
+  $("zoom").src=orig; $("zoom").alt=x.name+" 瓶身";
   const v=(x.name+" "+productPoints(x)).match(/(\d+W)[-\/ ]?(\d{2,3})/i);
   $("visc").hidden=!v; if(v){$("vLow").textContent=v[1].toUpperCase(); $("vHigh").textContent=v[2]}
   const others=list.map((n,i)=>({n,i})).filter(o=>o.n&&o.n.name&&o.n!==x);
