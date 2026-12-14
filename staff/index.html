@@ -593,6 +593,11 @@
   #frontPage .hrow:last-child{border:0}
   #frontPage .hrow label{display:flex;align-items:center;gap:6px;margin:0;min-width:78px;color:var(--ink)}
   #frontPage .hrow input[type=checkbox]{width:20px;height:20px;flex:none}
+  #frontPage .hrow .hmode{display:flex;gap:8px;width:100%;order:1}
+  #frontPage .hrow .hmode label{flex:1;justify-content:center;min-height:42px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+  #frontPage .hrow .hmode label:has(:checked){border-color:var(--pri);color:var(--pri);font-weight:700}
+  #frontPage .hrow .hmode input{width:18px;height:18px;flex:none;margin:0}
+  #frontPage .hrow .hmode~*{order:2}
   #frontPage .hrow .htime{display:flex;align-items:center;gap:4px;flex:1;min-width:210px}
   #frontPage .hrow input[type=time]{flex:1;min-width:0;min-height:42px;padding:8px 4px;text-align:center}
   #frontPage .hrow input[type=time]::-webkit-calendar-picker-indicator{display:none}
@@ -2055,7 +2060,10 @@ function hourRow(box, head, x){
 }
 const hourValue = d=>({open:d.querySelector("[data-open]").checked, from:d.querySelector('[data-t="from"]').value, to:d.querySelector('[data-t="to"]').value});
 function feDay(x={open:false}){
-  const d = hourRow($("feSpecial"), `<input type="date" required aria-label="日期"><label><input type="checkbox" data-open>營業</label>`, x);
+  const d = hourRow($("feSpecial"), `<input type="date" required aria-label="日期"><span class="hmode" role="radiogroup" aria-label="當天狀態"><label><input type="radio" data-shut>店休</label><label><input type="radio" data-open>營業</label></span>`, x);
+  const mode = "mode" + Math.random().toString(36).slice(2), shut = d.querySelector("[data-shut]");
+  d.querySelectorAll("[type=radio]").forEach(r=>r.name = mode);
+  shut.checked = !x.open; shut.addEventListener("change", d.querySelector("[data-open]").onchange);
   const date = d.querySelector("input[type=date]"); date.value = x.date || ""; date.min = YXHours.twDate();
   const del = document.createElement("button"); del.type = "button"; del.textContent = "刪除"; del.onclick = ()=>d.remove(); d.append(del);
 }
