@@ -285,6 +285,7 @@ footer .copy{display:block;margin-top:10px;font-size:13px;color:#8a8f9c}
 .fs #img{animation:none}
 .fs .done .fr{display:none}
 .fs .done #img{opacity:1}
+html.cap{touch-action:pan-x pinch-zoom}
 /* 容量切換：同一支油有不同容量時，在首圖下方切換 */
 .sizes{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:18px}
 .sizes span{font-weight:700;color:#6e6e73;margin-right:4px}
@@ -610,36 +611,70 @@ if(FS) (()=>{
   const SPEED=.55;     /* 每秒最多走多少（大力甩也看得到每一下閃爍） */
   const AHEAD=.15;     /* 手指最多超前畫面多少，避免放手後自己播很久 */
   const HOLD=300;      /* 全亮後定格毫秒數 */
-  const AUTO_SPEED=240;  /* 全亮後自動往下滑的固定速度（px/秒）：等速，不加速也不減速 */
-  const AUTO_DELAY=350;  /* 全亮定格後，再等多久才開始往下滑（毫秒） */
+  const SCROLL_CAP=650;   /* 動畫結束後，頁面往下捲的最高速度（px/秒）。數字越小越慢 */
+  const SCROLL_COAST=.25; /* 放手後還能順著滑多久（秒）；用力甩也不會超過上面的速度 */
   let p=0, goal=0, y=0, last=0, raf=0, done=false, swallow=false, lastIn=0;
   show.classList.add("run");
   const free=e=>e.target.closest&&e.target.closest("#nav,#menu,dialog");
-  /* 解鎖完成後，接著自動往下滑到下一個段落：固定速度；使用者一碰（滾輪、觸控、按鍵、拖捲軸）就立刻停手 */
-  const autoDown=()=>{
-    if(performance.now()-lastIn<250){setTimeout(autoDown,100);return}   /* 等觸控板的慣性滑動結束，避免一開始就被自己的餘波打斷 */
-    let n=show.closest("section"); n=n&&n.nextElementSibling; while(n&&!n.offsetParent) n=n.nextElementSibling;
-    if(!n) return;
-    const from=scrollY, to=Math.max(from,n.getBoundingClientRect().top+scrollY-document.querySelector(".top").offsetHeight);
-    if(to-from<4) return;
-    const evs=["wheel","touchstart","touchmove","keydown","pointerdown"];
-    let id=0, t0=0, at=from;
-    const stop=()=>{cancelAnimationFrame(id); evs.forEach(k=>removeEventListener(k,stop))};
-    const step=now=>{
-      if(Math.abs(scrollY-at)>4){stop();return}          /* 被別的力量捲走（例如拖捲軸）就放手 */
-      if(!t0) t0=now;
-      at=Math.min(to,from+AUTO_SPEED*(now-t0)/1000); scrollTo(0,at);
-      if(at<to) id=requestAnimationFrame(step); else stop();
+  /* 動畫結束後限制捲動速度：接管垂直捲動（手指、滾輪、鍵盤），實際捲動速度不會超過 SCROLL_CAP。
+     手指慢慢滑就跟著手走；甩很快的話頁面只會以上限速度追，放手後最多再滑一小段。橫向滑動（例如重點卡片）維持原樣 */
+  const limitScroll=()=>{
+    const LEAD=SCROLL_CAP*.5, maxY=()=>Math.max(0,de.scrollHeight-innerHeight);
+    let cur=scrollY, goal=cur, set=cur, rf=0, t0=0, armed=false, mine=false, tx=0, ty=0, vert=0, vs=[];
+    const tick=now=>{
+      const dt=Math.min(.05,(now-t0)/1000); t0=now;
+      const d=goal-cur, st=SCROLL_CAP*dt;
+      cur+=Math.abs(d)<=st?d:Math.sign(d)*st;
+      set=cur; scrollTo(0,cur);
+      rf=Math.abs(goal-cur)>.5?requestAnimationFrame(tick):0;
     };
-    evs.forEach(k=>addEventListener(k,stop,{passive:true}));
-    id=requestAnimationFrame(step);
+    const move=d=>{
+      if(!rf) cur=goal=set=scrollY;                             /* 閒置時先對齊實際位置（可能被別的方式捲過） */
+      goal=Math.max(cur-LEAD,Math.min(cur+LEAD,goal+d));          /* 最多領先半秒的距離 */
+      goal=Math.max(0,Math.min(maxY(),goal));
+      if(!rf){t0=performance.now();rf=requestAnimationFrame(tick)}
+    };
+    de.classList.add("cap");                                     /* 垂直方向交給我們，橫向（捲動卡片）和雙指縮放仍交給瀏覽器 */
+    addEventListener("touchstart",e=>{
+      mine=true; vert=0; vs=[]; const t=e.touches[0]; tx=t.clientX; ty=t.clientY; y=ty;
+      if(free(e)) mine=false;
+    },{passive:true});
+    addEventListener("touchmove",e=>{
+      if(!mine||e.touches.length>1) return;
+      const t=e.touches[0];
+      if(!vert){ if(Math.abs(t.clientX-tx)<4&&Math.abs(t.clientY-ty)<4) {e.preventDefault();return} vert=Math.abs(t.clientY-ty)>=Math.abs(t.clientX-tx)?1:2 }
+      if(vert!==1) return;                                       /* 橫向滑動不管 */
+      e.preventDefault();
+      const dy=y-t.clientY; y=t.clientY; vs.push([performance.now(),t.clientY]); if(vs.length>6) vs.shift();
+      move(dy);
+    },{passive:false});
+    const up=()=>{
+      if(!mine||vert!==1||vs.length<2){mine=false;return}
+      const a=vs[0], b=vs[vs.length-1], dt=(b[0]-a[0])/1000;
+      if(dt>0&&performance.now()-b[0]<80) move(Math.max(-SCROLL_CAP,Math.min(SCROLL_CAP,(a[1]-b[1])/dt))*SCROLL_COAST);   /* 放手前的速度，頂多是上限速度 */
+      mine=false;
+    };
+    addEventListener("touchend",up,{passive:true}); addEventListener("touchcancel",()=>{mine=false},{passive:true});
+    addEventListener("wheel",e=>{
+      if(free(e)||e.ctrlKey) return;
+      const now=performance.now(), gap=now-lastIn; lastIn=now;
+      e.preventDefault();
+      if(!armed){ if(gap>150) armed=true; else return }          /* 解鎖那一滑的慣性餘波不算數 */
+      move(e.deltaMode===1?e.deltaY*16:e.deltaY);
+    },{passive:false});
+    addEventListener("keydown",e=>{
+      if(e.target.closest&&e.target.closest("button,a,input,textarea,select,[contenteditable],dialog,#spin")||e.metaKey||e.ctrlKey||e.altKey) return;
+      const h=innerHeight*.85, k={ArrowDown:80,ArrowUp:-80,PageDown:h,PageUp:-h," ":e.shiftKey?-h:h,Home:-1e5,End:1e5}[e.key];
+      if(k){e.preventDefault();move(k)}
+    });
+    addEventListener("scroll",()=>{ if(Math.abs(scrollY-set)>3){cancelAnimationFrame(rf);rf=0;cur=goal=set=scrollY} },{passive:true});   /* 拖捲軸等其他方式捲動：放手讓它走，下次再對齊 */
   };
-  const finish=(jump,auto)=>{
+  const finish=(jump,limit)=>{
     if(done) return; done=true; cancelAnimationFrame(raf);
     stage.classList.add("done"); img.style.opacity=""; cue.classList.add("off"); de.style.overflow="";
     /* 捲到釘住區段的尾端：畫面看起來不動，下一滑就直接往下 */
     if(jump) scrollTo(0,Math.max(0,show.offsetTop+show.offsetHeight-show.firstElementChild.offsetHeight));
-    if(auto) setTimeout(autoDown,AUTO_DELAY);
+    if(limit) limitScroll();
   };
   const paint=()=>{
     const ramp=(a,b)=>Math.max(0,Math.min(1,(p-a)/(b-a)));
