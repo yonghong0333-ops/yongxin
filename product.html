@@ -293,6 +293,15 @@ html.cap{touch-action:pan-x pinch-zoom}
 /* rh550：按鈕和下一段「旗艦等級」之間的空白縮小（原本 64 + 110 = 174px，現在 28 + 56 = 84px） */
 .fs .pd .hero{padding-bottom:28px}
 .fs .pd .fsa{padding-top:56px}
+/* rh550「挑戰極限」：全幅照片，上下緣淡出到黑底；手機取 4:3 保留騎士和油罐，寬螢幕用 16:9 完整照片 */
+.fs .pd .fse{background:#000;padding:100px 0 90px}
+.fse>*:not(.shot){padding-left:22px;padding-right:22px}
+.fse .kicker{font-size:17px;font-weight:700;color:#9BE02B;letter-spacing:.08em}
+.fs .pd .fse h2{font-size:clamp(44px,13vw,84px);line-height:1.15;margin-top:12px;background:linear-gradient(180deg,#fff,#9BE02B);-webkit-background-clip:text;background-clip:text;color:transparent}
+.fse .shot{margin:34px 0 0}
+.fse .shot img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;object-position:68% 50%;-webkit-mask-image:linear-gradient(to bottom,transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(to bottom,transparent,#000 14%,#000 86%,transparent)}
+.fse>p:last-child{max-width:520px;margin:30px auto 0;font-size:21px;font-weight:700;color:#a1a1a6;line-height:1.6}
+@media(min-width:760px){.fse .shot img{aspect-ratio:16/9;object-position:50% 50%}}
 /* 容量切換：同一支油有不同容量時，在首圖下方切換 */
 .sizes{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:18px}
 .sizes span{font-weight:700;color:#6e6e73;margin-right:4px}
@@ -414,6 +423,12 @@ html.cap{touch-action:pan-x pinch-zoom}
    <ul id="points"></ul>
   </section>
   <section class="story" id="story"></section>
+  <section class="fsx fse">
+   <p class="kicker">RED HEAT</p>
+   <h2>挑戰極限。</h2>
+   <figure class="shot"><img src="assets/oil/rh550-limit.jpg" alt="雨夜山路上壓車過彎的重機騎士，旁邊是藤森 RED HEAT 5W50 鐵罐" loading="lazy" width="1672" height="941"></figure>
+   <p>每一個彎，都想壓得再深一點。高轉速、長時間高溫，交給 PAO ＋ 酯類全合成。</p>
+  </section>
   <section class="fsx fsb">
    <h2>規格一覽。</h2>
    <div class="grid">
