@@ -309,6 +309,13 @@ html.cap{touch-action:pan-x pinch-zoom}
 .fse .shot img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;object-position:68% 50%;-webkit-mask-image:linear-gradient(to bottom,transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(to bottom,transparent,#000 14%,#000 86%,transparent)}
 .fse>p:last-child{max-width:520px;margin:30px auto 0;font-size:21px;font-weight:700;color:#a1a1a6;line-height:1.6}
 @media(min-width:760px){.fse .shot img{aspect-ratio:16/9;object-position:50% 50%}}
+/* rh550：標題、重點數字的紅／粉紅改成螢光綠漸層（#9BE02B，跟按鈕同色；頁首的紅線維持品牌紅） */
+.fs .pd h1{background:linear-gradient(100deg,#fff 35%,#9BE02B);-webkit-background-clip:text;background-clip:text;color:transparent}
+.fs .fsa .kicker{color:#9BE02B}
+.fs #points b{background:linear-gradient(100deg,#fff,#9BE02B);-webkit-background-clip:text;background-clip:text;color:transparent}
+.fs .fsc .card b{background:linear-gradient(100deg,#fff,#9BE02B);-webkit-background-clip:text;background-clip:text;color:transparent}
+.fs .fsd b,.fs .visc b{background:linear-gradient(180deg,#fff,#9BE02B);-webkit-background-clip:text;background-clip:text;color:transparent}
+.fs .why b,.fs #more span{color:#9BE02B}
 /* 容量切換：同一支油有不同容量時，在首圖下方切換 */
 .sizes{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:18px}
 .sizes span{font-weight:700;color:#6e6e73;margin-right:4px}
