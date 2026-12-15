@@ -142,6 +142,17 @@ ul.list span{color:#555a66;font-size:15px}
 .chk li.more{background:#fff6cc;border-radius:6px;margin:2px -4px;padding-left:26px}
 .chk li.more::before{left:4px}
 .chk em{display:block;font-style:normal;font-size:11px;font-weight:700;color:#8a6500}
+.km{margin-top:12px;background:#fff;border-radius:16px;padding:14px;box-shadow:0 6px 18px rgba(20,22,30,.14)}
+.km label{display:block;font-size:17px;font-weight:900}
+.kmrow{display:flex;align-items:center;gap:10px;margin-top:8px}
+.kmrow input{flex:1;min-width:0;font:inherit;font-size:22px;font-weight:900;padding:10px 12px;border:2px solid var(--line);border-radius:12px}
+.kmrow span{font-size:18px;font-weight:900}
+#kmOut{margin-top:8px;font-size:16px;font-weight:700;line-height:1.6}
+#kmOut:empty{display:none}
+#kmOut small{display:block;color:#555a66;font-size:13px;font-weight:500}
+.plan{transition:box-shadow .25s,opacity .25s}
+.plans.pick .plan:not(.on){opacity:.45}
+.plan.on{box-shadow:0 0 0 4px var(--red),0 6px 18px rgba(20,22,30,.2)}
 .warn{display:flex;align-items:center;gap:10px;margin-top:12px;padding:12px 14px;background:#ffd400;border-radius:14px;font-weight:900;font-size:clamp(15px,4.2vw,18px);line-height:1.5}
 .warn svg{width:34px;height:34px;flex:none}
 @media(max-width:330px){.plans{grid-template-columns:1fr}}
@@ -193,20 +204,25 @@ footer .copy{display:block;margin-top:10px;font-size:13px;color:#8a8f9c}
   <div class="tabs"><span>1萬公里大保養</span><i></i><span>2萬公里大保養</span></div>
   <p class="hrs">操作工時約三個小時</p>
  </section>
+ <form class="km" id="kmForm">
+  <label for="km">你的騎乘里程是多少？</label>
+  <div class="kmrow"><input id="km" type="number" inputmode="numeric" min="0" max="999999" step="1" placeholder="例如 18500"><span>公里</span></div>
+  <p id="kmOut" aria-live="polite"></p>
+ </form>
  <div class="plans">
-  <section class="plan p1" aria-labelledby="h1k">
+  <section class="plan p1" id="plan1" aria-labelledby="h1k">
    <svg class="crown" viewBox="0 0 64 44" aria-hidden="true"><path d="M4 12l14 12L32 4l14 20 14-12-6 30H10z" fill="#f5b800" stroke="#c98f00" stroke-width="2" stroke-linejoin="round"/><circle cx="4" cy="12" r="3.500" fill="#f5b800"/><circle cx="32" cy="4" r="3.500" fill="#f5b800"/><circle cx="60" cy="12" r="3.500" fill="#f5b800"/></svg>
    <h2 id="h1k">1萬公里<br>保養內容</h2>
    <ul class="chk"><li>噴油嘴清潔</li><li>燃燒室泡沫除積碳</li><li>節流閥除碳清潔</li><li>電池健康度檢測</li><li>火星塞檢查</li><li>海綿檢查</li><li>剎車油檢查</li><li>水箱精檢查</li><li>電腦校正歸零</li></ul>
   </section>
-  <section class="plan p2" aria-labelledby="h2k">
+  <section class="plan p2" id="plan2" aria-labelledby="h2k">
    <svg class="crown" viewBox="0 0 64 44" aria-hidden="true"><path d="M4 12l14 12L32 4l14 20 14-12-6 30H10z" fill="#f5b800" stroke="#c98f00" stroke-width="2" stroke-linejoin="round"/><circle cx="4" cy="12" r="3.500" fill="#f5b800"/><circle cx="32" cy="4" r="3.500" fill="#f5b800"/><circle cx="60" cy="12" r="3.500" fill="#f5b800"/></svg>
    <h2 id="h2k">2萬公里<br>保養內容</h2>
    <ul class="chk"><li>噴油嘴清潔</li><li>燃燒室泡沫除積碳</li><li>節流閥除碳清潔</li><li>電池健康度檢測</li><li>火星塞檢查</li><li>海綿檢查</li><li>剎車油檢查</li><li>水箱精檢查</li><li class="more">傳動檢查清潔<em>2萬獨有</em></li><li>電腦校正歸零</li></ul>
   </section>
  </div>
  <p class="warn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L1 21h22z" fill="#17181d"/><path d="M12 9v6M12 17.500v1.500" stroke="#f5b800" stroke-width="2.400" stroke-linecap="round"/></svg><span>本專案為套裝組合，恕不單獨拆開計算，謝謝您的理解與支持！</span></p>
- <div class="acts"><a class="btn line" data-line href="#" target="_blank" rel="noopener">LINE 預約詢問</a><a class="btn solid" data-map href="#" target="_blank" rel="noopener">帶我到店裡</a></div>
+
 </main>
  <footer>
   <nav aria-label="聯絡方式">
@@ -239,6 +255,22 @@ m.onclick=e=>{e.stopPropagation();openNav(!n.classList.contains("open"))};
 document.addEventListener("click",e=>{if(!e.target.closest("#nav")||e.target.closest(".main>a:not(#acctBtn)"))openNav(false)});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")openNav(false)});
 loadSite().then(d=>{if(d) links(d)});
+/* 輸入里程：依最接近的 1 萬公里，推薦 1 萬或 2 萬大保養（單數萬→1萬，雙數萬→2萬） */
+(()=>{
+  const inp=document.getElementById("km"),out=document.getElementById("kmOut"),box=document.querySelector(".plans");
+  document.getElementById("kmForm").onsubmit=e=>e.preventDefault();
+  inp.oninput=()=>{
+    const km=Math.floor(+inp.value); box.classList.remove("pick"); document.querySelectorAll(".plan").forEach(p=>p.classList.remove("on"));
+    if(!inp.value||!(km>=0)) return void(out.textContent="");
+    const n=Math.round(km/10000), fine=document.createElement("small");
+    fine.textContent="僅供參考，實際依車況由師傅現場評估。";
+    if(n<1){out.textContent="里程還不到 1 萬公里，等接近 1 萬公里再來做大保養就可以。"; out.append(fine); return}
+    const k=n%2?1:2;
+    out.textContent="目前 "+km.toLocaleString()+" 公里，接近 "+n+" 萬公里，建議做「"+k+"萬公里大保養」。"+(n>2?"（之後每"+(n%2?"奇":"偶")+"數萬公里做這一款）":"");
+    out.append(fine); box.classList.add("pick"); document.getElementById("plan"+k).classList.add("on");
+  };
+})();
+
 </script>
 
 <dialog id="nickDlg" aria-labelledby="nickTitle">
