@@ -605,7 +605,7 @@ function revealSetup(){
   const de=document.documentElement;
   if(!de.classList.contains("fs")||!("IntersectionObserver" in window)||matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   /* 進來：露出約 12% 就浮上來。出去：完全離開畫面（上方或下方）就收回去，所以往回滑再往下滑，會再播一次。
-     橫向捲動的卡片只是橫向滑出去，不算離開，不會重播 */
+     橫向捲動的卡片列（#points、#more）整列一起浮上來，卡片本身不單獨浮動，橫滑時只會左右動 */
   const io=revealSetup.io||(revealSetup.io=new IntersectionObserver(es=>es.forEach(e=>{
     if(e.isIntersecting) e.target.classList.add("on");
   }),{threshold:.12,rootMargin:"0px 0px -8% 0px"}));
@@ -614,7 +614,7 @@ function revealSetup(){
     if(!e.isIntersecting&&(r.bottom<=0||r.top>=innerHeight)) e.target.classList.remove("on");
   })));
   document.querySelectorAll("#post>section:not(.hero)").forEach(sec=>{
-    const items=[...sec.children].flatMap(c=>/^(UL|OL)$/.test(c.tagName)||c.classList.contains("grid")?[...c.children]:[c]);
+    const items=[...sec.children].flatMap(c=>(/^(UL|OL)$/.test(c.tagName)&&!/^(points|more)$/.test(c.id))||c.classList.contains("grid")?[...c.children]:[c]);
     items.forEach((e,i)=>{
       if(e.classList.contains("rv")) return;
       e.classList.add("rv"); e.style.setProperty("--d",Math.min(i,6)*80+"ms");   /* 同一組由上到下，每個晚 80 毫秒 */
