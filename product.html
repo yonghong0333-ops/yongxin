@@ -198,15 +198,15 @@ main.pd{max-width:none;padding:0;color:#1d1d1f}
 /* 規格一覽：瓶身照片＋按鈕切換規格 */
 .fsb .specbox{max-width:560px;margin:26px auto 0;border:1px solid #2a2a2e;border-radius:26px;padding:20px 14px 18px}
 .fsb .cans{position:relative;height:min(42vh,440px);min-height:260px}
-.fsb .cans img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transform:scale(.95);transition:opacity .45s,transform .45s}
-.fsb .cans img.on{opacity:1;transform:none}
+.fsb .cans img,.fsb .cans canvas{display:block;width:100%;height:100%;object-fit:contain}
+.fsb .cans canvas{touch-action:pan-y;cursor:grab}
+.fsb .turn{margin-top:8px;font-size:13px;font-weight:700;color:#6e6e73}
 .fsb .val{min-height:92px;margin-top:14px}
 .fsb .val small{display:block;font-size:14px;font-weight:700;color:#a1a1a6}
 .fsb .val b{display:block;margin-top:6px;font-size:clamp(28px,8vw,40px);line-height:1.25;font-weight:900;background:linear-gradient(100deg,#fff,#ff4b57);-webkit-background-clip:text;background-clip:text;color:transparent}
 .fsb .keys{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:10px}
 .fsb .keys button{min-height:44px;padding:0 18px;border:1px solid #2a2a2e;border-radius:999px;background:#000;color:#a1a1a6;font:inherit;font-size:16px;font-weight:700;cursor:pointer}
 .fsb .keys button[aria-pressed="true"]{border-color:#ff4b57;color:#fff;background:rgba(215,15,28,.28)}
-@media(prefers-reduced-motion:reduce){.fsb .cans img{transition:none}}
 .fs .pd .close{background:#000}
 .fs #spin{border-color:#2c2c2e;isolation:isolate;background:radial-gradient(ellipse 66% 58% at 50% 46%,#dde1f1 0%,#c3c9de 50%,#000 100%)}
 .fs #zoom{mix-blend-mode:multiply}
@@ -439,18 +439,17 @@ html.cap{touch-action:pan-x pinch-zoom}
   <section class="fsx fsb">
     <h2>規格一覽。</h2>
     <div class="specbox">
-     <div class="cans">
-      <img src="assets/oil/rh550-spec-front.webp" alt="瓶身正面，標示 PAO &amp; ESTER、全合成、5W50、SN／JASO MA2" data-can="front" class="on" loading="lazy" width="720" height="1140">
-      <img src="assets/oil/rh550-spec-1.webp" alt="瓶身背面，標示 5W50 與 0.8L" data-can="1" loading="lazy" width="720" height="1140">
-      <img src="assets/oil/rh550-spec-3.webp" alt="瓶身側面，標示全合成四行程引擎機油" data-can="3" loading="lazy" width="720" height="1140">
+     <div class="cans" id="cans">
+      <img src="assets/oil/rh550-spec-front.webp" alt="藤森 RED HEAT 5W50 鐵罐正面" loading="lazy" width="720" height="1140">
      </div>
+     <p class="turn">‹ 左右滑動，轉轉看 ›</p>
      <div class="val" aria-live="polite"><small id="specName">基礎油</small><b id="specVal">PAO ＋ 酯類</b></div>
      <div class="keys" id="specKeys" role="group" aria-label="選擇要看的規格">
-      <button type="button" data-v="PAO ＋ 酯類" data-can="front" aria-pressed="true">基礎油</button>
-      <button type="button" data-v="全合成" data-can="3" aria-pressed="false">種類</button>
-      <button type="button" data-v="5W-50" data-can="front" aria-pressed="false">黏度</button>
-      <button type="button" data-v="SN ／ JASO MA2" data-can="front" aria-pressed="false">規格</button>
-      <button type="button" data-v="鐵罐 0.8L" data-can="1" aria-pressed="false">包裝</button>
+      <button type="button" data-v="PAO ＋ 酯類" data-a="-18" aria-pressed="true">基礎油</button>
+      <button type="button" data-v="全合成" data-a="222" aria-pressed="false">種類</button>
+      <button type="button" data-v="5W-50" data-a="170" aria-pressed="false">黏度</button>
+      <button type="button" data-v="SN ／ JASO MA2" data-a="30" aria-pressed="false">規格</button>
+      <button type="button" data-v="鐵罐 0.8L" data-a="200" aria-pressed="false">包裝</button>
      </div>
     </div>
   </section>
@@ -516,14 +515,19 @@ html.cap{touch-action:pan-x pinch-zoom}
 <script src="assets/cookie.js"></script>
 <script src="assets/spin3d.js"></script>
 <script src="assets/products.js?v=5"></script>
-<script>/* 規格一覽：按按鈕換規格與瓶身角度 */
-document.getElementById("specKeys").addEventListener("click",e=>{
-  const k=e.target.closest("button"); if(!k) return;
-  e.currentTarget.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===k));
-  document.querySelectorAll(".cans img").forEach(i=>i.classList.toggle("on",i.dataset.can===k.dataset.can));
-  document.getElementById("specName").textContent=k.textContent;
-  document.getElementById("specVal").textContent=k.dataset.v;
-})</script>
+<script src="assets/can3d.js"></script>
+<script>/* 規格一覽：鐵罐模型可拖著轉，按按鈕換規格並轉到對應那一面 */
+(()=>{
+  let can=null;
+  if(new URLSearchParams(location.search).get("id")==="rh550") mountCan(document.getElementById("cans")).then(c=>can=c,()=>{});
+  document.getElementById("specKeys").addEventListener("click",e=>{
+    const k=e.target.closest("button"); if(!k) return;
+    e.currentTarget.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===k));
+    document.getElementById("specName").textContent=k.textContent;
+    document.getElementById("specVal").textContent=k.dataset.v;
+    if(can) can.turnTo(+k.dataset.a);
+  });
+})()</script>
 <script>/* 從機油保養的推薦進來，返回鈕就回機油保養 */
 if(new URLSearchParams(location.search).get("from")==="oil")document.querySelectorAll("a.up").forEach(a=>{a.href="/oil";a.textContent="‹ 機油保養"})</script>
 <script>
