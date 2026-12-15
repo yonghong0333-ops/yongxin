@@ -320,9 +320,12 @@ html.cap{touch-action:pan-x pinch-zoom}
 .fs .pd section.in{animation:none}
 .fs .pd .rv{opacity:0;transform:translateY(44px);transition:opacity .85s cubic-bezier(.2,.8,.2,1) var(--d,0ms),transform .85s cubic-bezier(.2,.8,.2,1) var(--d,0ms)}
 .fs .pd li.rv,.fs .pd .card.rv,.fs .pd .specbox.rv,.fs .pd .grid>.rv{transform:translateY(36px) scale(.95)}
-.fs .pd .shot.rv,.fs .pd #spin.rv,.fs .pd .fsd b.rv{transform:scale(1.08)}
+.fs .pd .shot.rv,.fs .pd .pour.rv,.fs .pd #spin.rv,.fs .pd .fsd b.rv{transform:scale(1.08)}
 .fs .pd .rv.on{opacity:1;transform:none}
 @media(prefers-reduced-motion:reduce){.fs .pd .rv{opacity:1;transform:none;transition:none}}
+/* rh550「倒機油」影片：跟下方重點卡片同寬，圓角＋細邊框 */
+.fs .pour{margin:22px max(22px,calc((100% - 676px)/2)) 6px;border-radius:26px;overflow:hidden;border:1px solid #2a2a2e;background:#000;line-height:0}
+.fs .pour video{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
 /* 容量切換：同一支油有不同容量時，在首圖下方切換 */
 .sizes{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:18px}
 .sizes span{font-weight:700;color:#6e6e73;margin-right:4px}
@@ -441,6 +444,7 @@ html.cap{touch-action:pan-x pinch-zoom}
   </section>
   <section class="hl" id="hlBox">
    <h2>看這裡，畫重點。</h2>
+   <figure class="fsx pour"><video muted loop playsinline preload="none" poster="assets/oil/rh550-pour.jpg" aria-label="藤森 RED HEAT 5W50 機油倒入引擎的畫面"><source src="assets/oil/rh550-pour.mp4" type="video/mp4"></video></figure>
    <ul id="points"></ul>
   </section>
   <section class="story" id="story"></section>
@@ -825,6 +829,14 @@ if(FS) (()=>{
   addEventListener("keydown",e=>{const k={ArrowDown:80,PageDown:120," ":120,ArrowUp:-80,PageUp:-120}[e.key]; if(k&&!e.target.closest("button,a,input")&&hold(e)) move(k)});
   addEventListener("scroll",()=>{if(!p&&!goal&&scrollY>20){show.classList.remove("run"); finish(false)}},{passive:true});
   setTimeout(()=>{if($("post").hidden) finish(false)},4000);
+})();
+/* rh550「倒機油」影片：靠近畫面才開始載入播放，離開就暫停（省流量、省電）。
+   手機設定「減少動態效果」、或自動播放被擋（例如低電量模式）時，就停在海報圖 */
+(()=>{
+  const v=document.querySelector(".pour video");
+  if(!v||!document.documentElement.classList.contains("fs")||!("IntersectionObserver" in window)||matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  v.muted=true;
+  new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting) v.play().catch(()=>{}); else v.pause() }),{rootMargin:"200px 0px"}).observe(v);
 })();
 /* 捲到哪個段落，那段就浮上來 */
 if("IntersectionObserver" in window){
