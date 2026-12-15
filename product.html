@@ -612,15 +612,15 @@ if(FS) (()=>{
   const SPEED=.55;     /* 每秒最多走多少（大力甩也看得到每一下閃爍） */
   const AHEAD=.15;     /* 手指最多超前畫面多少，避免放手後自己播很久 */
   const HOLD=300;      /* 全亮後定格毫秒數 */
-  const SCROLL_CAP=650;   /* 動畫結束後，頁面往下捲的最高速度（px/秒）。數字越小越慢 */
+  const SCROLL_CAP=1100;  /* 動畫結束後，頁面往下捲的最高速度（px/秒）：比平常慢慢滑快一點，用力甩也不會超過。數字越小越慢 */
   const SCROLL_COAST=.25; /* 放手後還能順著滑多久（秒）；用力甩也不會超過上面的速度 */
-  const SCROLL_LIMIT_PX=180; /* 動畫播完後，只在往下滑這一小段距離內限速（px），滑過就恢復一般速度 */
+  const SCROLL_LIMIT_PX=180; /* 動畫播完後，往下滑超過這段距離、而且這一滑結束後，就恢復一般速度（px） */
   let p=0, goal=0, y=0, last=0, raf=0, done=false, swallow=false, lastIn=0;
   show.classList.add("run");
   const free=e=>e.target.closest&&e.target.closest("#nav,#menu,dialog");
   /* 動畫結束後限制捲動速度：接管垂直捲動（手指、滾輪、鍵盤），實際捲動速度不會超過 SCROLL_CAP。
-     手指慢慢滑就跟著手走；甩很快的話頁面只會以上限速度追，放手後最多再滑一小段。橫向滑動（例如重點卡片）維持原樣。
-     動畫播完後再往下滑 SCROLL_LIMIT_PX 這麼一小段就解除限速，之後完全是瀏覽器原本的捲動 */
+     手指慢慢滑就跟著手走；用力甩的話頁面只會以上限速度追，放手後最多再滑一小段。橫向滑動（例如重點卡片）維持原樣。
+     往下滑超過 SCROLL_LIMIT_PX、而且這一滑完全結束後，就解除限速，之後完全是瀏覽器原本的捲動 */
   const limitScroll=()=>{
     const startY=scrollY, reached=()=>scrollY>=startY+SCROLL_LIMIT_PX;   /* 以動畫播完當下的位置起算，只看往下滑的距離 */
     const LEAD=SCROLL_CAP*.5, maxY=()=>Math.max(0,de.scrollHeight-innerHeight);
@@ -628,26 +628,20 @@ if(FS) (()=>{
     const evs=[];
     const on=(k,f,o)=>{addEventListener(k,f,o);evs.push([k,f,o])};
     const cleanup=()=>{cancelAnimationFrame(rf);rf=0;evs.forEach(([k,f,o])=>removeEventListener(k,f,o));de.classList.remove("cap")};
-    const release=()=>{ if(freed) return; freed=true; cancelAnimationFrame(rf); rf=0; if(!mine) cleanup() };   /* 手指還按著的話，等這一滑結束再收尾 */
-    const glide=v=>{                                              /* 解除後，這一滑自己補上慣性（之後的滑動就是瀏覽器原本的） */
-      let last=performance.now();
-      const f=now=>{
-        const dt=Math.min(.05,(now-last)/1000); last=now;
-        const ny=Math.max(0,Math.min(maxY(),scrollY+v*dt)); scrollTo(0,ny); v*=Math.pow(.135,dt);
-        if(Math.abs(v)>30&&ny>0&&ny<maxY()) rf=requestAnimationFrame(f); else cleanup();
-      };
-      rf=requestAnimationFrame(f);
+    /* 解除：必須是手指已放開、頁面也停穩了。觸控板的慣性餘波還沒結束時，先繼續吞掉那串滾輪，等它結束才真的收尾 */
+    const release=()=>{
+      if(freed||mine||rf||!reached()) return; freed=true;
+      if(performance.now()-lastIn>150) cleanup(); else setTimeout(()=>{if(!mine)cleanup()},500);
     };
     const tick=now=>{
       const dt=Math.min(.05,(now-t0)/1000); t0=now;
       const d=goal-cur, st=SCROLL_CAP*dt;
       cur+=Math.abs(d)<=st?d:Math.sign(d)*st;
       set=cur; scrollTo(0,cur);
-      if(reached()){release();return}
       rf=Math.abs(goal-cur)>.5?requestAnimationFrame(tick):0;
+      release();
     };
     const move=d=>{
-      if(freed){scrollTo(0,Math.max(0,Math.min(maxY(),scrollY+d)));return}   /* 已解除：手指怎麼滑就怎麼走 */
       if(!rf) cur=goal=set=scrollY;                               /* 閒置時先對齊實際位置（可能被別的方式捲過） */
       goal=Math.max(cur-LEAD,Math.min(cur+LEAD,goal+d));            /* 最多領先半秒的距離 */
       goal=Math.max(0,Math.min(maxY(),goal));
@@ -655,7 +649,6 @@ if(FS) (()=>{
     };
     de.classList.add("cap");                                       /* 垂直方向交給我們，橫向（捲動卡片）和雙指縮放仍交給瀏覽器 */
     on("touchstart",e=>{
-      if(freed){cancelAnimationFrame(rf);rf=0}                      /* 慣性滑行中碰一下就停 */
       mine=true; vert=0; vs=[]; const t=e.touches[0]; tx=t.clientX; ty=t.clientY; y=ty;
       if(free(e)) mine=false;
     },{passive:true});
@@ -671,14 +664,14 @@ if(FS) (()=>{
     on("touchend",()=>{
       const ok=mine&&vert===1&&vs.length>1; mine=false;
       const a=vs[0], b=vs[vs.length-1], dt=ok?(b[0]-a[0])/1000:0, v=dt>0&&performance.now()-b[0]<80?(a[1]-b[1])/dt:0;
-      if(freed){ if(Math.abs(v)>60) glide(v); else cleanup(); return }
       if(v) move(Math.max(-SCROLL_CAP,Math.min(SCROLL_CAP,v))*SCROLL_COAST);   /* 放手前的速度，頂多是上限速度 */
+      release();
     },{passive:true});
-    on("touchcancel",()=>{mine=false;if(freed)cleanup()},{passive:true});
+    on("touchcancel",()=>{mine=false;release()},{passive:true});
     on("wheel",e=>{
-      if(freed){cleanup();return}                                  /* 已解除：滾輪交還給瀏覽器 */
-      if(free(e)||e.ctrlKey) return;
       const now=performance.now(), gap=now-lastIn; lastIn=now;
+      if(freed){ if(gap>150){cleanup();return} e.preventDefault();return }   /* 同一串慣性餘波繼續吞；隔一陣子的新滾動交還瀏覽器 */
+      if(free(e)||e.ctrlKey) return;
       e.preventDefault();
       if(!armed){ if(gap>150) armed=true; else return }            /* 解鎖那一滑的慣性餘波不算數 */
       move(e.deltaMode===1?e.deltaY*16:e.deltaY);
@@ -692,7 +685,7 @@ if(FS) (()=>{
     on("scroll",()=>{
       if(freed) return;
       if(Math.abs(scrollY-set)>3){cancelAnimationFrame(rf);rf=0;cur=goal=set=scrollY}   /* 拖捲軸等其他方式捲動：放手讓它走，下次再對齊 */
-      if(reached()) release();
+      release();
     },{passive:true});
   };
   const finish=(jump,limit)=>{
