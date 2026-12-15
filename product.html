@@ -262,7 +262,20 @@ footer .copy{display:block;margin-top:10px;font-size:13px;color:#8a8f9c}
 .fs footer nav a[data-tel]{background:#2c2c2e}
 #price:empty,#more span:empty{display:none}
 /* rh550 首圖解鎖動畫：手指滑多少走多少（暗 → 第三亮 → 第二亮 → 暗 → 第三亮 → 暗 → 最亮），走完才能往下捲 */
-.fr{display:none}
+.fr,.cue{display:none}
+/* 解鎖時：外層 175vh、內層一整個螢幕高且 sticky，油罐釘在畫面中央 */
+.fs .pd .hero{overflow:visible}
+.fs .show.run{height:175vh;height:175svh;margin-top:calc(-64px - env(safe-area-inset-top))}
+.fs .pd .hero:has(.show.run){padding-top:0}
+.fs .run .showview{position:sticky;top:0;height:100vh;height:100svh;display:flex;flex-direction:column;align-items:center;padding-top:calc(78px + env(safe-area-inset-top))}
+.fs .run .up{align-self:flex-start}
+.fs .run .eyebrow{margin-top:auto}
+.fs .run .stage{width:min(100%,560px,calc((100vh - 340px)*.75));width:min(100%,560px,calc((100svh - 340px)*.75));margin:10px auto 0;flex:none}
+.fs .run .cue{display:flex;flex-direction:column;align-items:center;gap:6px;margin:6px 0 auto;padding-bottom:12px;font-size:14px;font-weight:700;letter-spacing:.14em;color:#f5f5f7;transition:opacity .3s}
+.cue i{width:12px;height:12px;border-right:2px solid;border-bottom:2px solid;transform:rotate(45deg);margin-top:-2px}
+.fs .run .cue{animation:breathe 2.2s ease-in-out infinite}
+.fs .run .cue.off{animation:none;opacity:0}
+@keyframes breathe{0%,100%{opacity:.25;translate:0 0}50%{opacity:.75;translate:0 5px}}
 .fs .fr{display:block;position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;pointer-events:none;-webkit-mask-image:linear-gradient(to bottom,transparent,#000 7%,#000 93%,transparent),linear-gradient(to right,transparent,#000 6%,#000 94%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(to bottom,transparent,#000 7%,#000 93%,transparent),linear-gradient(to right,transparent,#000 6%,#000 94%,transparent);mask-composite:intersect}
 .fs .fr1,.fs .fr2,.fs #img{opacity:0}
 .fs #img{animation:none}
@@ -368,10 +381,13 @@ footer .copy{display:block;margin-top:10px;font-size:13px;color:#8a8f9c}
 <main class="pd">
  <div id="post" hidden>
   <section class="hero">
+  <div class="show" id="show"><div class="showview">
    <a class="up" href="/oils">‹ 油品</a>
    <p class="eyebrow" id="name"></p>
    <h1 id="head"></h1>
    <div class="stage" id="stage"><img id="img" alt=""></div>
+   <p class="cue" id="cue" aria-hidden="true">往下滑動點亮<i></i></p>
+  </div></div>
    <nav class="sizes" id="sizes" aria-label="選擇容量" hidden></nav>
    <p id="price"></p>
     <a id="buy" data-map href="#" target="_blank" rel="noopener">帶我去店裡購買</a>
@@ -583,32 +599,55 @@ if(cached) goods(cached);
 })();
 /* rh550 首圖解鎖動畫 */
 if(FS) (()=>{
-  const stage=$("stage"), de=document.documentElement, img=$("img");
+  const stage=$("stage"), show=$("show"), cue=$("cue"), de=document.documentElement, img=$("img");
   if(matchMedia("(prefers-reduced-motion: reduce)").matches||scrollY>20){stage.classList.add("done");return}
   const [f0,f1,f2]=[0,1,2].map(n=>{const i=new Image(); i.src="assets/oil/rh550-f"+n+".jpg"; i.className="fr fr"+n; i.alt=""; stage.append(i); return i});
-  const DIST=800;   /* 手指要滑的總距離（px），越大動畫越長 */
-  let p=0, y=0, done=false;
+  const DIST=800;      /* 手指要滑的總距離（px） */
+  const SPEED=.55;     /* 每秒最多走多少（大力甩也看得到每一下閃爍） */
+  const AHEAD=.15;     /* 手指最多超前畫面多少，避免放手後自己播很久 */
+  const HOLD=300;      /* 全亮後定格毫秒數 */
+  let p=0, goal=0, y=0, last=0, raf=0, done=false, swallow=false;
+  show.classList.add("run");
   const free=e=>e.target.closest&&e.target.closest("#nav,#menu,dialog");
-  const finish=()=>{if(done) return; done=true; stage.classList.add("done"); img.style.opacity=""; de.style.overflow=""};
-  const show=(a,b,c)=>{f1.style.opacity=a; f2.style.opacity=b; img.style.opacity=c; f0.style.opacity=c?0:1};
-  const ramp=(from,to)=>Math.max(0,Math.min(1,(p-from)/(to-from)));
+  const finish=jump=>{
+    if(done) return; done=true; cancelAnimationFrame(raf);
+    stage.classList.add("done"); img.style.opacity=""; cue.classList.add("off"); de.style.overflow="";
+    /* 捲到釘住區段的尾端：畫面看起來不動，下一滑就直接往下 */
+    if(jump) scrollTo(0,Math.max(0,show.offsetTop+show.offsetHeight-show.firstElementChild.offsetHeight));
+  };
+  const paint=()=>{
+    const ramp=(a,b)=>Math.max(0,Math.min(1,(p-a)/(b-a)));
+    const set=(a,b,c)=>{f1.style.opacity=a; f2.style.opacity=b; img.style.opacity=c; f0.style.opacity=c?0:1};
+    if(p<.56) set(ramp(0,.22),ramp(.22,.46),0);   /* 漸亮到第二亮 */
+    else if(p<.66) set(0,0,0);                     /* 突然變暗 */
+    else if(p<.78) set(1,0,0);                     /* 跳到第三亮 */
+    else if(p<.88) set(0,0,0);                     /* 變暗 */
+    else set(0,0,1);                               /* 直接最亮 */
+    cue.classList.toggle("off",p>.02);
+  };
+  const tick=now=>{
+    const step=SPEED*Math.min(.05,(now-last)/1000); last=now;
+    p+=Math.max(-step*2,Math.min(step,goal-p)); paint();
+    if(p>=.999){raf=0; setTimeout(()=>finish(true),HOLD); return}
+    raf=Math.abs(goal-p)>.001?requestAnimationFrame(tick):0;
+  };
   const move=d=>{
-    p=Math.max(0,Math.min(1,p+d/DIST));
-    if(p<.56) show(ramp(0,.22),ramp(.22,.46),0);   /* 漸亮到第二亮 */
-    else if(p<.66) show(0,0,0);                     /* 突然變暗 */
-    else if(p<.78) show(1,0,0);                     /* 跳到第三亮 */
-    else if(p<.88) show(0,0,0);                     /* 變暗 */
-    else show(0,0,1);                               /* 直接最亮 */
-    if(p>=1) finish();
+    if(p>=.999) return;
+    goal=Math.max(0,Math.min(1,p+AHEAD,goal+d/DIST));
+    if(p+AHEAD>=1&&goal>.92) goal=1;
+    if(!raf){last=performance.now(); raf=requestAnimationFrame(tick)}
   };
   const hold=e=>{if(done||free(e)||$("post").hidden) return false; e.preventDefault(); return true};
   de.style.overflow="hidden";
-  addEventListener("touchstart",e=>{y=e.touches[0].clientY},{passive:true});
-  addEventListener("touchmove",e=>{const now=e.touches[0].clientY; if(hold(e)) move(y-now); y=now},{passive:false});
+  addEventListener("touchstart",e=>{y=e.touches[0].clientY; swallow=false},{passive:true});
+  addEventListener("touchmove",e=>{
+    const now=e.touches[0].clientY;
+    if(hold(e)){swallow=true; move(y-now)} else if(swallow) e.preventDefault();   /* 解鎖當下那一滑不讓頁面暴衝 */
+    y=now},{passive:false});
   addEventListener("wheel",e=>{if(hold(e)) move(e.deltaY)},{passive:false});
-  addEventListener("keydown",e=>{const k={ArrowDown:80,PageDown:200," ":200,ArrowUp:-80,PageUp:-200}[e.key]; if(k&&!e.target.closest("button,a,input")&&hold(e)) move(k)});
-  addEventListener("scroll",()=>{if(!p&&scrollY>20) finish()},{passive:true});
-  setTimeout(()=>{if($("post").hidden) finish()},4000);
+  addEventListener("keydown",e=>{const k={ArrowDown:80,PageDown:120," ":120,ArrowUp:-80,PageUp:-120}[e.key]; if(k&&!e.target.closest("button,a,input")&&hold(e)) move(k)});
+  addEventListener("scroll",()=>{if(!p&&!goal&&scrollY>20){show.classList.remove("run"); finish(false)}},{passive:true});
+  setTimeout(()=>{if($("post").hidden) finish(false)},4000);
 })();
 /* 捲到哪個段落，那段就浮上來 */
 if("IntersectionObserver" in window){
