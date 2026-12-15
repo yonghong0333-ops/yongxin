@@ -584,20 +584,26 @@ const knock=src=>kc.get(src)||(kc.set(src,new Promise(res=>{
 })),kc.get(src));
 const id=new URLSearchParams(location.search).get("id");
 let spinFrames=null, spinModel=null, spinAngle=0;
-/* rh550：從「旗艦等級」往下，每個標題、段落、卡片、照片各自依序浮上來。
+/* rh550：從「旗艦等級」往下，每個標題、段落、卡片、照片各自依序浮上來（往回滑再往下滑會重播）。
    只動 transform 和 opacity（不動版面、不用模糊），手機上也順。內容會被重畫（快取→最新），所以每次畫完都補一次 */
 function revealSetup(){
   const de=document.documentElement;
   if(!de.classList.contains("fs")||!("IntersectionObserver" in window)||matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  /* 進來：露出約 12% 就浮上來。出去：完全離開畫面（上方或下方）就收回去，所以往回滑再往下滑，會再播一次。
+     橫向捲動的卡片只是橫向滑出去，不算離開，不會重播 */
   const io=revealSetup.io||(revealSetup.io=new IntersectionObserver(es=>es.forEach(e=>{
-    if(e.isIntersecting){e.target.classList.add("on");io.unobserve(e.target)}
+    if(e.isIntersecting) e.target.classList.add("on");
   }),{threshold:.12,rootMargin:"0px 0px -8% 0px"}));
+  const out=revealSetup.out||(revealSetup.out=new IntersectionObserver(es=>es.forEach(e=>{
+    const r=e.boundingClientRect;
+    if(!e.isIntersecting&&(r.bottom<=0||r.top>=innerHeight)) e.target.classList.remove("on");
+  })));
   document.querySelectorAll("#post>section:not(.hero)").forEach(sec=>{
     const items=[...sec.children].flatMap(c=>/^(UL|OL)$/.test(c.tagName)||c.classList.contains("grid")?[...c.children]:[c]);
     items.forEach((e,i)=>{
       if(e.classList.contains("rv")) return;
       e.classList.add("rv"); e.style.setProperty("--d",Math.min(i,6)*80+"ms");   /* 同一組由上到下，每個晚 80 毫秒 */
-      io.observe(e);
+      io.observe(e); out.observe(e);
     });
   });
 }
