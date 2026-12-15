@@ -610,14 +610,36 @@ if(FS) (()=>{
   const SPEED=.55;     /* 每秒最多走多少（大力甩也看得到每一下閃爍） */
   const AHEAD=.15;     /* 手指最多超前畫面多少，避免放手後自己播很久 */
   const HOLD=300;      /* 全亮後定格毫秒數 */
-  let p=0, goal=0, y=0, last=0, raf=0, done=false, swallow=false;
+  const AUTO_SPEED=240;  /* 全亮後自動往下滑的固定速度（px/秒）：等速，不加速也不減速 */
+  const AUTO_DELAY=350;  /* 全亮定格後，再等多久才開始往下滑（毫秒） */
+  let p=0, goal=0, y=0, last=0, raf=0, done=false, swallow=false, lastIn=0;
   show.classList.add("run");
   const free=e=>e.target.closest&&e.target.closest("#nav,#menu,dialog");
-  const finish=jump=>{
+  /* 解鎖完成後，接著自動往下滑到下一個段落：固定速度；使用者一碰（滾輪、觸控、按鍵、拖捲軸）就立刻停手 */
+  const autoDown=()=>{
+    if(performance.now()-lastIn<250){setTimeout(autoDown,100);return}   /* 等觸控板的慣性滑動結束，避免一開始就被自己的餘波打斷 */
+    let n=show.closest("section"); n=n&&n.nextElementSibling; while(n&&!n.offsetParent) n=n.nextElementSibling;
+    if(!n) return;
+    const from=scrollY, to=Math.max(from,n.getBoundingClientRect().top+scrollY-document.querySelector(".top").offsetHeight);
+    if(to-from<4) return;
+    const evs=["wheel","touchstart","touchmove","keydown","pointerdown"];
+    let id=0, t0=0, at=from;
+    const stop=()=>{cancelAnimationFrame(id); evs.forEach(k=>removeEventListener(k,stop))};
+    const step=now=>{
+      if(Math.abs(scrollY-at)>4){stop();return}          /* 被別的力量捲走（例如拖捲軸）就放手 */
+      if(!t0) t0=now;
+      at=Math.min(to,from+AUTO_SPEED*(now-t0)/1000); scrollTo(0,at);
+      if(at<to) id=requestAnimationFrame(step); else stop();
+    };
+    evs.forEach(k=>addEventListener(k,stop,{passive:true}));
+    id=requestAnimationFrame(step);
+  };
+  const finish=(jump,auto)=>{
     if(done) return; done=true; cancelAnimationFrame(raf);
     stage.classList.add("done"); img.style.opacity=""; cue.classList.add("off"); de.style.overflow="";
     /* 捲到釘住區段的尾端：畫面看起來不動，下一滑就直接往下 */
     if(jump) scrollTo(0,Math.max(0,show.offsetTop+show.offsetHeight-show.firstElementChild.offsetHeight));
+    if(auto) setTimeout(autoDown,AUTO_DELAY);
   };
   const paint=()=>{
     const ramp=(a,b)=>Math.max(0,Math.min(1,(p-a)/(b-a)));
@@ -632,7 +654,7 @@ if(FS) (()=>{
   const tick=now=>{
     const step=SPEED*Math.min(.05,(now-last)/1000); last=now;
     p+=Math.max(-step*2,Math.min(step,goal-p)); paint();
-    if(p>=.999){raf=0; setTimeout(()=>finish(true),HOLD); return}
+    if(p>=.999){raf=0; setTimeout(()=>finish(true,true),HOLD); return}
     raf=Math.abs(goal-p)>.001?requestAnimationFrame(tick):0;
   };
   const move=d=>{
@@ -643,6 +665,7 @@ if(FS) (()=>{
   };
   const hold=e=>{if(done||free(e)||$("post").hidden) return false; e.preventDefault(); return true};
   de.style.overflow="hidden";
+  ["wheel","touchmove"].forEach(k=>addEventListener(k,()=>{lastIn=performance.now()},{passive:true}));
   addEventListener("touchstart",e=>{y=e.touches[0].clientY; swallow=false},{passive:true});
   addEventListener("touchmove",e=>{
     const now=e.touches[0].clientY;
