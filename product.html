@@ -444,7 +444,7 @@ html.cap{touch-action:pan-x pinch-zoom}
   </section>
   <section class="hl" id="hlBox">
    <h2>看這裡，畫重點。</h2>
-   <figure class="fsx pour"><video muted loop playsinline preload="none" poster="assets/oil/rh550-pour.jpg" aria-label="藤森 RED HEAT 5W50 機油倒入引擎的畫面"><source src="assets/oil/rh550-pour.mp4" type="video/mp4"></video></figure>
+   <figure class="fsx pour"><video muted playsinline preload="none" poster="assets/oil/rh550-pour-2.jpg" aria-label="藤森 RED HEAT 5W50 機油倒入引擎的畫面"><source src="assets/oil/rh550-pour-2.mp4" type="video/mp4"></video></figure>
    <ul id="points"></ul>
   </section>
   <section class="story" id="story"></section>
@@ -830,13 +830,20 @@ if(FS) (()=>{
   addEventListener("scroll",()=>{if(!p&&!goal&&scrollY>20){show.classList.remove("run"); finish(false)}},{passive:true});
   setTimeout(()=>{if($("post").hidden) finish(false)},4000);
 })();
-/* rh550「倒機油」影片：靠近畫面才開始載入播放，離開就暫停（省流量、省電）。
+/* rh550「倒機油」影片：慢速、只播一次，播完停在最後一格（油濺起水花）不重播。
+   快到畫面時先預載；露出一半以上才開始播，滑開就暫停、滑回來接著播，直到播完。
    手機設定「減少動態效果」、或自動播放被擋（例如低電量模式）時，就停在海報圖 */
 (()=>{
   const v=document.querySelector(".pour video");
   if(!v||!document.documentElement.classList.contains("fs")||!("IntersectionObserver" in window)||matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   v.muted=true;
-  new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting) v.play().catch(()=>{}); else v.pause() }),{rootMargin:"200px 0px"}).observe(v);
+  let ended=false; v.addEventListener("ended",()=>{ended=true});
+  const pre=new IntersectionObserver(es=>{ if(es.some(e=>e.isIntersecting)){v.preload="auto"; v.load(); pre.disconnect()} },{rootMargin:"600px 0px"});
+  pre.observe(v);
+  new IntersectionObserver(es=>es.forEach(e=>{
+    if(ended) return;
+    if(e.intersectionRatio>=.5) v.play().catch(()=>{}); else v.pause();
+  }),{threshold:[0,.5]}).observe(v);
 })();
 /* 捲到哪個段落，那段就浮上來 */
 if("IntersectionObserver" in window){
