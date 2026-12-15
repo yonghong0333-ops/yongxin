@@ -261,21 +261,13 @@ footer .copy{display:block;margin-top:10px;font-size:13px;color:#8a8f9c}
 .fs footer .addr{color:#f5f5f7}
 .fs footer nav a[data-tel]{background:#2c2c2e}
 #price:empty,#more span:empty{display:none}
-/* rh550 首圖開場動畫：預設全暗，一滑就播（暗 → 漸亮 → 閃暗 → 全亮），播完才能往下捲 */
+/* rh550 首圖解鎖動畫：手指滑多少走多少（暗 → 第三亮 → 第二亮 → 暗 → 第三亮 → 暗 → 最亮），走完才能往下捲 */
 .fr{display:none}
 .fs .fr{display:block;position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;pointer-events:none;-webkit-mask-image:linear-gradient(to bottom,transparent,#000 7%,#000 93%,transparent),linear-gradient(to right,transparent,#000 6%,#000 94%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(to bottom,transparent,#000 7%,#000 93%,transparent),linear-gradient(to right,transparent,#000 6%,#000 94%,transparent);mask-composite:intersect}
 .fs .fr1,.fs .fr2,.fs #img{opacity:0}
 .fs #img{animation:none}
-.fs .play .fr0{animation:fr0 4.8s linear both}
-.fs .play .fr1{animation:fr1 4.8s linear both}
-.fs .play .fr2{animation:fr2 4.8s linear both}
-.fs .play #img{animation:fr3 4.8s linear both}
 .fs .done .fr{display:none}
 .fs .done #img{opacity:1}
-@keyframes fr0{0%,69.9%{opacity:1}70%,100%{opacity:0}}
-@keyframes fr1{0%,6%{opacity:0}30%,55.9%{opacity:1}56%,100%{opacity:0}}
-@keyframes fr2{0%,26%{opacity:0;filter:brightness(1)}46%{opacity:1;filter:brightness(1)}55.9%{opacity:1;filter:brightness(1.6)}56%,100%{opacity:0}}
-@keyframes fr3{0%,69.9%{opacity:0}70%{opacity:1;filter:brightness(.15)}85%{opacity:1;filter:brightness(1.35)}100%{opacity:1;filter:brightness(1)}}
 /* 容量切換：同一支油有不同容量時，在首圖下方切換 */
 .sizes{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:18px}
 .sizes span{font-weight:700;color:#6e6e73;margin-right:4px}
@@ -589,27 +581,33 @@ if(cached) goods(cached);
   };
   requestAnimationFrame(tick);
 })();
-/* rh550 首圖開場動畫 */
+/* rh550 首圖解鎖動畫 */
 if(FS) (()=>{
-  const stage=$("stage"), de=document.documentElement;
+  const stage=$("stage"), de=document.documentElement, img=$("img");
   if(matchMedia("(prefers-reduced-motion: reduce)").matches||scrollY>20){stage.classList.add("done");return}
-  const frames=[0,1,2].map(n=>{const i=new Image(); i.src="assets/oil/rh550-f"+n+".jpg"; i.className="fr fr"+n; i.alt=""; stage.append(i); return i});
-  let state=0, y0=0;   /* 0 等待滑動、1 播放中、2 播完 */
+  const [f0,f1,f2]=[0,1,2].map(n=>{const i=new Image(); i.src="assets/oil/rh550-f"+n+".jpg"; i.className="fr fr"+n; i.alt=""; stage.append(i); return i});
+  const DIST=800;   /* 手指要滑的總距離（px），越大動畫越長 */
+  let p=0, y=0, done=false;
   const free=e=>e.target.closest&&e.target.closest("#nav,#menu,dialog");
-  const finish=()=>{if(state===2) return; state=2; stage.classList.remove("play"); stage.classList.add("done"); de.style.overflow=""};
-  const play=()=>{
-    if(state||$("post").hidden) return; state=1;
-    const ready=Promise.all([...frames,$("img")].map(i=>i.decode?i.decode().catch(()=>{}):null));
-    Promise.race([ready,new Promise(r=>setTimeout(r,1500))]).then(()=>{stage.classList.add("play"); setTimeout(finish,4850)});
+  const finish=()=>{if(done) return; done=true; stage.classList.add("done"); img.style.opacity=""; de.style.overflow=""};
+  const show=(a,b,c)=>{f1.style.opacity=a; f2.style.opacity=b; img.style.opacity=c; f0.style.opacity=c?0:1};
+  const ramp=(from,to)=>Math.max(0,Math.min(1,(p-from)/(to-from)));
+  const move=d=>{
+    p=Math.max(0,Math.min(1,p+d/DIST));
+    if(p<.56) show(ramp(0,.22),ramp(.22,.46),0);   /* 漸亮到第二亮 */
+    else if(p<.66) show(0,0,0);                     /* 突然變暗 */
+    else if(p<.78) show(1,0,0);                     /* 跳到第三亮 */
+    else if(p<.88) show(0,0,0);                     /* 變暗 */
+    else show(0,0,1);                               /* 直接最亮 */
+    if(p>=1) finish();
   };
-  const hold=e=>{if(state<2&&!free(e)&&!$("post").hidden){e.preventDefault();return true}};
+  const hold=e=>{if(done||free(e)||$("post").hidden) return false; e.preventDefault(); return true};
   de.style.overflow="hidden";
-  addEventListener("touchstart",e=>{y0=e.touches[0].clientY},{passive:true});
-  addEventListener("touchmove",e=>{if(hold(e)&&y0-e.touches[0].clientY>8) play()},{passive:false});
-  addEventListener("wheel",e=>{if(hold(e)&&e.deltaY>0) play()},{passive:false});
-  addEventListener("keydown",e=>{if([" ","ArrowDown","PageDown","End"].includes(e.key)&&!e.target.closest("button,a,input")&&hold(e)) play()});
-  stage.addEventListener("click",play);
-  addEventListener("scroll",()=>{if(!state&&scrollY>20) finish()},{passive:true});
+  addEventListener("touchstart",e=>{y=e.touches[0].clientY},{passive:true});
+  addEventListener("touchmove",e=>{const now=e.touches[0].clientY; if(hold(e)) move(y-now); y=now},{passive:false});
+  addEventListener("wheel",e=>{if(hold(e)) move(e.deltaY)},{passive:false});
+  addEventListener("keydown",e=>{const k={ArrowDown:80,PageDown:200," ":200,ArrowUp:-80,PageUp:-200}[e.key]; if(k&&!e.target.closest("button,a,input")&&hold(e)) move(k)});
+  addEventListener("scroll",()=>{if(!p&&scrollY>20) finish()},{passive:true});
   setTimeout(()=>{if($("post").hidden) finish()},4000);
 })();
 /* 捲到哪個段落，那段就浮上來 */
