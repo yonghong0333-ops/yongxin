@@ -316,6 +316,13 @@ html.cap{touch-action:pan-x pinch-zoom}
 .fs .fsc .card b{background:linear-gradient(100deg,#fff,#9BE02B);-webkit-background-clip:text;background-clip:text;color:transparent}
 .fs .fsd b,.fs .visc b{background:linear-gradient(180deg,#fff,#9BE02B);-webkit-background-clip:text;background-clip:text;color:transparent}
 .fs .why b,.fs #more span{color:#9BE02B}
+/* rh550 往下捲的進場動畫：每個項目各自浮上來（取代整段一起淡入） */
+.fs .pd section.in{animation:none}
+.fs .pd .rv{opacity:0;transform:translateY(44px);transition:opacity .85s cubic-bezier(.2,.8,.2,1) var(--d,0ms),transform .85s cubic-bezier(.2,.8,.2,1) var(--d,0ms)}
+.fs .pd li.rv,.fs .pd .card.rv,.fs .pd .specbox.rv,.fs .pd .grid>.rv{transform:translateY(36px) scale(.95)}
+.fs .pd .shot.rv,.fs .pd #spin.rv,.fs .pd .fsd b.rv{transform:scale(1.08)}
+.fs .pd .rv.on{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){.fs .pd .rv{opacity:1;transform:none;transition:none}}
 /* 容量切換：同一支油有不同容量時，在首圖下方切換 */
 .sizes{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:18px}
 .sizes span{font-weight:700;color:#6e6e73;margin-right:4px}
@@ -577,6 +584,23 @@ const knock=src=>kc.get(src)||(kc.set(src,new Promise(res=>{
 })),kc.get(src));
 const id=new URLSearchParams(location.search).get("id");
 let spinFrames=null, spinModel=null, spinAngle=0;
+/* rh550：從「旗艦等級」往下，每個標題、段落、卡片、照片各自依序浮上來。
+   只動 transform 和 opacity（不動版面、不用模糊），手機上也順。內容會被重畫（快取→最新），所以每次畫完都補一次 */
+function revealSetup(){
+  const de=document.documentElement;
+  if(!de.classList.contains("fs")||!("IntersectionObserver" in window)||matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const io=revealSetup.io||(revealSetup.io=new IntersectionObserver(es=>es.forEach(e=>{
+    if(e.isIntersecting){e.target.classList.add("on");io.unobserve(e.target)}
+  }),{threshold:.12,rootMargin:"0px 0px -8% 0px"}));
+  document.querySelectorAll("#post>section:not(.hero)").forEach(sec=>{
+    const items=[...sec.children].flatMap(c=>/^(UL|OL)$/.test(c.tagName)||c.classList.contains("grid")?[...c.children]:[c]);
+    items.forEach((e,i)=>{
+      if(e.classList.contains("rv")) return;
+      e.classList.add("rv"); e.style.setProperty("--d",Math.min(i,6)*80+"ms");   /* 同一組由上到下，每個晚 80 毫秒 */
+      io.observe(e);
+    });
+  });
+}
 function goods(d){
   const list=withNew(d&&Array.isArray(d.products)?d.products:PRODUCTS_DEFAULT);
   const x=list.find((n,i)=>n&&n.name&&(n.id||"p"+i)===id);
@@ -621,6 +645,7 @@ function goods(d){
     {const u=productImage(n.image)||"icons/logo-wide.png?v=4"; if(KN&&(/yebahva-gear/.test(u)||/YEBAHVA/i.test(n.name||"")))img.src="assets/oil/yebahva-gear-black.jpg"; else if(KN)knock(u).then(r=>img.src=r); else img.src=u} img.alt=""; img.loading="lazy";
     a.append(img,el("b",n.name),el("span",priceText(livePrice(n)))); li.append(a); return li;
   }));
+  revealSetup();
 }
 /* 有上次的快取就先畫出來，讀到最新的再更新 */
 let cached=null; try{cached=JSON.parse(localStorage.getItem("yx_site"))}catch(e){}
