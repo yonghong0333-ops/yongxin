@@ -613,16 +613,15 @@ if(FS) (()=>{
   const HOLD=300;      /* 全亮後定格毫秒數 */
   const SCROLL_CAP=650;   /* 動畫結束後，頁面往下捲的最高速度（px/秒）。數字越小越慢 */
   const SCROLL_COAST=.25; /* 放手後還能順著滑多久（秒）；用力甩也不會超過上面的速度 */
-  const SCROLL_RELEASE=.55; /* 「帶我去店裡購買」按鈕滑到畫面多高時解除限速（0 = 最上、1 = 最下；.55 約在畫面中間偏下） */
+  const SCROLL_LIMIT_PX=180; /* 動畫播完後，只在往下滑這一小段距離內限速（px），滑過就恢復一般速度 */
   let p=0, goal=0, y=0, last=0, raf=0, done=false, swallow=false, lastIn=0;
   show.classList.add("run");
   const free=e=>e.target.closest&&e.target.closest("#nav,#menu,dialog");
   /* 動畫結束後限制捲動速度：接管垂直捲動（手指、滾輪、鍵盤），實際捲動速度不會超過 SCROLL_CAP。
      手指慢慢滑就跟著手走；甩很快的話頁面只會以上限速度追，放手後最多再滑一小段。橫向滑動（例如重點卡片）維持原樣。
-     滑到「帶我去店裡購買」按鈕（到畫面 SCROLL_RELEASE 的位置）就解除限速，之後完全是瀏覽器原本的捲動 */
+     動畫播完後再往下滑 SCROLL_LIMIT_PX 這麼一小段就解除限速，之後完全是瀏覽器原本的捲動 */
   const limitScroll=()=>{
-    const buy=$("buy"), reached=()=>buy.getBoundingClientRect().top<=innerHeight*SCROLL_RELEASE;
-    if(!buy.offsetParent||reached()) return;
+    const startY=scrollY, reached=()=>scrollY>=startY+SCROLL_LIMIT_PX;   /* 以動畫播完當下的位置起算，只看往下滑的距離 */
     const LEAD=SCROLL_CAP*.5, maxY=()=>Math.max(0,de.scrollHeight-innerHeight);
     let cur=scrollY, goal=cur, set=cur, rf=0, t0=0, armed=false, mine=false, freed=false, tx=0, ty=0, vert=0, vs=[];
     const evs=[];
