@@ -270,8 +270,12 @@ footer .copy{display:block;margin-top:10px;font-size:13px;color:#8a8f9c}
 .fs .run .showview{position:sticky;top:0;height:100vh;height:100svh;display:flex;flex-direction:column;align-items:center;padding-top:calc(78px + env(safe-area-inset-top))}
 .fs .run .up{align-self:flex-start}
 .fs .run .eyebrow{margin-top:auto}
-.fs .run .stage{width:min(100%,560px,calc((100vh - 340px)*.75));width:min(100%,560px,calc((100svh - 340px)*.75));margin:10px auto 0;flex:none}
-.fs .run .cue{display:flex;flex-direction:column;align-items:center;gap:6px;margin:6px 0 auto;padding-bottom:12px;font-size:14px;font-weight:700;letter-spacing:.14em;color:#f5f5f7;transition:opacity .3s}
+.fs .run .showview{overflow:hidden;margin:0 -22px;padding-inline:22px}
+.fs .run h1,.fs .run .eyebrow,.fs .run .up{position:relative;z-index:1}
+/* 油罐盡量放大：裁掉一點天花板和地面，左右可超出畫面（邊緣本來就是暗的） */
+.fs .run .stage{width:min(112vw,620px,calc((100vh - 218px)*.8));width:min(112vw,620px,calc((100svh - 218px)*.8));max-width:none;margin:-22px 0 -18px;flex:none}
+.fs .run #img,.fs .run .fr{aspect-ratio:4/5;max-width:none}
+.fs .run .cue{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:6px;margin:6px 0 auto;padding-bottom:12px;font-size:14px;font-weight:700;letter-spacing:.14em;color:#f5f5f7;transition:opacity .3s}
 .cue i{width:12px;height:12px;border-right:2px solid;border-bottom:2px solid;transform:rotate(45deg);margin-top:-2px}
 .fs .run .cue{animation:breathe 2.2s ease-in-out infinite}
 .fs .run .cue.off{animation:none;opacity:0}
