@@ -251,7 +251,8 @@ function applyShop(){
   $("[data-map]").forEach(a=>a.href=mapHref());
   $("[data-addr]").forEach(e=>e.textContent=SHOP.address);
   document.getElementById("info").innerHTML=
-   `<li><span>電話</span><a href="${tel}">${h2t(SHOP.phone)}</a></li><li><span>地址</span><a href="${h2t(mapHref())}" target="_blank" rel="noopener">${h2t(SHOP.address)}</a></li><li><span>營業</span><div>${h2t(SHOP.hours).replace(/\n|&lt;br&gt;/g,"<br>")}</div></li>`;
+   `<li data-tel-row><span>電話</span><a href="${tel}">${h2t(SHOP.phone)}</a></li><li><span>地址</span><a href="${h2t(mapHref())}" target="_blank" rel="noopener">${h2t(SHOP.address)}</a></li><li><span>營業</span><div>${h2t(SHOP.hours).replace(/\n|&lt;br&gt;/g,"<br>")}</div></li>`;
+  if(window.yxTelRun) yxTelRun();
 }
 applyShop();
 addEventListener("pageshow",e=>{if(e.persisted)applyShop()});

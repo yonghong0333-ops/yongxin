@@ -3,8 +3,9 @@
   let data=null;
   const run=()=>{
     const st=data&&window.YXHours?YXHours.status(data):null;
-    document.querySelectorAll("[data-tel]").forEach(a=>{a.style.display=st&&!st.open?"none":""});
+    document.querySelectorAll("[data-tel],[data-tel-row]").forEach(a=>{a.style.display=st&&!st.open?"none":""});
   };
+  window.yxTelRun=run;
   const start=()=>{
     try{data=JSON.parse(localStorage.getItem("yx_site"))||{}}catch(e){data={}}
     run(); setInterval(run,30000);
