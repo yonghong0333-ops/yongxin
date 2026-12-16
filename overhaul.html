@@ -32,14 +32,19 @@ a{color:inherit;text-decoration:none}img{max-width:100%;display:block}[hidden]{d
 .view{grid-area:1/1;align-self:start;padding:8px 20px 20px;transition:transform .35s cubic-bezier(.2,.8,.2,1),visibility 0s}
 .view a:not(.pill),.view button:not(.pill){display:block;width:100%;text-align:left;padding:17px 6px;font-size:18px;font-weight:700;background:none;border:0;border-bottom:1px solid var(--line)}
 #nav:has(#acctMenu:not([hidden])) .main{transform:translateX(-100%);visibility:hidden;transition:transform .35s cubic-bezier(.2,.8,.2,1),visibility 0s .35s}
+#nav:has(#ctMenu:not([hidden])) .main{transform:translateX(-100%);visibility:hidden;transition:transform .35s cubic-bezier(.2,.8,.2,1),visibility 0s .35s}
 #acctMenu[hidden]{transform:translateX(100%);visibility:hidden;transition:transform .35s cubic-bezier(.2,.8,.2,1),visibility 0s .35s}
+#ctMenu[hidden]{transform:translateX(100%);visibility:hidden;transition:transform .35s cubic-bezier(.2,.8,.2,1),visibility 0s .35s}
 #acctMenu[hidden]{display:flex!important}
+#ctMenu[hidden]{display:flex!important}
 #acctMenu [hidden]{display:none}
+#ctMenu [hidden]{display:none}
 .pill{display:flex;justify-content:center;gap:8px;width:100%;margin-top:16px;padding:14px;border:0;border-radius:999px;background:var(--red);color:#fff;font-size:18px;font-weight:700}
 .pill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pill.user{background:#fff;color:var(--red);border:2px solid var(--red)}
 .pill.user::after{content:"›"}
 #acctMenu{align-self:stretch;display:flex;flex-direction:column}
+#ctMenu{align-self:stretch;display:flex;flex-direction:column}
 .pill.back{margin-top:auto;flex:none}
 .pill.back::before{content:"‹"}
 .pill.back::after{content:none}
@@ -194,9 +199,13 @@ footer .copy{display:block;margin-top:10px;font-size:13px;color:#8a8f9c}
  <nav id="nav" aria-label="主選單">
   <div class="views">
    <div class="view main">
-    <a href="/#services">車款介紹</a><a href="/products">商品</a><a href="/overhaul">大保養專案</a><a href="/hours">營業時間</a><button type="button" class="ct" id="ctBtn" aria-expanded="false" aria-controls="ctSub">聯絡我們</button>
-    <div class="sub" id="ctSub"><div><a data-line href="#" target="_blank" rel="noopener">LINE 諮詢</a><a data-map href="#" target="_blank" rel="noopener">帶我到店裡</a></div></div>
+    <a href="/#services">車款介紹</a><a href="/products">商品</a><a href="/overhaul">大保養專案</a><a href="/hours">營業時間</a><button type="button" class="ct" id="ctBtn" aria-expanded="false" aria-controls="ctMenu">聯絡我們</button>
     <a class="pill" id="acctBtn" href="/login">登入</a>
+   </div>
+   <div class="view" id="ctMenu" hidden>
+    <a data-line href="#" target="_blank" rel="noopener">LINE 諮詢</a>
+    <a data-map href="#" target="_blank" rel="noopener">帶我到店裡</a>
+    <button type="button" class="pill user back" id="ctBack" aria-label="返回主選單"><span>聯絡我們</span></button>
    </div>
    <div class="view" id="acctMenu" hidden>
     <a href="/staff/" id="mAdmin" hidden>後台管理</a>
@@ -260,10 +269,11 @@ function links(d){
 }
 links({});
 const m=document.getElementById("menu"),n=document.getElementById("nav");
-const openNav=o=>{if(!o){const c=document.getElementById("ctBtn");if(c){c.setAttribute("aria-expanded","false");document.getElementById("ctSub").classList.remove("open")}}n.classList.toggle("open",o);m.setAttribute("aria-expanded",o);if(!o)document.getElementById("acctMenu").hidden=true};
-document.getElementById("ctBtn").onclick=e=>{const o=e.currentTarget.getAttribute("aria-expanded")!=="true";e.currentTarget.setAttribute("aria-expanded",o);document.getElementById("ctSub").classList.toggle("open",o)};
+const openNav=o=>{if(!o){const c=document.getElementById("ctBtn");if(c){c.setAttribute("aria-expanded","false");document.getElementById("ctMenu").hidden=true}}n.classList.toggle("open",o);m.setAttribute("aria-expanded",o);if(!o)document.getElementById("acctMenu").hidden=true};
+document.getElementById("ctBtn").onclick=e=>{document.getElementById("ctMenu").hidden=false;e.currentTarget.setAttribute("aria-expanded","true")};
+document.getElementById("ctBack").onclick=()=>{document.getElementById("ctMenu").hidden=true;document.getElementById("ctBtn").setAttribute("aria-expanded","false")};
 m.onclick=e=>{e.stopPropagation();openNav(!n.classList.contains("open"))};
-document.addEventListener("click",e=>{if(!e.target.closest("#nav")||e.target.closest(".main>a:not(#acctBtn), .main .sub a"))openNav(false)});
+document.addEventListener("click",e=>{if(!e.target.closest("#nav")||e.target.closest(".main>a:not(#acctBtn), #ctMenu a"))openNav(false)});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")openNav(false)});
 loadSite().then(d=>{if(d) links(d)});
 /* 輸入里程：依最接近的 1 萬公里，推薦 1 萬或 2 萬大保養（單數萬→1萬，雙數萬→2萬） */
