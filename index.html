@@ -51,8 +51,9 @@ main{padding-bottom:22px}
 .tag svg{width:20px;height:20px}
 .track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border:2px solid #fff;border-radius:18px;background:var(--dark);box-shadow:0 8px 20px rgba(0,0,0,.25)}
 .track::-webkit-scrollbar{display:none}
-.dots{display:flex;justify-content:center;gap:12px;padding:12px 0}
-.dots button{width:28px;height:14px;border:0;border-radius:99px;background:#a9abb3}
+.dots{display:flex;justify-content:center;gap:8px;padding:8px 0}
+.dots button{position:relative;width:18px;height:8px;border:0;border-radius:99px;background:#a9abb3}
+.dots button::after{content:"";position:absolute;inset:-16px -5px}   /* 圓點變小了，但點擊範圍維持夠大 */
 .dots button.on{background:var(--red)}
 .svc{margin:0 14px;display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border-radius:20px;padding:14px 0;box-shadow:0 6px 18px rgba(20,22,30,.14)}
 .svc>*{background:none;border:0;border-left:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:700;font-size:clamp(13px,3.9vw,16px)}
