@@ -123,7 +123,7 @@ h1{font-size:26px;line-height:1.4;margin-bottom:16px}
    <div class="view" id="ctMenu" hidden>
     <a data-line href="#" target="_blank" rel="noopener">LINE 諮詢</a>
     <a data-map href="#" target="_blank" rel="noopener">帶我到店裡</a>
-    <button type="button" class="pill user back" id="ctBack" aria-label="返回主選單"><span>聯絡我們</span></button>
+    <button type="button" class="pill back" id="ctBack" aria-label="返回主選單"><span>聯絡我們</span></button>
    </div>
    <div class="view" id="acctMenu" hidden>
     <a href="/staff/" id="mAdmin" hidden>後台管理</a>
@@ -232,6 +232,7 @@ function ask(isFirst){
 }
 function render(){
   btn.classList.toggle("user",!!user);
+  el("ctBack").classList.toggle("user",!!user);   // 登入後「‹ 聯絡我們」跟著變空心
   const s=document.createElement("span"); s.textContent=user?(nick()||"會員"):"登入";
   btn.replaceChildren(s);
   el("acctName").textContent=s.textContent;
