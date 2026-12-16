@@ -20,7 +20,7 @@
 <script src="/assets/hours.js"></script>
 <script src="/assets/products.js?v=5"></script>
 <script src="/assets/news.js"></script>
-<script src="/assets/rich.js"></script>
+<script src="/assets/rich.js?v=2"></script>
 <style>
   :root{--bg:#f3f5fb;--card:#fff;--line:#e1e5f0;--ink:#1b2140;--sub:#6a7392;--pri:#2f4fd8;--pri-d:#2340b8;--navy:#1f2a5a;--danger:#c9302c;--head:#eef1fb;--shadow:0 1px 2px rgba(27,33,64,.06),0 8px 24px rgba(27,33,64,.06)}
   *{box-sizing:border-box}
@@ -626,6 +626,12 @@
   #frontPage .redit{min-height:180px;max-height:60vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;color:#17181d;font-size:17px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}
   #frontPage .redit img{max-width:100%;height:auto;display:block;margin:10px auto;border-radius:12px}
   #frontPage .redit ul{padding-left:1.5em}
+  #frontPage .redit a{color:#0a66ff;text-decoration:underline;text-underline-offset:3px}
+  #frontPage .rbar .rlinkbtn{border-color:var(--pri);color:var(--pri);font-weight:600}
+  #frontPage .rlink{display:flex;gap:6px;margin:0 0 6px}
+  #frontPage .rlink[hidden]{display:none}
+  #frontPage .rlink input{flex:1;min-width:0;min-height:40px;padding:6px 10px;border:1px solid var(--pri);border-radius:10px;font-size:16px}
+  #frontPage .rlink button{width:auto;min-height:40px;margin:0;padding:6px 14px;font-size:16px}
   #frontPage .feimg{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
   #frontPage .feimg img{width:100%;max-height:220px;object-fit:contain;border-radius:12px}
   #frontPage .fepick{margin:0;cursor:pointer;border:1px dashed var(--pri);color:var(--pri);border-radius:10px;padding:9px 16px}
@@ -2212,8 +2218,10 @@ function feRich(box, x){
       ${btn("bold","<b>B</b>","粗體")}${btn("italic","<i>I</i>","斜體")}${btn("underline","<u>U</u>","底線")}
       ${btn("justifyLeft","靠左","靠左")}${btn("justifyCenter","置中","置中")}${btn("justifyRight","靠右","靠右")}
       ${btn("insertUnorderedList","• 清單","項目清單")}${btn("removeFormat","清除格式","清除格式")}
+      <button type="button" class="rlinkbtn" data-link aria-label="超連結">🔗 超連結</button>${btn("unlink","取消連結","取消連結")}
       <label class="rimg">＋ 插入圖片<input type="file" accept="image/*" multiple hidden></label>
     </div>
+    <div class="rlink" hidden><input type="text" inputmode="url" autocapitalize="off" autocorrect="off" placeholder="貼上網址（https://…）、電話或 email" aria-label="連結網址"><button type="button" class="pri" data-linkok>套用</button><button type="button" data-linkno>取消</button></div>
     <div class="redit" contenteditable="true" role="textbox" aria-multiline="true" aria-label="內頁內容"></div>`;
   const ed = box.querySelector(".redit");
   ed.innerHTML = richHtml(x);
@@ -2232,6 +2240,33 @@ function feRich(box, x){
     b.onmousedown = e=>e.preventDefault();
     b.onclick = ()=>run(b.dataset.cmd);
   });
+  /* 超連結：先反白文字，按「超連結」，貼上網址後套用 */
+  const linkbar = box.querySelector(".rlink"), linkin = linkbar.querySelector("input"), linkbtn = box.querySelector("[data-link]");
+  const curLink = ()=>{ const n = range && range.commonAncestorContainer, el = n && (n.nodeType === 1 ? n : n.parentElement); return el && el.closest ? el.closest("a") : null; };
+  linkbtn.onmousedown = e=>e.preventDefault();
+  linkbtn.onclick = ()=>{
+    const a = curLink();
+    if(!a && !(range && !range.collapsed && range.toString().trim())){ toast("先反白要加連結的文字，再按「超連結」"); return; }
+    linkin.value = a ? (a.getAttribute("href") || "") : ""; linkbar.hidden = false; linkin.focus();
+  };
+  const linkApply = ()=>{
+    let u = linkin.value.trim();
+    if(u && !/^[a-z][a-z0-9+.-]*:/i.test(u) && !/^[\/#]/.test(u)){          /* 沒寫開頭的，幫忙補上 */
+      if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(u)) u = "mailto:" + u;
+      else if(/^\+?[\d\s\-()]{6,}$/.test(u)) u = "tel:" + u.replace(/[\s\-()]/g, "");
+      else u = "https://" + u;
+    }
+    const href = richHref(u);
+    if(!href){ toast("網址格式不正確（請貼 https:// 開頭的網址，或電話、email）"); return; }
+    const a = curLink();
+    if(a && range.collapsed) a.setAttribute("href", href);            /* 游標在連結裡但沒反白：直接改網址 */
+    else { restore(); document.execCommand("styleWithCSS", false, false); document.execCommand("createLink", false, href); }
+    ed.querySelectorAll("a").forEach(x=>{ if(/^https?:/i.test(x.getAttribute("href") || "")){ x.target = "_blank"; x.rel = "noopener noreferrer"; } });
+    keep(); linkbar.hidden = true; toast("已加上連結，記得按儲存");
+  };
+  linkbar.querySelector("[data-linkok]").onclick = linkApply;
+  linkbar.querySelector("[data-linkno]").onclick = ()=>{ linkbar.hidden = true; };
+  linkin.onkeydown = e=>{ if(e.key === "Enter"){ e.preventDefault(); linkApply(); } else if(e.key === "Escape") linkbar.hidden = true; };
   box.querySelectorAll("select,input[type=color]").forEach(i=>i.onchange = ()=>{
     if(i.value) run(i.dataset.cmd, i.value);
     if(i.tagName === "SELECT") i.value = "";
