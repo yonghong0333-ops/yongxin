@@ -200,6 +200,8 @@ main.pd{max-width:none;padding:0;color:#1d1d1f}
 .fs .story p{color:#6e6e73;font-size:clamp(26px,7vw,36px);line-height:1.5;margin-bottom:64px}
 .fs .story p:last-child{margin-bottom:0}
 .fs .story p:last-child{color:#6e6e73}.fs .story .sf{color:#6e6e73;transition:color .35s ease}.fs .story .sf.on{color:#f5f5f7}
+.fs .story .sf.mk{background:linear-gradient(transparent 38%,rgba(163,230,53,.55) 38%,rgba(163,230,53,.55) 92%,transparent 92%) no-repeat 0 0/0% 100%;transition:color .35s ease,background-size .45s ease .1s}
+.fs .story .sf.mk.on{background-size:101% 100%}
 
 .fs .pd .fsb{background:#0b0b0f;padding:90px 22px}
 /* 規格一覽：瓶身照片＋按鈕切換規格 */
@@ -578,7 +580,9 @@ function storyFill(box){
   const ps=[...box.querySelectorAll("p")], all=[];
   ps.forEach(p=>{
     const t=p.textContent; p.textContent=""; p.style.color="";
-    const cs=Array.from(t).map(ch=>{const s=document.createElement("span"); s.className="sf"; s.textContent=ch; p.appendChild(s); return s});
+    const mk=new Array(t.length).fill(false);
+    ["PAO 加酯類全合成配方","5W50","冷車啟動","高溫保護","API SN","JASO MA2","引擎手感"].forEach(w=>{let i=t.indexOf(w); while(i>=0){for(let j=i;j<i+w.length;j++)mk[j]=true; i=t.indexOf(w,i+w.length)}});
+    const cs=Array.from(t).map((ch,n)=>{const s=document.createElement("span"); s.className="sf"+(mk[n]?" mk":""); s.textContent=ch; p.appendChild(s); return s});
     all.push(cs);
   });
   const reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
