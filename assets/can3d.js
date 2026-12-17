@@ -2,7 +2,7 @@
    用 WebGL 畫：轉動時只改一個角度，手機上不會卡；不支援 WebGL 就保留原本的照片 */
 async function mountCan(box){
   const load=src=>{const i=new Image(); i.src=src; return i.decode().then(()=>i)};
-  const [base,wrap]=await Promise.all([load("assets/oil/rh550-spec-front.webp"),load("assets/oil/rh550-wrap.jpg?v=3")]);
+  const [base,wrap]=await Promise.all([load("assets/oil/rh550-spec-front.webp"),load("assets/oil/rh550-wrap.jpg?v=4")]);
   const cv=document.createElement("canvas");
   cv.width=720; cv.height=1140;
   const gl=cv.getContext("webgl",{premultipliedAlpha:true,antialias:false});
