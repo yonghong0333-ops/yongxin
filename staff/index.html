@@ -82,6 +82,14 @@
   .adtag.bad{background:#fdecec;color:var(--danger)}
   .adtag.off{background:#f1f1f4;color:#8a90a8}
   .adtag.lv{background:#f4ecf8;color:#7d3f96}
+  .adtag.ot{background:#fff1d6;color:#b25e00}
+  .secalc{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 4px}
+  .secalc div{background:#f6f7fd;border-radius:12px;padding:10px 4px;text-align:center;font-size:12.5px;color:var(--sub)}
+  .secalc b{display:block;font-size:17px;color:var(--ink);margin-top:2px;font-variant-numeric:tabular-nums}
+  .secalc .ot b{color:#b25e00}
+  .secalc[hidden]{display:none}
+  .adtiles .ot b{color:#b25e00}
+  .dhrs small{display:block;font-size:11px;font-weight:600;color:#b25e00;text-align:right}
   .adps{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
   .adps span{font-size:13px;background:#f6f7fd;border:1px solid var(--line);border-radius:8px;padding:3px 8px}
   .adps span b{font-weight:600;margin-left:4px}
@@ -1329,6 +1337,7 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape")t(false)});}
         <label class="salf">上班時間<input type="time" id="seIn" required></label>
         <label class="salf">下班時間<input type="time" id="seOut"></label>
       </div>
+      <div class="secalc" id="seCalc" hidden></div>
       <div class="note" style="text-align:left" id="seInfo"></div>
       <div class="salact"><button type="button" class="danger" id="seDel">刪除這筆</button><button type="submit" class="pri">儲存</button></div>
     </form>
@@ -2803,11 +2812,12 @@ function renderMine(q, sessions, leaves){
   const byDay = {};
   sessions.forEach(s=>(byDay[tpeDay(s.clock_in)] ||= []).push(s));
   const workMin = sessions.reduce((a,s)=>a + sesMins(s), 0);
+  const otMin = Object.values(byDay).reduce((a,ps)=>a + dayOT(ps.reduce((x,s)=>x + sesMins(s), 0)), 0);   // 每天超過 8 小時的部分
   const approved = leaves.filter(r=>r.status === "approved");
   const leaveN = approved.reduce((a,r)=>a + leaveDays(r, q.p_from, q.p_to), 0);
   $("absTiles").innerHTML = `
     <div style="--c:#2f4fd8"><span>出勤天數</span><b>${Object.keys(byDay).length}<small class="tunit">天</small></b></div>
-    <div style="--c:#1d7a46"><span>本月總工時</span><b>${Math.floor(workMin/60)}<small class="tunit">時</small>${workMin % 60}<small class="tunit">分</small></b></div>
+    <div style="--c:#1d7a46"><span>本月總工時</span><b>${Math.floor(workMin/60)}<small class="tunit">時</small>${workMin % 60}<small class="tunit">分</small></b>${otMin ? `<small style="display:block;margin-top:4px;font-size:12px;font-weight:600;color:#b25e00">含加班 ${hmShort(otMin)}</small>` : ""}</div>
     <div style="--c:#7d3f96"><span>請假天數</span><b>${fmtDays(leaveN)}<small class="tunit">天</small></b></div>`;
   /* 每天：打卡時段、工時，以及當天的請假（待審核、已通過、未通過都列出，可點進詳情） */
   const lvByDay = {};
@@ -2820,7 +2830,7 @@ function renderMine(q, sessions, leaves){
     const times = ps.map(s=>`<span>${hhmm(s.clock_in)} - ${s.clock_out ? hhmm(s.clock_out) : (d === todayTpe() ? "進行中" : `<em>未打下班</em>`)}</span>`).join("");
     return `<div class="drow"><div class="dday">${md(d)}<small>${tpe(new Date(d + "T12:00:00+08:00"), {weekday:"short"})}</small></div>
       <div class="dmid">${pills}${times ? `<div class="dtimes">${times}</div>` : ""}</div>
-      <span class="dhrs">${m ? hmShort(m) : ""}</span></div>`;
+      <span class="dhrs">${m ? hmShort(m) : ""}${dayOT(m) ? `<small>加班 ${hmShort(dayOT(m))}</small>` : ""}</span></div>`;
   }).join("") || `<div class="dempty">這個月沒有出勤或請假紀錄</div>`;
 }
 $("myMonth").onchange = loadMine;
@@ -2998,13 +3008,43 @@ function atRange(){
   const ym = $("atMonth").value;
   return {...monthDays(ym), label:`${+ym.slice(0,4)}年${+ym.slice(5)}月`, year:false};
 }
-const statLine = p => `出勤 ${p.present_days} 天・工時 ${hmShort(p.work_minutes)}・請假 ${fmtDays(p.leave_days)} 天`;
+/* 加班：每天（台北日期）工時超過 8 小時的部分，沒打下班卡的時段不算。不用改資料庫，直接由打卡時段算出 */
+const OT_DAY_MIN = 480;
+const dayOT = m => Math.max(0, m - OT_DAY_MIN);
+async function fetchSes(from, to){
+  const [start] = dayRange(from), [, end] = dayRange(to), out = [];
+  for(let i = 0; ; i += 1000){                                    // 一次最多回 1000 筆，分頁讀完
+    const {data, error} = await sb.from("punch_sessions").select("email,clock_in,clock_out")
+      .gte("clock_in", start).lt("clock_in", end).order("clock_in").range(i, i + 999);
+    if(error) return {error};
+    out.push(...data);
+    if(data.length < 1000) return {data:out};
+  }
+}
+function otMap(sessions, from, to){                               // email → 這段期間的加班分鐘
+  const t = {}, r = {};
+  sessions.forEach(s=>{
+    const d = tpeDay(s.clock_in); if(d < from || d > to) return;
+    const o = t[s.email] ||= {}; o[d] = (o[d] || 0) + sesMins(s);
+  });
+  for(const e in t) r[e] = Object.values(t[e]).reduce((a,m)=>a + dayOT(m), 0);
+  return r;
+}
+/* 同 attendance_stats，每個人多一個 overtime_minutes（pre：已經讀好的打卡時段，年度明細用來省重複讀取） */
+async function attStats(args, pre){
+  const [res, ses] = await Promise.all([sb.rpc("attendance_stats", args), pre ? {data:pre} : fetchSes(args.p_from, args.p_to)]);
+  if(res.error) return res;
+  const ot = ses.error ? {} : otMap(ses.data, args.p_from, args.p_to);
+  res.data.forEach(p=>{ p.overtime_minutes = ot[p.email] || 0; });
+  return res;
+}
+const statLine = p => `出勤 ${p.present_days} 天・工時 ${hmShort(p.work_minutes)}・加班 ${hmShort(p.overtime_minutes || 0)}・請假 ${fmtDays(p.leave_days)} 天`;
 const leaveLine = p => AT_LEAVES.filter(([,k])=>+p[k]).map(([t,k])=>`${t} ${fmtDays(p[k])}`).join("・");
 /* 公休日跟出勤放一起看：這段期間的應出勤天數、每週公休、特別公休（改公休日時也會跟著更新） */
 function atHolSumRender(){
   const r = atCtx; if(!r) return;
   const ds = dayList(r.p_from, r.p_to), spec = ds.filter(d=>CAL.hol.has(d) && !isWeeklyOff(d)).length;
-  $("atHolSum").textContent = `${r.label}：應出勤 ${ds.filter(d=>!isOff(d)).length} 天（${CAL.off.length ? "每週公休：週" + CAL.off.map(i=>WD[i]).join("、週") : "每週無固定公休"}；特別公休 ${spec} 天）`;
+  $("atHolSum").textContent = `${r.label}：應出勤 ${ds.filter(d=>!isOff(d)).length} 天（${CAL.off.length ? "每週公休：週" + CAL.off.map(i=>WD[i]).join("、週") : "每週無固定公休"}；特別公休 ${spec} 天）。加班＝每天工時超過 8 小時的部分`;
 }
 async function loadAttendance(){
   if(!$("atMonth").value) $("atMonth").value = todayTpe().slice(0,7);
@@ -3016,7 +3056,7 @@ async function loadAttendance(){
   $("atList").innerHTML = `<li><small>讀取中…</small></li>`;
   const ym = r.p_from.slice(0,7);
   const [{data, error}, sres] = await Promise.all([
-    sb.rpc("attendance_stats", {p_from:r.p_from, p_to:r.p_to}),
+    attStats({p_from:r.p_from, p_to:r.p_to}),
     r.year ? Promise.resolve({data:[]}) : sb.from("salary_statements").select("email,status").eq("period", ym)
   ]);
   if(atCtx !== r) return;                                  // 讀取期間已切換月份或年度
@@ -3076,7 +3116,7 @@ async function showAdMonth(r, keepScroll){
   if(!keepScroll) $("adBody").innerHTML = `<div class="note">讀取中…</div>`;
   const [start] = dayRange(r.p_from), [, end] = dayRange(r.p_to);
   const [st, ses, lv] = await Promise.all([
-    sb.rpc("attendance_stats", {p_from:r.p_from, p_to:r.p_to}),
+    attStats({p_from:r.p_from, p_to:r.p_to}),
     sb.from("punch_sessions").select("*").eq("email", cur.email).gte("clock_in", start).lt("clock_in", end).order("clock_in"),
     sb.from("leave_requests").select("*").eq("email", cur.email).eq("status","approved").lte("start_date", r.p_to).gte("end_date", r.p_from)
   ]);
@@ -3093,7 +3133,11 @@ async function showAdMonth(r, keepScroll){
   for(const d of (r.p_from <= last ? dayList(r.p_from, last).reverse() : [])){
     const ps = byDay[d] || [], ls = lvDay[d] || [];
     const tags = ls.map(x=>`<span class="adtag lv">${esc(x.type)}${isHalf(x) ? PART_TEXT[x.day_part] : ""}</span>`);
-    if(ps.length) tags.push(`<span class="adtag">工時 ${hmShort(ps.reduce((a,s)=>a + sesMins(s), 0))}</span>`);
+    if(ps.length){
+      const dm = ps.reduce((a,s)=>a + sesMins(s), 0);
+      tags.push(`<span class="adtag">工時 ${hmShort(dm)}</span>`);
+      if(dayOT(dm)) tags.push(`<span class="adtag ot">加班 ${hmShort(dayOT(dm))}</span>`);
+    }
     else if(!ls.length) tags.push(`<span class="adtag off">${isOff(d) ? (CAL.hol.get(d) || "公休") : d === today ? "今天尚未打卡" : "沒有打卡"}</span>`);
     const open = ps.some(s=>!s.clock_out) && d !== today;
     rows.push(`<div class="adday"><div class="t"><b>${md(d)}（${wkday(d)}）</b><span>${tags.join(" ")}</span></div>
@@ -3105,6 +3149,7 @@ async function showAdMonth(r, keepScroll){
     <div class="salsec"><div class="adtiles">
       <div><span>出勤天數</span><b>${me.present_days ?? 0}</b></div>
       <div><span>總工時</span><b style="font-size:17px">${hmShort(me.work_minutes ?? 0)}</b></div>
+      <div class="ot"><span>加班</span><b style="font-size:17px">${hmShort(me.overtime_minutes ?? 0)}</b></div>
       <div><span>請假天數</span><b>${fmtDays(me.leave_days ?? 0)}</b></div>
       ${lvTiles}
     </div></div>
@@ -3124,7 +3169,8 @@ async function showAdYear(r){
   $("adBody").innerHTML = `<div class="note">讀取中…</div>`;
   const now = todayTpe().slice(0,7);
   const ms = Array.from({length:12}, (_,i)=>`${r.y}-${p2(i+1)}`).filter(ym=>ym <= now);
-  const res = await Promise.all([sb.rpc("attendance_stats", {p_from:r.p_from, p_to:r.p_to}), ...ms.map(ym=>sb.rpc("attendance_stats", monthDays(ym)))]);
+  const ySes = await fetchSes(r.p_from, r.p_to), pre = ySes.error ? [] : ySes.data;     // 整年的打卡只讀一次，各月份加班從這裡分
+  const res = await Promise.all([attStats({p_from:r.p_from, p_to:r.p_to}, pre), ...ms.map(ym=>{ const q = monthDays(ym); return attStats({p_from:q.p_from, p_to:q.p_to}, pre); })]);
   if(adCur !== cur) return;
   const bad = res.find(x=>x.error);
   if(bad){ $("adBody").innerHTML = `<div class="note">讀取失敗：${esc(bad.error.message)}</div>`; return; }
@@ -3138,6 +3184,7 @@ async function showAdYear(r){
   $("adBody").innerHTML = `<div class="salsec"><div class="adtiles">
       <div><span>出勤天數</span><b>${yr.present_days ?? 0}</b></div>
       <div><span>總工時</span><b style="font-size:17px">${hmShort(yr.work_minutes ?? 0)}</b></div>
+      <div class="ot"><span>加班</span><b style="font-size:17px">${hmShort(yr.overtime_minutes ?? 0)}</b></div>
       <div><span>請假天數</span><b>${fmtDays(yr.leave_days ?? 0)}</b></div></div></div>
     <div class="salsec"><h4>各月份（點月份看每天）</h4>${rows.join("") || `<div class="note" style="text-align:left">這個年度還沒開始</div>`}</div>
     <div style="margin-top:14px"><button type="button" class="pri" style="width:100%;padding:14px;font-size:16px;border-radius:14px" id="adSal">薪資單${r.year ? " PDF" : ""}・${r.label}</button></div>`;
@@ -3166,8 +3213,27 @@ function openSes(s, preset){
     : [s.in_distance_m != null ? `上班打卡距店 ${s.in_distance_m} 公尺` : "",
        s.out_distance_m != null ? `下班打卡距店 ${s.out_distance_m} 公尺` : "",
        s.edited_by ? `最後由 ${esc(s.edited_by)} 於 ${esc(fmtDT(s.edited_at))} 修改` : ""].filter(Boolean).join("<br>");
+  seCalc();
   openPage($("sesEdit"));
 }
+/* 填時間時即時顯示：這一筆工時、當天累計工時、加班（當天累計超過 8 小時的部分）。其他時段從資料庫讀，所以補卡也算得準 */
+let seCalcTok = 0;
+async function seCalc(){
+  const box = $("seCalc"), tok = ++seCalcTok;
+  const email = seCur && (seCur.email || $("seEmp").value), day = $("seDay").value, tin = $("seIn").value, tout = $("seOut").value;
+  if(!email || !day || !tin || !tout){ box.hidden = true; return; }
+  const outDay = tout <= tin ? nextDay(day) : day;                 // 下班比上班早 = 隔天下班
+  const mine = Math.max(0, Math.round((Date.parse(toIso(outDay, tout)) - Date.parse(toIso(day, tin))) / 60000));
+  const [start, end] = dayRange(day);
+  const {data} = await sb.from("punch_sessions").select("id,clock_in,clock_out").eq("email", email).gte("clock_in", start).lt("clock_in", end);
+  if(tok !== seCalcTok) return;
+  const others = (data || []).filter(x=>x.id !== seCur.id).reduce((a,x)=>a + sesMins(x), 0);
+  const tot = others + mine;
+  box.innerHTML = `<div><span>這筆工時</span><b>${hmShort(mine)}</b></div><div><span>當天累計</span><b>${hmShort(tot)}</b></div><div class="ot"><span>加班</span><b>${hmShort(dayOT(tot))}</b></div>`;
+  box.hidden = false;
+}
+["seIn","seOut","seDay"].forEach(id=> $(id).addEventListener("input", seCalc));
+$("seEmp").addEventListener("change", seCalc);
 function afterSesChange(){
   loadDay(); loadAttendance();
   if(adCur && adCur.view === "month" && $("atDetail").classList.contains("show")) showAdMonth(adCur.r, true);
@@ -3226,7 +3292,8 @@ function buildSalaryData(x, r, prevData){
   const pi = prevData && prevData.items;
   const items = SAL_ITEMS.map(([n,note],i)=>{
     const keep = pi && pi[i] && SAL_CARRY.includes(n);
-    return {a: keep ? pi[i].a : "", note: keep ? pi[i].note : note};
+    const ot = x.overtime_minutes || 0;                    // 加班費的備註先帶入加班時數（金額自己填）
+    return {a: keep ? pi[i].a : "", note: keep ? pi[i].note : (n === "加班費" && ot ? `加班 ${hmText(ot)}` : note)};
   });
   return {name:x.full_name || x.name, period:r.label, year:!!r.year, items, net:salNetOf(items), netNote:"",
     from, to, hol:String(hol), req:fmtDays(req), pres:String(x.present_days), ann:"", leave:fmtDays(Number(x.sick) + Number(x.personal))};
@@ -3251,7 +3318,7 @@ async function openSalary(email){
   const r = atCtx; if(!r) return;
   const ym = r.p_from.slice(0,7);
   const [st, cur, prev] = await Promise.all([
-    sb.rpc("attendance_stats", {p_from:r.p_from, p_to:r.p_to}),
+    attStats({p_from:r.p_from, p_to:r.p_to}),
     r.year ? {data:null} : sb.from("salary_statements").select("*").eq("email", email).eq("period", ym).maybeSingle(),
     r.year ? {data:null} : sb.from("salary_statements").select("data").eq("email", email).eq("period", salPrevYm(ym)).maybeSingle()
   ]);
@@ -3336,12 +3403,14 @@ function salFill(x){
   $("salReq").value = salReqDays();
   $("salPres").value = x.present_days;
   $("salLeave").value = fmtDays(Number(x.sick) + Number(x.personal));
+  const oi = SAL_ITEMS.findIndex(([n])=>n === "加班費"), el = $("salN" + oi), ot = x.overtime_minutes || 0;
+  if(!el.value || /^加班 \d+ 小時/.test(el.value)) el.value = ot ? `加班 ${hmText(ot)}` : "";   // 只動自動帶的備註，自己寫的不蓋掉
 }
 async function salRecalc(){
   const a = $("salFrom").value, b = $("salTo").value;
   if(!salCur || !a || !b || b < a) return toast("結算日要晚於開始計算日");
   salHolAuto(); $("salReq").value = salReqDays();
-  const {data,error} = await sb.rpc("attendance_stats", {p_from:a, p_to:b});
+  const {data,error} = await attStats({p_from:a, p_to:b});
   if(error) return toast(error.message);
   const x = data.find(v=>v.email === salCur.email); if(x) salFill(x);
 }
@@ -3465,7 +3534,7 @@ $("atBatch").onclick = async ()=>{
   b.disabled = true;
   try{
     const [st, ex, pv] = await Promise.all([
-      sb.rpc("attendance_stats", {p_from:r.p_from, p_to:r.p_to}),
+      attStats({p_from:r.p_from, p_to:r.p_to}),
       sb.from("salary_statements").select("email").eq("period", ym),
       sb.from("salary_statements").select("email,data").eq("period", salPrevYm(ym))
     ]);
