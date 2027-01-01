@@ -718,6 +718,10 @@
   .smconfirm{font-size:13.5px;line-height:1.7;margin:10px 0 0}
   .smsig{display:block;max-width:100%;height:90px;object-fit:contain;border:1px solid var(--line);border-radius:10px;background:#fff;margin-top:10px}
   .smsigwait{margin-top:10px;padding:14px;border:1px dashed var(--line);border-radius:10px;color:var(--sub);font-size:13.5px;text-align:center}
+  .saltop.tabbed{flex-wrap:wrap}
+  .aptabs{flex:1 1 100%;display:flex;gap:8px}
+  .aptabs button{flex:1;padding:8px 4px;border-radius:10px;font-size:14px}
+  .aptabs button.on{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:700}
 </style>
 </head>
 <body>
@@ -1022,12 +1026,7 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape")t(false)});}
   </button>
   <button type="button" class="pcard lvcard" data-ap="apAtt">
     <span class="lvico" style="background:#e8eefc;color:#2340b8"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>
-    <span class="lvtxt"><b>出勤統計與公休日</b><small id="amAttSub">按月／年度統計、薪資單、公休日</small></span>
-    <span class="lvarr">›</span>
-  </button>
-  <button type="button" class="pcard lvcard" data-ap="apPunch">
-    <span class="lvico" style="background:#e6f5ec;color:#1d7a46"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
-    <span class="lvtxt"><b>出勤紀錄（補打卡）</b><small id="amPunchSub">修改打卡時間、補打卡</small></span>
+    <span class="lvtxt"><b>出勤</b><small id="amAttSub">出勤統計、公休日、出勤紀錄（補打卡）</small></span>
     <span class="lvarr">›</span>
   </button>
   <button type="button" class="pcard lvcard" data-ap="apEmp">
@@ -1178,11 +1177,14 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape")t(false)});}
   </div>
   </div>
 </div>
-<div class="salmodal apage" id="apAtt" role="dialog" aria-modal="true" aria-label="出勤統計與公休日">
-  <div class="saltop"><button type="button" data-apback>← 返回</button><b>出勤統計與公休日</b></div>
+<div class="salmodal apage" id="apAtt" role="dialog" aria-modal="true" aria-label="出勤">
+  <div class="saltop tabbed"><button type="button" id="attBack">← 返回</button><b>出勤</b>
+    <div class="aptabs" role="tablist"><button type="button" data-tab="stats" class="on">出勤統計</button><button type="button" data-tab="holidays">公休日</button><button type="button" data-tab="records">出勤紀錄</button></div>
+  </div>
   <div class="salbox" style="padding-bottom:40px">
+  <div data-pane="stats">
   <div class="pcard">
-    <h3>出勤統計與公休日</h3>
+    <h3>出勤統計</h3>
     <div class="prowf" style="margin-top:0">
       <select id="atMode" aria-label="統計方式" style="width:auto"><option value="m">按月</option><option value="y">按年度</option></select>
       <input type="month" id="atMonth" aria-label="月份">
@@ -1191,7 +1193,11 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape")t(false)});}
     <div class="atholsum" id="atHolSum"></div>
     <div class="prowf" id="atBatchRow"><button type="button" id="atBatch" style="width:100%">建立本月全部薪資單草稿</button></div>
     <ul class="plist" id="atList"></ul>
-    <h4 class="athol">公休日</h4>
+  </div>
+  </div>
+  <div data-pane="holidays" hidden>
+  <div class="pcard">
+    <h3>公休日</h3>
     <div class="note" style="text-align:left;margin-top:0">每週固定公休（勾選的星期不算出勤、請假不計天數）：</div>
     <div class="wdrow" id="wdRow"></div>
     <div class="note" style="text-align:left">特別公休日（國定假日、店休等）：</div>
@@ -1211,16 +1217,14 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape")t(false)});}
     <ul class="plist" id="holList"></ul>
   </div>
   </div>
-</div>
-<div class="salmodal apage" id="apPunch" role="dialog" aria-modal="true" aria-label="出勤紀錄（補打卡）">
-  <div class="saltop"><button type="button" data-apback>← 返回</button><b>出勤紀錄（補打卡）</b></div>
-  <div class="salbox" style="padding-bottom:40px">
+  <div data-pane="records" hidden>
   <div class="pcard">
     <h3>出勤紀錄</h3>
     <div class="note" style="text-align:left;margin-top:0">員工忘了打中午下班或晚上收工卡，按「修改」補上時間；整筆漏打按「＋ 補打卡」。</div>
     <div class="prowf pnav"><button type="button" id="paPrev" aria-label="前一天">‹ 前一天</button><input type="date" id="paDay" aria-label="日期"><button type="button" id="paNext" aria-label="後一天">後一天 ›</button></div>
     <div class="prowf"><button type="button" class="pri" id="paAdd" style="width:100%">＋ 補打卡</button></div>
     <ul class="plist" id="paList"></ul>
+  </div>
   </div>
   </div>
 </div>
@@ -1585,7 +1589,7 @@ async function showApp(session){
   $("login").style.display = session ? "none" : "";
   $("app").style.display = inside ? "" : "none";
   $("waiting").style.display = session && !inside ? "" : "none";
-  if(inside){ if(!bootHome){ bootHome = true; history.replaceState(null, "", location.pathname + location.search + "#/home"); }   // 重新整理／重開：一律回首頁
+  if(inside){ if(!bootHome){ bootHome = true; if(!(admin && /^#\/punch\/(stats|holidays|records)$/.test(location.hash))) history.replaceState(null, "", location.pathname + location.search + "#/home"); }   // 重新整理／重開：一律回首頁
     await loadCalendar(); $("who").textContent = session.user.email; load(); route(); if(admin) countPending(); else loadMySalary(); return; }
   hideForm();
   if(session) showWaiting(session, me);
@@ -2034,7 +2038,7 @@ async function route(){
     if(h === "#/new") return location.replace("#/");
     if(m) return location.replace("#/view/" + m[1]);
   }
-  if(!h.startsWith("#/") || h === "#/home" || ((h === "#/punch" || h === "#/backup" || h === "#/front") && !isAdmin)){ showPage("home"); }
+  if(!h.startsWith("#/") || h === "#/home" || (/^#\/(punch|backup|front)(\/|$)/.test(h) && !isAdmin)){ showPage("home"); }
   else if(isAdmin && (h === "#/clock" || h === "#/absence")){ return location.replace("#/punch"); }   // 管理員不打卡，直接進管理
   else if(h === "#/clock"){ showPage("clockPage"); showClock(); }      // 打卡不限時段，隨時都能進打卡頁
   else if(h === "#/absence"){ showPage("absPage"); loadMine(); }
@@ -2042,7 +2046,11 @@ async function route(){
   else if(h === "#/backup"){ showPage("backupPage"); bkDirLabel(); }
   else if(h === "#/front"){ showPage("frontPage"); loadFront(); }
   else if(h === "#/stats"){ showStats(); }
-  else if(h === "#/punch"){ showPunchAdmin(); }
+  else if(h === "#/punch" || /^#\/punch\/(stats|holidays|records)$/.test(h)){
+    if(!$("punchAdmin").classList.contains("show")) showPunchAdmin();
+    const t = (h.match(/^#\/punch\/(\w+)$/) || [])[1];
+    if(t) openAtt(t); else attPushed = false;
+  }
   else if(m || v){
     const id = decodeURIComponent((m||v)[1]);
     const cached = v && window._rows && window._rows[id];
@@ -3956,9 +3964,27 @@ $("saveRadius").onclick = ()=>{
 $("paDay").onchange = loadDay;
 $("paBack").onclick = goHome;
 /* 打卡管理：精簡選單，每一項點進去開自己的頁面 */
-document.querySelectorAll("[data-ap]").forEach(b=> b.onclick = ()=>openPage($(b.dataset.ap)));
+document.querySelectorAll("[data-ap]").forEach(b=> b.onclick = ()=>{
+  if(b.dataset.ap === "apAtt"){ attPushed = true; location.hash = "#/punch/stats"; return; }     // 出勤：有自己的網址，由 route 開頁
+  openPage($(b.dataset.ap));
+});
+/* 出勤：書籤列（出勤統計／公休日／出勤紀錄），每個書籤都有獨立連結：#/punch/stats、#/punch/holidays、#/punch/records */
+const AT_TABS = ["stats","holidays","records"];
+let attPushed = false;
+function atTab(t){
+  if(!AT_TABS.includes(t)) t = "stats";
+  document.querySelectorAll("#apAtt [data-tab]").forEach(b=>b.classList.toggle("on", b.dataset.tab === t));
+  document.querySelectorAll("#apAtt [data-pane]").forEach(x=>{ x.hidden = x.dataset.pane !== t; });
+  $("apAtt").scrollTop = 0;
+}
+function openAtt(t){ if(!$("apAtt").classList.contains("show")) openPage($("apAtt")); atTab(t); }
+document.querySelectorAll("#apAtt [data-tab]").forEach(b=> b.onclick = ()=>{ const h = "#/punch/" + b.dataset.tab; if(location.hash !== h) location.replace(h); });
+$("attBack").onclick = ()=>{ if(attPushed){ attPushed = false; history.back(); } else location.replace("#/punch"); };
 document.querySelectorAll("[data-apback]").forEach(b=> b.onclick = ()=>closePage(b.closest(".salmodal")));
-window.addEventListener("hashchange", ()=>document.querySelectorAll(".salmodal.show").forEach(el=>closePage(el)));
+window.addEventListener("hashchange", ()=>{
+  const keep = /^#\/punch\/(stats|holidays|records)$/.test(location.hash) ? $("apAtt") : null;   // 切書籤不要把出勤頁關掉
+  document.querySelectorAll(".salmodal.show").forEach(el=>{ if(el !== keep) closePage(el); });
+});
 
 $("toAdmin").onclick = ()=>{ location.hash = "#/punch"; };
 
