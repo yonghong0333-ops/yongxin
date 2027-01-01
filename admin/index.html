@@ -11,7 +11,7 @@
 <script>
 /* 後台專用入口：清掉首頁登入的記號，避免被送回官網 */
 try{ localStorage.removeItem("yx_home"); }catch(e){}
-location.replace("/staff/");
+location.replace("/staff/" + location.search + location.hash);   // 連結後面的 # 要帶過去，不然會掉回首頁
 </script>
 </body>
 </html>
