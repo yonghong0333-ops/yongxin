@@ -16,6 +16,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="/icons/tab-192.png?v=16">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=16">
 <link rel="manifest" href="/site.webmanifest">
+<script>if(/\/staff\/attendance\/?$/.test(location.pathname)) document.querySelector('link[rel="manifest"]').href = "/attendance.webmanifest";   // 出勤連結加入主畫面：起始網址就是出勤頁</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/assets/hours.js"></script>
 <script src="/assets/products.js?v=5"></script>
@@ -1559,7 +1560,8 @@ function setChoice(name, list, val){
 let bootHome = false;
 /* 出勤頁的連結：打開時先記住。還沒登入的話，Google 登入轉一圈回來會掉掉網址的 # 部分，登入完再接回去 */
 const DEEP_RE = /^#\/punch\/(attendance|stats|holidays|records)$/;
-try{ if(DEEP_RE.test(location.hash)) sessionStorage.setItem("yx_next", "#/punch/attendance"); }catch(e){}
+const PATH_DEEP = /\/staff\/attendance\/?$/.test(location.pathname);          // https://yongxin.vercel.app/staff/attendance 也是出勤頁的連結（加入主畫面用這個最穩）
+try{ if(PATH_DEEP || DEEP_RE.test(location.hash)) sessionStorage.setItem("yx_next", "#/punch/attendance"); }catch(e){}
 async function showApp(session){
   { const tc=document.getElementById("tcMeta"); if(tc) tc.content = session ? "#ffffff" : "#0b0b0d"; document.documentElement.classList.toggle("onlogin", !session); }   // 登入頁深色、進系統後白色，狀態列才不會色差
   clearTimeout(waitTimer);
@@ -1588,7 +1590,7 @@ async function showApp(session){
   $("waiting").style.display = session && !inside ? "" : "none";
   if(inside){ if(!bootHome){ bootHome = true;
       let want = ""; try{ want = sessionStorage.getItem("yx_next") || ""; sessionStorage.removeItem("yx_next"); }catch(e){}
-      if(DEEP_RE.test(location.hash)) want = "#/punch/attendance";
+      if(PATH_DEEP || DEEP_RE.test(location.hash)) want = "#/punch/attendance";
       history.replaceState(null, "", location.pathname + location.search + (admin && want ? want : "#/home")); }   // 重新整理／重開：一律回首頁
     await loadCalendar(); $("who").textContent = session.user.email; load(); route(); if(admin) countPending(); else loadMySalary(); return; }
   hideForm();
@@ -1616,7 +1618,7 @@ document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) restore
 $("googleBtn").addEventListener("click", async ()=>{
   localStorage.removeItem("yx_home");
   $("loginMsg").textContent = "";
-  const {error} = await sb.auth.signInWithOAuth({provider:"google", options:{redirectTo: location.origin + location.pathname, queryParams:{prompt:"select_account"}}});
+  const {error} = await sb.auth.signInWithOAuth({provider:"google", options:{redirectTo: location.origin + (PATH_DEEP ? "/staff/" : location.pathname), queryParams:{prompt:"select_account"}}});
   if(error) $("loginMsg").textContent = "Google 登入失敗：" + error.message;
 });
 $("logout").addEventListener("click", async ()=>{ history.replaceState(null, "", location.pathname); await sb.auth.signOut(); showApp(null); });
