@@ -1557,6 +1557,9 @@ function setChoice(name, list, val){
 
 /* ---------- auth (Google only) ---------- */
 let bootHome = false;
+/* 出勤頁的連結：打開時先記住。還沒登入的話，Google 登入轉一圈回來會掉掉網址的 # 部分，登入完再接回去 */
+const DEEP_RE = /^#\/punch\/(attendance|stats|holidays|records)$/;
+try{ if(DEEP_RE.test(location.hash)) sessionStorage.setItem("yx_next", "#/punch/attendance"); }catch(e){}
 async function showApp(session){
   { const tc=document.getElementById("tcMeta"); if(tc) tc.content = session ? "#ffffff" : "#0b0b0d"; document.documentElement.classList.toggle("onlogin", !session); }   // 登入頁深色、進系統後白色，狀態列才不會色差
   clearTimeout(waitTimer);
@@ -1583,7 +1586,10 @@ async function showApp(session){
   $("login").style.display = session ? "none" : "";
   $("app").style.display = inside ? "" : "none";
   $("waiting").style.display = session && !inside ? "" : "none";
-  if(inside){ if(!bootHome){ bootHome = true; if(!(admin && /^#\/punch\/(attendance|stats|holidays|records)$/.test(location.hash))) history.replaceState(null, "", location.pathname + location.search + "#/home"); }   // 重新整理／重開：一律回首頁
+  if(inside){ if(!bootHome){ bootHome = true;
+      let want = ""; try{ want = sessionStorage.getItem("yx_next") || ""; sessionStorage.removeItem("yx_next"); }catch(e){}
+      if(DEEP_RE.test(location.hash)) want = "#/punch/attendance";
+      history.replaceState(null, "", location.pathname + location.search + (admin && want ? want : "#/home")); }   // 重新整理／重開：一律回首頁
     await loadCalendar(); $("who").textContent = session.user.email; load(); route(); if(admin) countPending(); else loadMySalary(); return; }
   hideForm();
   if(session) showWaiting(session, me);
