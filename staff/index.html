@@ -1026,15 +1026,10 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape")t(false)});}
     <span class="lvtxt"><b>出勤</b><small id="amAttSub">出勤統計、公休日、出勤紀錄（補打卡）</small></span>
     <span class="lvarr">›</span>
   </button>
-  <button type="button" class="pcard lvcard" data-ap="apEmp">
-    <span class="lvico" style="background:#f3eafa;color:#7d3f96"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M17 11a3 3 0 1 0 0-6M18.5 14.7c1.9.6 3.1 2.3 3.5 5.3"/></svg></span>
-    <span class="lvtxt"><b>人員名單</b><small id="amEmpSub">新增、停用、角色與審核</small></span>
-    <i id="amEmp" hidden></i><span class="lvarr">›</span>
-  </button>
-  <button type="button" class="pcard lvcard" data-ap="apStore">
-    <span class="lvico" style="background:#fff6e0;color:#b7791f"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span>
-    <span class="lvtxt"><b>店面位置與網路</b><small id="amStoreSub">打卡地點、店內 WiFi、範圍</small></span>
-    <span class="lvarr">›</span>
+  <button type="button" class="pcard lvcard" data-ap="apOther">
+    <span class="lvico" style="background:#eef0f6;color:#5a6385"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></span>
+    <span class="lvtxt"><b>其他</b><small id="amOtherSub">人員名單、店面位置與網路</small></span>
+    <i id="amOther" hidden></i><span class="lvarr">›</span>
   </button>
 </div>
 
@@ -1221,6 +1216,21 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape")t(false)});}
     <ul class="plist" id="paList"></ul>
   </div>
   </div>
+  </div>
+</div>
+<div class="salmodal apage" id="apOther" role="dialog" aria-modal="true" aria-label="其他">
+  <div class="saltop"><button type="button" data-apback>← 返回</button><b>其他</b></div>
+  <div class="salbox" style="padding-bottom:40px">
+  <button type="button" class="pcard lvcard" data-ap="apEmp">
+    <span class="lvico" style="background:#f3eafa;color:#7d3f96"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M17 11a3 3 0 1 0 0-6M18.5 14.7c1.9.6 3.1 2.3 3.5 5.3"/></svg></span>
+    <span class="lvtxt"><b>人員名單</b><small id="amEmpSub">新增、停用、角色與審核</small></span>
+    <i id="amEmp" hidden></i><span class="lvarr">›</span>
+  </button>
+  <button type="button" class="pcard lvcard" data-ap="apStore">
+    <span class="lvico" style="background:#fff6e0;color:#b7791f"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span>
+    <span class="lvtxt"><b>店面位置與網路</b><small id="amStoreSub">打卡地點、店內 WiFi、範圍</small></span>
+    <span class="lvarr">›</span>
+  </button>
   </div>
 </div>
 <div class="salmodal apage" id="apEmp" role="dialog" aria-modal="true" aria-label="人員名單">
@@ -3826,7 +3836,7 @@ async function countPending(){
   $("clockDesc").textContent = [a && `${a} 個帳號待審核`, l && `${l} 筆請假待審核`].filter(Boolean).join("、") || "人員審核、請假、出勤";
   $("toAdmin").textContent = a + l ? `打卡管理（${a + l}）` : "打卡管理";
   $("amLv").hidden = !l; $("amLv").textContent = l; $("amLvSub").textContent = l ? `${l} 筆請假等待審核` : "審核申請、代員工請假";
-  $("amEmp").hidden = !a; $("amEmp").textContent = a; $("amEmpSub").textContent = a ? `${a} 個帳號待審核` : "新增、停用、角色與審核";
+  $("amEmp").hidden = !a; $("amEmp").textContent = a; $("amOther").hidden = !a; $("amOther").textContent = a; $("amOtherSub").textContent = a ? `${a} 個帳號待審核` : "人員名單、店面位置與網路"; $("amEmpSub").textContent = a ? `${a} 個帳號待審核` : "新增、停用、角色與審核";
 }
 async function loadEmployees(){
   const owner = OWNERS.includes(myEmail);
